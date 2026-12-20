@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Antigravity Remote Control 2.0 Snow & Frost FX (iOS / iPad / Web)
+// @name         Antigravity Remote Control 2.0 Snow, Frost & Gemini Catgirl FX (iOS / iPad / Web)
 // @namespace    https://antigravity.google.com/
-// @version      1.1.0
-// @description  在 iPhone / iPad 竖屏与横屏网页版 Antigravity Remote Control 上还原本地 AGY 2.0 的飘雪、边角霜花与打字抖雪粒子特效；自动识别对话框宽度与圆角，适配竖屏紧凑布局与软键盘，实时读取上下文长度驱动积雪及 /compact 融雪。
+// @version      2.0.0
+// @description  在 iPhone / iPad 竖屏与横屏网页版 Antigravity Remote Control 上还原 AGY 2.0 飘雪、边角霜花、上下文积雪，并新增粉金异瞳 Gemini 猫娘桌宠（支持随聊天内容/AI状态与页面滑屏实时物理翻滚、戳戳/甩飞互动）。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
 // @run-at       document-idle
@@ -26,7 +26,11 @@
     snowEnabled: true,
     frostEnabled: true,
     puffsEnabled: true,
-    smooth60fps: false, // false = authentic AGY 2.0 battery-friendly cadence (~14fps idle, 60fps during puffs)
+    catEnabled: true,
+    catScrollRoll: true,
+    catStyle: 'chibi', // 'chibi' (Q版矢量猫娘) | 'pixel' (像素双子星猫猫)
+    catBubbles: true,
+    smooth60fps: false, // false = authentic AGY 2.0 battery-friendly cadence (~14fps idle, 60fps during puffs/rolls)
     depthScale: 1.0, // 1.0 (authentic), 1.6 (deep), 2.2 (blizzard)
     fallbackMaxTokens: 128000, // effective compaction threshold for CLI/hidden-indicator fallback
     showControlButton: true,
@@ -831,6 +835,698 @@
           ctx.stroke(cachedPath);
         }
       },
+
+      getSurfaceY(canvasX, includeSnow) {
+        const len = drift.length;
+        if (len <= 2) return ridge.y;
+        const col = Math.max(edgeInset, Math.min(len - edgeInset - 1, Math.round(canvasX - ridge.x)));
+        return ridge.y + (cornerDrop[col] || 0) - (includeSnow ? drift[col] || 0 : 0);
+      },
+
+      getBounds() {
+        const len = drift.length;
+        const pad = Math.max(edgeInset + 18, 28);
+        const minX = ridge.x + pad;
+        const maxX = Math.max(minX + 10, ridge.x + Math.max(len, ridge.w) - pad);
+        return { minX, maxX, ridgeY: ridge.y, ridgeX: ridge.x, ridgeW: Math.max(1, ridge.w), canvasW, canvasH };
+      },
+    };
+  }
+
+  // ============================================================================
+  // 4.5. Gemini Catgirl Mascot Engine (粉金异瞳 Gemini 猫娘 · 物理翻滚 + 对话联动)
+  // ============================================================================
+  function drawStar4(ctx, cx, cy, rOuter, rInner) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 === 0 ? rOuter : rInner;
+      const a = (i * Math.PI) / 4 - Math.PI / 2;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawChibiCatgirl(ctx, cx, footY, size, st, isLight) {
+    const t = st.time;
+    const isRolling = Math.abs(st.vx) > 26 || Math.abs(st.angle) > 0.14;
+    const radius = size * 0.44;
+    const centerY = footY - radius + st.yOffset;
+    const breathe = isRolling ? 0 : Math.sin(t * 2.8) * 0.9;
+    const earTwitch = Math.sin(t * 1.9 + 0.7) > 0.94 ? 0.16 : 0;
+
+    ctx.save();
+    ctx.translate(cx, centerY + breathe);
+    ctx.scale(st.squashX, st.squashY);
+
+    // Subtle soft ground shadow on snowbank
+    if (st.yOffset > -14) {
+      const shScale = clamp01(1 + st.yOffset / 28);
+      ctx.fillStyle = isLight ? 'rgba(92,130,178,0.22)' : 'rgba(15,23,42,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, radius - st.yOffset * 0.55 - breathe + 1, radius * 0.72 * shScale, 2.6 * shScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (isRolling) {
+      ctx.rotate(st.angle);
+    } else if (st.facing < 0) {
+      ctx.scale(-1, 1);
+    }
+
+    const r = radius;
+
+    // 1. Animated lavender cat tail behind body
+    const tailWag = Math.sin(t * (st.mood === 'work' || st.mood === 'celebrate' ? 11 : 4.2)) * 0.38;
+    ctx.save();
+    ctx.translate(-r * 0.55, r * 0.35);
+    ctx.rotate(tailWag);
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = Math.max(2.6, r * 0.24);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-r * 0.62, -r * 0.15, -r * 0.48, -r * 0.72);
+    ctx.stroke();
+    // Tail tip highlight
+    ctx.fillStyle = '#f9a8d4';
+    ctx.beginPath();
+    ctx.arc(-r * 0.48, -r * 0.72, Math.max(1.5, r * 0.13), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Back hair twin-tails / fluffy silhouette (Gemini lavender-indigo gradient)
+    const hairGrad = ctx.createLinearGradient(0, -r * 1.15, 0, r * 0.95);
+    hairGrad.addColorStop(0, '#ebe3ff');
+    hairGrad.addColorStop(0.55, '#b69df8');
+    hairGrad.addColorStop(1, '#7c65d6');
+
+    if (!isRolling) {
+      const sway = Math.sin(t * 3.1) * 1.2;
+      ctx.fillStyle = hairGrad;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.78, r * 0.18 + sway * 0.3, r * 0.34, r * 0.58, 0.22, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.78, r * 0.18 - sway * 0.3, r * 0.34, r * 0.58, -0.22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3. Cozy hoodie body (tucked into sphere when rolling!)
+    const bodyGrad = ctx.createLinearGradient(0, -r * 0.1, 0, r);
+    bodyGrad.addColorStop(0, '#4f46e5');
+    bodyGrad.addColorStop(1, '#312e81');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    if (isRolling) {
+      ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+    } else {
+      ctx.ellipse(0, r * 0.52, r * 0.58, r * 0.46, 0, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    // Little white cat paws resting on snow when upright
+    if (!isRolling) {
+      ctx.fillStyle = '#fff5f8';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.3, r * 0.88, r * 0.18, r * 0.13, 0, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.3, r * 0.88, r * 0.18, r * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Cat ears (flatten when angry/error!)
+    const earFlat = st.mood === 'angry' ? 0.38 : 0;
+    const drawEar = (side) => {
+      ctx.save();
+      ctx.translate(side * r * 0.52, -r * 0.66);
+      ctx.rotate(side * (0.28 + earFlat + (side > 0 ? earTwitch : 0)));
+      ctx.fillStyle = '#c4b5fd';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.28, r * 0.24);
+      ctx.lineTo(0, -r * 0.42);
+      ctx.lineTo(r * 0.28, r * 0.24);
+      ctx.closePath();
+      ctx.fill();
+      // Inner pink ear
+      ctx.fillStyle = '#fda4c7';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.15, r * 0.16);
+      ctx.lineTo(0, -r * 0.24);
+      ctx.lineTo(r * 0.15, r * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    drawEar(-1);
+    drawEar(1);
+
+    // 5. Head & soft skin face
+    const headY = isRolling ? -r * 0.04 : -r * 0.16;
+    const headR = isRolling ? r * 0.78 : r * 0.74;
+    ctx.fillStyle = hairGrad;
+    ctx.beginPath();
+    ctx.arc(0, headY, headR * 1.04, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Face oval
+    ctx.fillStyle = '#fff2eb';
+    ctx.beginPath();
+    ctx.ellipse(0, headY + headR * 0.1, headR * 0.82, headR * 0.74, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front hair bangs
+    ctx.fillStyle = hairGrad;
+    ctx.beginPath();
+    ctx.arc(0, headY - headR * 0.08, headR * 1.02, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.quadraticCurveTo(headR * 0.38, headY - headR * 0.02, headR * 0.14, headY - headR * 0.28);
+    ctx.quadraticCurveTo(-headR * 0.04, headY + headR * 0.04, -headR * 0.22, headY - headR * 0.3);
+    ctx.quadraticCurveTo(-headR * 0.52, headY - headR * 0.04, -headR * 0.96, headY - headR * 0.08);
+    ctx.closePath();
+    ctx.fill();
+
+    // 6. Signature Gemini 4-point star hairpin (glowing sky-blue / violet)
+    const starPulse = 1 + Math.sin(t * 5) * 0.12;
+    ctx.fillStyle = '#60a5fa';
+    drawStar4(ctx, headR * 0.56, headY - headR * 0.42, headR * 0.27 * starPulse, headR * 0.09 * starPulse);
+    ctx.fillStyle = '#ffffff';
+    drawStar4(ctx, headR * 0.56, headY - headR * 0.42, headR * 0.12 * starPulse, headR * 0.045 * starPulse);
+
+    // 7. Rosy cheeks
+    ctx.fillStyle = 'rgba(255, 132, 178, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(-headR * 0.46, headY + headR * 0.32, headR * 0.16, headR * 0.09, 0, 0, Math.PI * 2);
+    ctx.ellipse(headR * 0.46, headY + headR * 0.32, headR * 0.16, headR * 0.09, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 8. Pink & Gold Heterochromia Eyes (粉金异瞳!)
+    const eyeY = headY + headR * 0.12;
+    const eyeX = headR * 0.34;
+    const eyeR = headR * 0.19;
+    const blinking = st.blinkTimer > 0 && st.blinkTimer < 0.13;
+
+    if (st.mood === 'sleep' || blinking) {
+      ctx.strokeStyle = '#4c3b6e';
+      ctx.lineWidth = Math.max(1.2, headR * 0.09);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-eyeX - eyeR, eyeY);
+      ctx.quadraticCurveTo(-eyeX, eyeY + eyeR * 0.5, -eyeX + eyeR, eyeY);
+      ctx.moveTo(eyeX - eyeR, eyeY);
+      ctx.quadraticCurveTo(eyeX, eyeY + eyeR * 0.5, eyeX + eyeR, eyeY);
+      ctx.stroke();
+    } else if (st.mood === 'celebrate' || st.mood === 'happy') {
+      ctx.strokeStyle = '#4c3b6e';
+      ctx.lineWidth = Math.max(1.3, headR * 0.1);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-eyeX - eyeR, eyeY + eyeR * 0.2);
+      ctx.quadraticCurveTo(-eyeX, eyeY - eyeR * 0.9, -eyeX + eyeR, eyeY + eyeR * 0.2);
+      ctx.moveTo(eyeX - eyeR, eyeY + eyeR * 0.2);
+      ctx.quadraticCurveTo(eyeX, eyeY - eyeR * 0.9, eyeX + eyeR, eyeY + eyeR * 0.2);
+      ctx.stroke();
+    } else if (st.mood === 'angry') {
+      ctx.strokeStyle = '#be123c';
+      ctx.lineWidth = Math.max(1.3, headR * 0.1);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-eyeX - eyeR, eyeY - eyeR * 0.5);
+      ctx.lineTo(-eyeX + eyeR * 0.7, eyeY);
+      ctx.lineTo(-eyeX - eyeR, eyeY + eyeR * 0.5);
+      ctx.moveTo(eyeX + eyeR, eyeY - eyeR * 0.5);
+      ctx.lineTo(eyeX - eyeR * 0.7, eyeY);
+      ctx.lineTo(eyeX + eyeR, eyeY + eyeR * 0.5);
+      ctx.stroke();
+    } else {
+      // Left eye: Pink (#ff5fa2), Right eye: Gold (#f5b433)
+      const drawEye = (ex, irisColor, deepColor) => {
+        ctx.fillStyle = deepColor;
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, eyeR, eyeR * 1.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = irisColor;
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY + eyeR * 0.1, eyeR * 0.82, eyeR * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - eyeR * 0.28, eyeY - eyeR * 0.34, eyeR * 0.34, 0, Math.PI * 2);
+        ctx.arc(ex + eyeR * 0.25, eyeY + eyeR * 0.34, eyeR * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawEye(-eyeX, '#ff65a3', '#831843');
+      drawEye(eyeX, '#fbbf24', '#78350f');
+    }
+
+    // 9. Cute cat 'ω' mouth
+    const mY = headY + headR * 0.42;
+    ctx.strokeStyle = '#6b4c6e';
+    ctx.lineWidth = Math.max(1, headR * 0.075);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (st.mood === 'angry') {
+      ctx.moveTo(-headR * 0.15, mY + 1);
+      ctx.quadraticCurveTo(0, mY - 2, headR * 0.15, mY + 1);
+    } else {
+      ctx.moveTo(-headR * 0.16, mY);
+      ctx.quadraticCurveTo(-headR * 0.08, mY + headR * 0.13, 0, mY);
+      ctx.quadraticCurveTo(headR * 0.08, mY + headR * 0.13, headR * 0.16, mY);
+    }
+    ctx.stroke();
+
+    // Rolling motion aura ring when spinning fast!
+    if (isRolling && Math.abs(st.vx) > 65) {
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.12, 0.2, 1.8);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.5)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.12, 3.3, 4.9);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Mood floating micro-icon (Zzz / ✦ / 💢) drawn upright above head
+    if (!isRolling) {
+      ctx.save();
+      ctx.font = 'bold ' + Math.round(size * 0.28) + 'px -apple-system, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      if (st.mood === 'sleep') {
+        const zOff = (t * 10) % 10;
+        ctx.fillStyle = isLight ? 'rgba(99,102,241,0.75)' : 'rgba(196,181,253,0.85)';
+        ctx.globalAlpha = clamp01(1 - zOff / 10);
+        ctx.fillText('z', cx + size * 0.36, centerY - radius * 0.7 - zOff);
+      } else if (st.mood === 'think' || st.mood === 'work') {
+        const pulse = 0.65 + 0.35 * Math.sin(t * 7);
+        ctx.fillStyle = '#93c5fd';
+        ctx.globalAlpha = pulse;
+        drawStar4(ctx, cx + size * 0.42, centerY - radius * 0.85, 4.5, 1.8);
+      } else if (st.mood === 'angry') {
+        ctx.fillStyle = '#fb7185';
+        ctx.fillText('💢', cx + size * 0.4, centerY - radius * 0.75);
+      }
+      ctx.restore();
+    }
+  }
+
+  // Crisp 12x12 pixel-art Gemini lavender cat with pink/gold heterochromia eyes
+  const PIXEL_CAT_GRID = [
+    '..11....11..',
+    '.1211..1121.',
+    '.1111111111.',
+    '.1114444111.',
+    '111111111111',
+    '11P111111G11',
+    '111113311111',
+    '.1111111111.',
+    '..55555555..',
+    '.5555555555.',
+    '..55555555..',
+    '..66....66..',
+  ];
+
+  function drawPixelCatgirl(ctx, cx, footY, size, st) {
+    const t = st.time;
+    const isRolling = Math.abs(st.vx) > 26 || Math.abs(st.angle) > 0.14;
+    const px = Math.max(2, Math.round(size / 13));
+    const gridW = 12 * px;
+    const gridH = 12 * px;
+    const cy = footY - gridH * 0.5 + st.yOffset + (isRolling ? 0 : Math.sin(t * 3) * 0.8);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(st.squashX, st.squashY);
+    if (isRolling) ctx.rotate(st.angle);
+    else if (st.facing < 0) ctx.scale(-1, 1);
+
+    const blinking = st.mood === 'sleep' || (st.blinkTimer > 0 && st.blinkTimer < 0.13);
+    const colors = {
+      '1': '#c4b5fd',
+      '2': '#f9a8d4',
+      '3': '#fda4af',
+      '4': '#60a5fa',
+      '5': '#4f46e5',
+      '6': '#fff1f2',
+      P: blinking ? '#4c3b6e' : '#ff5fa2',
+      G: blinking ? '#4c3b6e' : '#fbbf24',
+    };
+
+    const ox = -gridW / 2;
+    const oy = -gridH / 2;
+    for (let r = 0; r < 12; r++) {
+      const row = PIXEL_CAT_GRID[r];
+      for (let c = 0; c < 12; c++) {
+        const ch = row[c];
+        if (ch === '.') continue;
+        ctx.fillStyle = colors[ch];
+        ctx.fillRect(Math.round(ox + c * px), Math.round(oy + r * px), px, px);
+      }
+    }
+    // Wagging pixel tail
+    const wag = Math.round(Math.sin(t * (st.mood === 'work' ? 10 : 4.5)) * px);
+    ctx.fillStyle = '#a78bfa';
+    ctx.fillRect(Math.round(ox - px * 2), Math.round(oy + 8 * px + wag * 0.5), px * 2, px);
+    ctx.fillRect(Math.round(ox - px * 3), Math.round(oy + 7 * px + wag), px, px * 2);
+    ctx.restore();
+  }
+
+  function createCatgirlEngine() {
+    const state = {
+      x: 0,
+      initialized: false,
+      vx: 0,
+      yOffset: 0,
+      vy: 0,
+      angle: 0,
+      squashX: 1,
+      squashY: 1,
+      facing: 1,
+      mood: 'idle',
+      moodTimer: 0,
+      idleSeconds: 0,
+      blinkTimer: 0,
+      nextBlink: 2.8,
+      time: 0,
+      rollDistAcc: 0,
+      bubbleText: '',
+      bubbleTimer: 0,
+      pokeCount: 0,
+      lastPokeAt: 0,
+    };
+
+    const stars = [];
+    const STAR_COLORS = ['#60a5fa', '#c084fc', '#f472b6', '#fbbf24'];
+
+    function spawnStars(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        if (stars.length >= 24) stars.shift();
+        stars.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y: y + (Math.random() - 0.5) * 12,
+          vx: (Math.random() - 0.5) * 44,
+          vy: -(16 + Math.random() * 28),
+          r: 2.2 + Math.random() * 2.4,
+          life: 0,
+          max: 0.55 + Math.random() * 0.45,
+          color: STAR_COLORS[i % STAR_COLORS.length],
+        });
+      }
+    }
+
+    function showBubble(text, dur) {
+      state.bubbleText = String(text || '');
+      state.bubbleTimer = dur || 2.4;
+    }
+
+    function setMood(mood, duration, bubble) {
+      state.mood = mood;
+      state.moodTimer = duration || 0;
+      if (mood !== 'sleep') state.idleSeconds = 0;
+      if (bubble) showBubble(bubble, Math.max(2.0, Math.min(3.5, duration || 2.4)));
+    }
+
+    function kickRoll(velocity, bubble, mood) {
+      const dir = velocity === 0 ? (Math.random() < 0.5 ? -1 : 1) : velocity > 0 ? 1 : -1;
+      state.vx = Math.max(-320, Math.min(320, velocity || dir * 165));
+      state.facing = dir;
+      state.vy = Math.min(state.vy, -58);
+      state.squashX = 1.18;
+      state.squashY = 0.84;
+      state.idleSeconds = 0;
+      if (mood) setMood(mood, 2.4, bubble);
+      else if (bubble) showBubble(bubble, 2.2);
+      spawnStars(state.x, 48, 5);
+    }
+
+    return {
+      getState: () => state,
+
+      isAnimating() {
+        return (
+          Math.abs(state.vx) > 6 ||
+          Math.abs(state.vy) > 4 ||
+          Math.abs(state.yOffset) > 0.5 ||
+          Math.abs(state.angle) > 0.04 ||
+          Math.abs(state.squashX - 1) > 0.02 ||
+          stars.length > 0 ||
+          state.mood === 'work' ||
+          state.mood === 'celebrate' ||
+          state.mood === 'angry'
+        );
+      },
+
+      applyScrollDelta(deltaY, allowRoll) {
+        if (!allowRoll || !Number.isFinite(deltaY) || Math.abs(deltaY) < 1.5) return false;
+        // Convert vertical chat scroll directly into horizontal rolling velocity along the composer snowbank!
+        const impulse = Math.max(-240, Math.min(240, deltaY * 2.1));
+        state.vx = Math.max(-300, Math.min(300, state.vx * 0.45 + impulse));
+        if (Math.abs(state.vx) > 10) state.facing = state.vx > 0 ? 1 : -1;
+        state.idleSeconds = 0;
+        if (state.mood === 'sleep') state.mood = 'idle';
+        return true;
+      },
+
+      triggerRollDemo() {
+        const dir = state.facing >= 0 ? 1 : -1;
+        kickRoll(dir * 235, '滚起来喵~ ✦', 'happy');
+      },
+
+      triggerHop(bubble, mood) {
+        state.vy = -95;
+        state.squashX = 0.84;
+        state.squashY = 1.22;
+        state.idleSeconds = 0;
+        if (mood) setMood(mood, 2.6, bubble);
+        else if (bubble) showBubble(bubble, 2.2);
+        spawnStars(state.x, 42, 6);
+      },
+
+      onPoke() {
+        const now = performance.now();
+        if (now - state.lastPokeAt < 900) state.pokeCount += 1;
+        else state.pokeCount = 1;
+        state.lastPokeAt = now;
+        if (state.pokeCount >= 3) {
+          state.pokeCount = 0;
+          kickRoll((Math.random() < 0.5 ? -1 : 1) * 260, '别戳啦! 哈气! 💢', 'angry');
+          return 'angry';
+        }
+        this.triggerHop(state.pokeCount === 2 ? '再戳要滚走啦~' : '喵~ ✦', 'happy');
+        return 'happy';
+      },
+
+      onFling(vx) {
+        kickRoll(Math.max(-320, Math.min(320, vx)), '起飞喵~ ✦', 'happy');
+      },
+
+      onAgentState(isWorking, streamingDeltaChars) {
+        if (isWorking) {
+          state.idleSeconds = 0;
+          if (state.mood !== 'angry' && state.mood !== 'celebrate') {
+            state.mood = streamingDeltaChars > 0 ? 'work' : 'think';
+          }
+          // Streaming text speed nudges playful micro-rolls along the snow ridge!
+          if (streamingDeltaChars >= 16) {
+            const boost = Math.min(130, 42 + streamingDeltaChars * 0.65);
+            if (Math.abs(state.vx) < 75) {
+              state.vx += state.facing * boost * 0.45;
+            }
+            if (Math.random() < 0.35) spawnStars(state.x, 42, 2);
+          }
+        } else if (state.mood === 'work' || state.mood === 'think') {
+          // Just finished a turn -> celebratory spin roll!
+          kickRoll(state.facing * 175, '搞定喵 ✦', 'celebrate');
+        }
+      },
+
+      onConversationKeyword(kind) {
+        if (kind === 'roll') {
+          kickRoll(state.facing * 265, '收到，滚一圈喵~ 🌀', 'celebrate');
+        } else if (kind === 'success') {
+          kickRoll(state.facing * 170, '好耶! 成功啦 ✦', 'celebrate');
+        } else if (kind === 'error') {
+          kickRoll(-state.facing * 150, '呜哇报错了! 💦', 'angry');
+        } else if (kind === 'snow') {
+          kickRoll(state.facing * 190, '玩雪喵 ❄', 'happy');
+        } else if (kind === 'sleep') {
+          state.vx = 0;
+          setMood('sleep', 12, '晚安喵 Zzz');
+        }
+      },
+
+      stepAndDraw(ctx, timeSec, dt, bounds, snowEngine, opts) {
+        const size = opts.isCompact ? 34 : 40;
+        const radius = size * 0.44;
+        if (!state.initialized) {
+          state.x = bounds.minX + (bounds.maxX - bounds.minX) * 0.24;
+          state.initialized = true;
+        }
+        state.x = Math.max(bounds.minX, Math.min(bounds.maxX, state.x));
+        state.time = timeSec;
+
+        if (dt > 0) {
+          // Blinking timer
+          if (state.blinkTimer > 0) {
+            state.blinkTimer += dt;
+            if (state.blinkTimer >= 0.15) state.blinkTimer = 0;
+          } else {
+            state.nextBlink -= dt;
+            if (state.nextBlink <= 0) {
+              state.blinkTimer = 0.001;
+              state.nextBlink = 2.6 + Math.random() * 3.2;
+            }
+          }
+
+          // Mood & bubble decay
+          if (state.moodTimer > 0) {
+            state.moodTimer -= dt;
+            if (state.moodTimer <= 0 && state.mood !== 'work' && state.mood !== 'think') {
+              state.mood = 'idle';
+            }
+          }
+          if (state.bubbleTimer > 0) {
+            state.bubbleTimer = Math.max(0, state.bubbleTimer - dt);
+          }
+
+          // Auto nap after 35s calm idle
+          if (state.mood === 'idle' && Math.abs(state.vx) < 4) {
+            state.idleSeconds += dt;
+            if (state.idleSeconds > 35) state.mood = 'sleep';
+          }
+
+          // Horizontal rolling physics + snow edge bounce!
+          if (Math.abs(state.vx) > 0.5) {
+            const dx = state.vx * dt;
+            state.x += dx;
+            state.angle += dx / Math.max(10, radius);
+            state.rollDistAcc += Math.abs(dx);
+
+            // Kick up tiny snow puffs under her paws while rolling!
+            if (opts.snowEnabled && opts.puffsEnabled && state.rollDistAcc >= 22) {
+              state.rollDistAcc = 0;
+              const ratio = clamp01((state.x - bounds.ridgeX) / bounds.ridgeW);
+              snowEngine.puff(2, 0.94, false, ratio);
+              spawnStars(state.x, snowEngine.getSurfaceY(state.x, opts.snowEnabled) - 6, 1);
+            }
+
+            // Elastic edge bounce
+            if (state.x <= bounds.minX) {
+              state.x = bounds.minX;
+              state.vx = Math.abs(state.vx) * 0.62;
+              state.facing = 1;
+              state.squashX = 0.82;
+              state.squashY = 1.18;
+            } else if (state.x >= bounds.maxX) {
+              state.x = bounds.maxX;
+              state.vx = -Math.abs(state.vx) * 0.62;
+              state.facing = -1;
+              state.squashX = 0.82;
+              state.squashY = 1.18;
+            }
+
+            // Snow friction deceleration
+            state.vx *= Math.exp(-2.35 * dt);
+            if (Math.abs(state.vx) < 5) state.vx = 0;
+          } else {
+            // Smoothly uncurl upright when roll stops
+            if (Math.abs(state.angle) > 0.01) {
+              const twoPi = Math.PI * 2;
+              let norm = ((state.angle % twoPi) + twoPi) % twoPi;
+              if (norm > Math.PI) norm -= twoPi;
+              state.angle = norm * Math.exp(-10 * dt);
+              if (Math.abs(state.angle) < 0.03) {
+                state.angle = 0;
+                state.squashX = 1.12;
+                state.squashY = 0.89;
+              }
+            }
+          }
+
+          // Vertical hop gravity
+          if (state.yOffset < 0 || state.vy < 0) {
+            state.vy += 320 * dt;
+            state.yOffset += state.vy * dt;
+            if (state.yOffset >= 0) {
+              state.yOffset = 0;
+              if (state.vy > 45) {
+                state.squashX = 1.16;
+                state.squashY = 0.84;
+              }
+              state.vy = 0;
+            }
+          }
+
+          // Spring squash & stretch recovery
+          const sp = Math.min(1, dt * 11);
+          state.squashX += (1 - state.squashX) * sp;
+          state.squashY += (1 - state.squashY) * sp;
+
+          // Update Gemini sparkle particles
+          for (let i = stars.length - 1; i >= 0; i--) {
+            const p = stars[i];
+            p.life += dt;
+            if (p.life >= p.max) {
+              stars.splice(i, 1);
+              continue;
+            }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 26 * dt;
+          }
+        }
+
+        // Draw Gemini sparkle trail
+        for (let i = 0; i < stars.length; i++) {
+          const p = stars[i];
+          const a = clamp01(1 - p.life / p.max);
+          ctx.save();
+          ctx.globalAlpha = a * 0.9;
+          ctx.fillStyle = p.color;
+          drawStar4(ctx, p.x, p.y, p.r, p.r * 0.36);
+          ctx.restore();
+        }
+
+        const footY = snowEngine.getSurfaceY(state.x, opts.snowEnabled) + 1;
+        if (opts.style === 'pixel') {
+          drawPixelCatgirl(ctx, state.x, footY, size, state);
+        } else {
+          drawChibiCatgirl(ctx, state.x, footY, size, state, opts.isLight);
+        }
+
+        // Compact crystal speech bubble (auto-fades, never overlaps input box!)
+        if (opts.bubbles && state.bubbleTimer > 0 && state.bubbleText) {
+          const alpha = state.bubbleTimer < 0.35 ? clamp01(state.bubbleTimer / 0.35) : 1;
+          ctx.save();
+          ctx.globalAlpha = alpha * 0.94;
+          ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
+          const tw = ctx.measureText(state.bubbleText).width;
+          const bw = tw + 14;
+          const bh = 18;
+          const bx = Math.max(6, Math.min(bounds.canvasW - bw - 6, state.x - bw / 2));
+          const by = Math.max(3, footY - size - 16 + state.yOffset);
+          ctx.fillStyle = opts.isLight ? 'rgba(255,255,255,0.92)' : 'rgba(24,24,36,0.88)';
+          ctx.strokeStyle = opts.isLight ? 'rgba(139,92,246,0.45)' : 'rgba(167,139,250,0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(bx, by, bw, bh, 9);
+          } else {
+            ctx.rect(bx, by, bw, bh);
+          }
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = opts.isLight ? '#312e81' : '#ede9fe';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(state.bubbleText, bx + bw / 2, by + bh / 2 + 0.5);
+          ctx.restore();
+        }
+
+        return { x: state.x, footY, size };
+      },
     };
   }
 
@@ -1105,6 +1801,19 @@
       '  touch-action: pan-y;',
       '  -webkit-tap-highlight-color: transparent;',
       '}',
+      '.agy-us-cat-hit {',
+      '  position: absolute;',
+      '  width: 44px;',
+      '  height: 44px;',
+      '  pointer-events: auto;',
+      '  cursor: grab;',
+      '  touch-action: none;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '  z-index: 4;',
+      '}',
+      '.agy-us-cat-hit:active {',
+      '  cursor: grabbing;',
+      '}',
       '.agy-us-frost-host {',
       '  position: absolute;',
       '  inset: 0;',
@@ -1168,8 +1877,11 @@
       '.agy-us-popover {',
       '  position: fixed;',
       '  z-index: 2147483000;',
-      '  width: 272px;',
+      '  width: 280px;',
       '  max-width: calc(100vw - 24px);',
+      '  max-height: 78vh;',
+      '  overflow-y: auto;',
+      '  -webkit-overflow-scrolling: touch;',
       '  border-radius: 14px;',
       '  padding: 12px 14px;',
       '  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Google Sans Text", system-ui, sans-serif;',
@@ -1192,6 +1904,7 @@
       '  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;',
       '  width: auto !important;',
       '  max-width: none !important;',
+      '  max-height: 72vh;',
       '  border-radius: 18px;',
       '  padding: 14px 16px;',
       '}',
@@ -1311,6 +2024,16 @@
   // ============================================================================
   // 7. Per-Composer Snow & Frost Attachment Controller
   // ============================================================================
+  function detectConversationKeyword(text) {
+    if (!text) return '';
+    if (/打滚|翻滚|滚一圈|转圈|滚起来|猫娘|\broll(?:ing)?\b|\bspin\b/i.test(text)) return 'roll';
+    if (/报错|崩溃|失败|\berror\b|\bfailed\b|\bexception\b|\bbug\b/i.test(text)) return 'error';
+    if (/搞定|成功|太帅|好帅|牛逼|\bpassed\b|\bdeployed\b|\bsuccess\b/i.test(text)) return 'success';
+    if (/下雪|积雪|融雪|\/compact|\bsnow\b/i.test(text)) return 'snow';
+    if (/晚安|睡觉|困了|\bgoodnight\b|\bsleep\b/i.test(text)) return 'sleep';
+    return '';
+  }
+
   class ComposerSnowAttachment {
     constructor(outerEl, cardEl, settings, onOpenPopover) {
       this.outerEl = outerEl;
@@ -1324,6 +2047,7 @@
 
       this.snowEngine = createSnowEngine();
       this.snowEngine.setDepthScale(settings.depthScale);
+      this.catEngine = createCatgirlEngine();
 
       this.snowCtx = null;
       this.frostCtx = null;
@@ -1334,12 +2058,17 @@
       this.lastBleedL = -1;
       this.lastBleedR = -1;
       this.lastCompact = null;
+      this.lastCanvasW = 0;
+      this.lastCanvasH = 124;
+      this.lastRidgeY = 96;
       this.lastCardW = -1;
       this.lastCardH = -1;
       this.topRightRadius = 20;
       this.bottomLeftRadius = 20;
+      this.lastCatHitL = null;
+      this.lastCatHitT = null;
 
-      // Snow loop state
+      // Snow & catgirl loop state
       this.snowRaf = 0;
       this.snowTimer = null;
       this.lastFrameTs = 0;
@@ -1350,10 +2079,17 @@
       this.frostTargetGrow = 1;
       this.frostCurGrow = 1;
 
-      // Text & context tracking
+      // Text, scroll, conversation & context tracking
       this.lastTextLen = 0;
+      this.lastDraftText = '';
       this.lastTypePuffAt = 0;
       this.lastConvKey = '';
+      this.lastScrollTopMap = new WeakMap();
+      this.lastAgentTextLen = 0;
+      this.lastSeenMsgSig = '';
+      this.msgInitDone = false;
+      this.lastKeywordAt = 0;
+      this.catDrag = null;
       this.lastContext = {
         fraction: 0,
         rawFraction: 0,
@@ -1369,6 +2105,7 @@
       this.mountDom();
       this.bindEvents();
       this.syncContext(true);
+      this.syncAgentAndConversation(true);
       this.syncGeometry(true);
       this.syncVisibilityAndRun();
     }
@@ -1382,19 +2119,21 @@
       );
     }
 
-    getInputTextLength() {
+    getInputRawText() {
       const ed = this.getEditorEl();
-      if (!ed) return 0;
+      if (!ed) return '';
       if (ed.tagName === 'TEXTAREA' || ed.tagName === 'INPUT') {
-        return (ed.value || '').trim().length;
+        return (ed.value || '').trim();
       }
-      // Lexical empty editor often has a single zero-width or '\n'
-      const raw = (ed.textContent || '').replace(/[\u200B\uFEFF\n\r]/g, '');
-      return raw.trim().length;
+      return (ed.textContent || '').replace(/[\u200B\uFEFF\n\r]/g, '').trim();
+    }
+
+    getInputTextLength() {
+      return this.getInputRawText().length;
     }
 
     mountDom() {
-      // Ensure outer container is positioned & won't clip the -96px snowfall zone
+      // Ensure outer container is positioned & won't clip the snowfall / catgirl zone
       const outerStyle = window.getComputedStyle(this.outerEl);
       if (outerStyle.position === 'static') {
         this.outerEl.style.position = 'relative';
@@ -1412,7 +2151,7 @@
         this.cardEl.style.isolation = 'isolate';
       }
 
-      // 1. Snow overlay host (placed before cardEl, matching AGY 2.0 beforeCard slot)
+      // 1. Snow & Gemini Catgirl overlay host (placed before cardEl, matching AGY 2.0 beforeCard slot)
       this.snowCanvas = createEl('canvas', {
         className: 'agy-us-snow-canvas',
         'aria-hidden': 'true',
@@ -1423,10 +2162,15 @@
         title: '轻触扫雪 / 双击打开雪花设置',
       });
 
+      this.catHit = createEl('div', {
+        className: 'agy-us-cat-hit',
+        title: '轻点逗 Gemini 猫娘 / 左右滑动甩飞翻滚',
+      });
+
       this.ctrlBtn = createEl('button', {
         type: 'button',
         className: 'agy-us-ctrl-btn',
-        'aria-label': 'Antigravity Snow Settings',
+        'aria-label': 'Antigravity Snow & Catgirl Settings',
         textContent: '❄',
         onClick: (ev) => {
           ev.stopPropagation();
@@ -1441,7 +2185,7 @@
           'data-agy-us-snow': '1',
           'data-context-fraction': '0.00',
         },
-        [this.snowCanvas, this.ridgeHit, this.ctrlBtn]
+        [this.snowCanvas, this.ridgeHit, this.catHit, this.ctrlBtn]
       );
 
       if (this.cardEl && this.cardEl.parentNode === this.outerEl) {
@@ -1469,6 +2213,20 @@
       this.cardEl.insertBefore(this.frostHost, this.cardEl.firstChild);
 
       this.applySettingsVisuals();
+    }
+
+    updateCatHitPosition(pos) {
+      if (!pos || !this.catHit) return;
+      const left = Math.round(pos.x - this.lastBleedL - 22);
+      const top = Math.round(pos.footY - (this.lastThemeOffset + this.lastRidgeY) - pos.size - 4);
+      if (left !== this.lastCatHitL) {
+        this.lastCatHitL = left;
+        this.catHit.style.left = left + 'px';
+      }
+      if (top !== this.lastCatHitT) {
+        this.lastCatHitT = top;
+        this.catHit.style.top = top + 'px';
+      }
     }
 
     bindEvents() {
@@ -1546,6 +2304,89 @@
       this.ridgeHit.addEventListener('pointerdown', this._onRidgePointerDown, { passive: true });
       this.ridgeHit.addEventListener('pointermove', this._onRidgePointerMove, { passive: true });
 
+      // Interactive Gemini Catgirl poke / triple-poke / horizontal swipe-fling!
+      this._onCatPointerDown = (ev) => {
+        if (!this.settings.enabled || !this.settings.catEnabled) return;
+        if (ev.stopPropagation) ev.stopPropagation();
+        this.catDrag = {
+          startX: ev.clientX,
+          lastX: ev.clientX,
+          startTime: performance.now(),
+          moved: false,
+        };
+      };
+      this._onCatPointerMove = (ev) => {
+        if (!this.catDrag) return;
+        const dx = ev.clientX - this.catDrag.startX;
+        this.catDrag.lastX = ev.clientX;
+        if (Math.abs(dx) > 8) this.catDrag.moved = true;
+      };
+      this._onCatPointerUp = (ev) => {
+        if (!this.catDrag) return;
+        const drag = this.catDrag;
+        this.catDrag = null;
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        const endX = ev && Number.isFinite(ev.clientX) ? ev.clientX : drag.lastX;
+        const dx = endX - drag.startX;
+        const dtMs = Math.max(25, performance.now() - drag.startTime);
+        if (drag.moved && Math.abs(dx) > 12) {
+          const vx = (dx / dtMs) * 520;
+          this.catEngine.onFling(vx);
+        } else {
+          const mood = this.catEngine.onPoke();
+          if (mood === 'angry' && this.settings.snowEnabled && this.settings.puffsEnabled) {
+            this.snowEngine.puff(10, 0.5, false, NaN);
+          }
+        }
+        this.scheduleSnowStep();
+      };
+      this.catHit.addEventListener('pointerdown', this._onCatPointerDown, { passive: true });
+      this.catHit.addEventListener('pointermove', this._onCatPointerMove, { passive: true });
+      this.catHit.addEventListener('pointerup', this._onCatPointerUp, { passive: true });
+      this.catHit.addEventListener('pointercancel', this._onCatPointerUp, { passive: true });
+
+      // Real-time chat scroll -> catgirl rolling along the snowbank!
+      this._onDocScroll = (ev) => {
+        if (
+          this.destroyed ||
+          document.hidden ||
+          !this.isVisible ||
+          !this.settings.enabled ||
+          !this.settings.catEnabled ||
+          !this.settings.catScrollRoll ||
+          isReducedMotionPreferred(this.settings)
+        ) {
+          return;
+        }
+        const rawTarget = ev && ev.target;
+        const scrollEl =
+          !rawTarget || rawTarget === document
+            ? document.scrollingElement || document.documentElement
+            : rawTarget;
+        if (!scrollEl || typeof scrollEl.scrollTop !== 'number') return;
+        if (this.outerEl && this.outerEl.contains && this.outerEl.contains(scrollEl)) return;
+        if (
+          typeof scrollEl.scrollHeight === 'number' &&
+          typeof scrollEl.clientHeight === 'number' &&
+          scrollEl.scrollHeight <= scrollEl.clientHeight + 20
+        ) {
+          return;
+        }
+        const curTop = scrollEl.scrollTop;
+        if (this.lastScrollTopMap.has(scrollEl)) {
+          const deltaY = curTop - this.lastScrollTopMap.get(scrollEl);
+          this.lastScrollTopMap.set(scrollEl, curTop);
+          if (Math.abs(deltaY) >= 1.5 && Math.abs(deltaY) < 420) {
+            if (this.catEngine.applyScrollDelta(deltaY, true)) {
+              this.scheduleSnowStep();
+            }
+          }
+        } else {
+          this.lastScrollTopMap.set(scrollEl, curTop);
+        }
+      };
+      document.addEventListener('scroll', this._onDocScroll, true);
+
       // Theme & body attribute observer
       this.themeMo = new MutationObserver(() => {
         const nextLight = detectIsLightTheme(this.cardEl);
@@ -1570,6 +2411,13 @@
           this.syncContext(false);
         }
       }, 1200);
+
+      // Conversation & Agent real-time monitor (lightweight 550ms poll, safer than deep MutationObserver during streaming)
+      this.agentTimer = window.setInterval(() => {
+        if (!this.destroyed && !document.hidden && this.isVisible && this.settings.enabled && this.settings.catEnabled) {
+          this.syncAgentAndConversation(false);
+        }
+      }, 550);
 
       // Window / visualViewport resize (iPad virtual keyboard & rotation)
       this._onViewportResize = () => {
@@ -1607,7 +2455,8 @@
       this.frostCanvas.addEventListener('contextrestored', this._onContextRestored);
 
       // Initial text length state
-      this.lastTextLen = this.getInputTextLength();
+      this.lastDraftText = this.getInputRawText();
+      this.lastTextLen = this.lastDraftText.length;
       this.frostTargetGrow = calcFrostGrowForTextLen(this.lastTextLen);
       this.frostCurGrow = this.frostTargetGrow;
     }
@@ -1621,11 +2470,86 @@
       this.scheduleSnowStep();
     }
 
+    syncAgentAndConversation(isInit) {
+      if (this.destroyed || !this.settings.enabled || !this.settings.catEnabled) return;
+      const root =
+        (this.outerEl &&
+          this.outerEl.closest &&
+          this.outerEl.closest('[data-testid="conversation-view"], [data-cascade-id], main')) ||
+        document.querySelector('[data-testid="conversation-view"], [data-cascade-id]') ||
+        document.querySelector('main') ||
+        document.body;
+      if (!root) return;
+
+      // 1. Detect Agent running / streaming status
+      const hasBusyUi = Boolean(
+        document.querySelector(
+          '[data-testid="input-cancel-button"], [data-testid="stop-button"], [data-testid="status-loading-spinner"], [data-testid="status-task-running"]'
+        )
+      );
+
+      const agentNodes = root.querySelectorAll(
+        '[data-testid="agent-response"], [data-testid="planner-response-text"]'
+      );
+      let lastAgentLen = 0;
+      if (agentNodes.length > 0) {
+        const lastAgent = agentNodes[agentNodes.length - 1];
+        lastAgentLen = (lastAgent.textContent || '').length;
+      }
+
+      let deltaChars = 0;
+      if (!isInit) {
+        if (lastAgentLen > this.lastAgentTextLen) {
+          deltaChars = lastAgentLen - this.lastAgentTextLen;
+        }
+      }
+      this.lastAgentTextLen = lastAgentLen;
+
+      const isWorking = hasBusyUi || deltaChars >= 8;
+      if (!isInit) {
+        this.catEngine.onAgentState(isWorking, deltaChars);
+      }
+
+      // 2. Detect newest conversation message keywords (live reaction + roll!)
+      const msgNodes = root.querySelectorAll(
+        '[data-testid="user-message"], [data-testid="agent-response"], [data-testid="planner-response-text"], [data-testid="user-message-content"]'
+      );
+      if (msgNodes.length > 0) {
+        const newest = msgNodes[msgNodes.length - 1];
+        const txt = (newest.textContent || '').trim();
+        const tail = txt.slice(-240);
+        const sig = msgNodes.length + ':' + tail.slice(-80);
+        if (isInit || !this.msgInitDone) {
+          this.lastSeenMsgSig = sig;
+          this.msgInitDone = true;
+        } else if (sig !== this.lastSeenMsgSig) {
+          this.lastSeenMsgSig = sig;
+          const now = performance.now();
+          if (now - this.lastKeywordAt > 2400) {
+            const kw = detectConversationKeyword(tail);
+            if (kw) {
+              this.lastKeywordAt = now;
+              this.catEngine.onConversationKeyword(kw);
+            }
+          }
+        }
+      } else if (isInit) {
+        this.msgInitDone = true;
+      }
+
+      if (!isInit && (isWorking || this.catEngine.isAnimating())) {
+        this.scheduleSnowStep();
+      }
+    }
+
     handleTextChange() {
       if (this.destroyed || !this.settings.enabled) return;
-      const len = this.getInputTextLength();
+      const rawText = this.getInputRawText();
+      const len = rawText.length;
       const prevLen = this.lastTextLen;
+      const prevDraft = this.lastDraftText;
       this.lastTextLen = len;
+      if (len > 0) this.lastDraftText = rawText;
 
       // 1. Update corner frost melt/regrow
       const nextGrow = calcFrostGrowForTextLen(len);
@@ -1639,23 +2563,35 @@
         }
       }
 
-      // 2. Trigger authentic AGY 2.0 snow puffs on typing or send/clear
-      if (
-        this.settings.snowEnabled &&
-        this.settings.puffsEnabled &&
-        !isReducedMotionPreferred(this.settings) &&
-        this.isVisible &&
-        !document.hidden
-      ) {
+      // 2. Trigger authentic AGY 2.0 snow puffs & instant catgirl send reaction
+      if (!isReducedMotionPreferred(this.settings) && this.isVisible && !document.hidden) {
         const now = performance.now();
         let triggered = false;
         if (len === 0 && prevLen >= 2) {
-          this.snowEngine.puff(22, 0.04, false, NaN);
-          triggered = true;
+          if (this.settings.snowEnabled && this.settings.puffsEnabled) {
+            this.snowEngine.puff(22, 0.04, false, NaN);
+            triggered = true;
+          }
+          if (this.settings.catEnabled) {
+            const kw = detectConversationKeyword(prevDraft);
+            if (kw) {
+              this.lastKeywordAt = now;
+              this.catEngine.onConversationKeyword(kw);
+            } else {
+              this.catEngine.triggerHop('收到喵! 思考中✦', 'think');
+            }
+            triggered = true;
+            window.setTimeout(() => {
+              if (!this.destroyed) this.syncAgentAndConversation(false);
+            }, 260);
+          }
+          this.lastDraftText = '';
         } else if (len > 0 && now - this.lastTypePuffAt > 90) {
           this.lastTypePuffAt = now;
-          this.snowEngine.puff(5, 0.74, false, NaN);
-          triggered = true;
+          if (this.settings.snowEnabled && this.settings.puffsEnabled) {
+            this.snowEngine.puff(5, 0.74, false, NaN);
+            triggered = true;
+          }
         }
         if (triggered) this.scheduleSnowStep();
       }
@@ -1665,6 +2601,10 @@
       const convKey = getConversationKey(this.outerEl);
       const switchedConv = this.lastConvKey !== '' && convKey !== this.lastConvKey;
       this.lastConvKey = convKey;
+      if (switchedConv) {
+        this.lastAgentTextLen = 0;
+        this.msgInitDone = false;
+      }
 
       const info = readContextState(this.outerEl, this.settings);
       this.lastContext = info;
@@ -1679,6 +2619,9 @@
       });
 
       if (justCompacted) {
+        if (this.settings.catEnabled) {
+          this.catEngine.onConversationKeyword('snow');
+        }
         this.scheduleSnowStep();
       } else if (isReducedMotionPreferred(this.settings)) {
         this.drawSnowStatic();
@@ -1739,8 +2682,12 @@
         this.lastCompact = isCompact;
 
         const canvasW = outerW + bleedL + bleedR;
-        const canvasH = isCompact ? 84 : 124;
-        const ridgeY = isCompact ? 64 : 96;
+        const canvasH = isCompact ? 92 : 128;
+        const ridgeY = isCompact ? 72 : 100;
+        this.lastCanvasW = canvasW;
+        this.lastCanvasH = canvasH;
+        this.lastRidgeY = ridgeY;
+
         this.snowCanvas.style.left = -bleedL + 'px';
         this.snowCanvas.style.top = -(themeOffset + ridgeY) + 'px';
         this.ridgeHit.style.top = -(themeOffset + 14) + 'px';
@@ -1769,17 +2716,20 @@
 
     applySettingsVisuals() {
       const snowOn = this.settings.enabled && this.settings.snowEnabled;
+      const catOn = this.settings.enabled && this.settings.catEnabled;
+      const canvasOn = snowOn || catOn;
       const frostOn = this.settings.enabled && this.settings.frostEnabled;
 
-      this.snowCanvas.style.display = snowOn ? 'block' : 'none';
+      this.snowCanvas.style.display = canvasOn ? 'block' : 'none';
       this.ridgeHit.style.display = snowOn ? 'block' : 'none';
+      this.catHit.style.display = catOn ? 'block' : 'none';
       this.frostHost.style.display = frostOn ? 'block' : 'none';
       this.ctrlBtn.style.display = this.settings.showControlButton ? 'flex' : 'none';
       this.ctrlBtn.setAttribute('data-light', this.isLight ? 'true' : 'false');
 
       this.snowEngine.setDepthScale(this.settings.depthScale);
       if (frostOn) this.drawFrostOnce();
-      if (snowOn) this.drawSnowStatic();
+      if (canvasOn) this.drawSnowStatic();
       this.syncVisibilityAndRun();
     }
 
@@ -1802,11 +2752,43 @@
       );
     }
 
-    drawSnowStatic() {
-      if (!this.snowCtx || !this.settings.enabled || !this.settings.snowEnabled) return;
+    renderCanvasFrame(timeSec, dt, animateSnow) {
+      if (!this.snowCtx) return;
+      const snowOn = this.settings.snowEnabled;
+      const catOn = this.settings.catEnabled;
+      if (!snowOn && !catOn) return;
+
       resetCanvasTransform(this.snowCtx, this.dpr);
-      const pal = this.isLight ? SNOW_LIGHT : SNOW_DARK;
-      this.snowEngine.stepAndDraw(this.snowCtx, 0, 0, pal, false);
+      if (snowOn) {
+        const pal = this.isLight ? SNOW_LIGHT : SNOW_DARK;
+        this.snowEngine.stepAndDraw(this.snowCtx, timeSec, dt, pal, animateSnow);
+      } else {
+        this.snowCtx.clearRect(0, 0, this.lastCanvasW, this.lastCanvasH);
+      }
+
+      if (catOn) {
+        const pos = this.catEngine.stepAndDraw(
+          this.snowCtx,
+          timeSec,
+          dt,
+          this.snowEngine.getBounds(),
+          this.snowEngine,
+          {
+            style: this.settings.catStyle,
+            bubbles: this.settings.catBubbles,
+            snowEnabled: snowOn,
+            puffsEnabled: this.settings.puffsEnabled,
+            isCompact: Boolean(this.lastCompact),
+            isLight: this.isLight,
+          }
+        );
+        this.updateCatHitPosition(pos);
+      }
+    }
+
+    drawSnowStatic() {
+      if (!this.snowCtx || !this.settings.enabled || (!this.settings.snowEnabled && !this.settings.catEnabled)) return;
+      this.renderCanvasFrame(performance.now() / 1000, 0, false);
     }
 
     scheduleFrostStep() {
@@ -1840,12 +2822,13 @@
     }
 
     scheduleSnowStep() {
+      const canvasOn = this.settings.snowEnabled || this.settings.catEnabled;
       if (
         this.destroyed ||
         document.hidden ||
         !this.isVisible ||
         !this.settings.enabled ||
-        !this.settings.snowEnabled ||
+        !canvasOn ||
         isReducedMotionPreferred(this.settings)
       ) {
         return;
@@ -1853,12 +2836,13 @@
 
       const runFrame = (ts) => {
         this.snowRaf = 0;
+        const stillOn = this.settings.snowEnabled || this.settings.catEnabled;
         if (
           this.destroyed ||
           document.hidden ||
           !this.isVisible ||
           !this.settings.enabled ||
-          !this.settings.snowEnabled ||
+          !stillOn ||
           isReducedMotionPreferred(this.settings)
         ) {
           this.lastFrameTs = 0;
@@ -1869,16 +2853,17 @@
         this.lastFrameTs = ts;
 
         if (getDpr() !== this.dpr) this.syncGeometry(true);
-        if (this.snowCtx) {
-          resetCanvasTransform(this.snowCtx, this.dpr);
-          const pal = this.isLight ? SNOW_LIGHT : SNOW_DARK;
-          this.snowEngine.stepAndDraw(this.snowCtx, ts / 1000, dt, pal, true);
-        }
+        this.renderCanvasFrame(ts / 1000, dt, true);
         this.scheduleSnowStep();
       };
 
-      // Authentic AGY 2.0 pacing: 60fps when puffs are active or user chose smooth60fps; ~14fps (70ms) when calmly snowing
-      if (this.settings.smooth60fps || this.snowEngine.hasActivePuffs()) {
+      const needs60fps =
+        this.settings.smooth60fps ||
+        (this.settings.snowEnabled && this.snowEngine.hasActivePuffs()) ||
+        (this.settings.catEnabled && this.catEngine.isAnimating());
+
+      // Authentic AGY 2.0 pacing: 60fps when puffs or catgirl rolling/hopping are active; ~14fps (70ms) when calm
+      if (needs60fps) {
         if (this.snowTimer !== null) {
           window.clearTimeout(this.snowTimer);
           this.snowTimer = null;
@@ -1889,7 +2874,13 @@
       } else if (this.snowRaf === 0 && this.snowTimer === null) {
         this.snowTimer = window.setTimeout(() => {
           this.snowTimer = null;
-          if (!this.destroyed && !document.hidden && this.isVisible && this.settings.enabled && this.settings.snowEnabled) {
+          if (
+            !this.destroyed &&
+            !document.hidden &&
+            this.isVisible &&
+            this.settings.enabled &&
+            (this.settings.snowEnabled || this.settings.catEnabled)
+          ) {
             if (this.snowRaf === 0) {
               this.snowRaf = window.requestAnimationFrame(runFrame);
             }
@@ -1922,7 +2913,7 @@
         this.stopLoops();
         return;
       }
-      if (this.settings.snowEnabled) {
+      if (this.settings.snowEnabled || this.settings.catEnabled) {
         if (isReducedMotionPreferred(this.settings)) {
           this.stopLoops();
           this.drawSnowStatic();
@@ -1946,10 +2937,19 @@
     triggerDemoCompact() {
       if (!this.settings.enabled || !this.settings.snowEnabled) return;
       this.snowEngine.setContextFraction(0.05, { compacted: true, snap: false });
+      if (this.settings.catEnabled) {
+        this.catEngine.onConversationKeyword('snow');
+      }
       this.scheduleSnowStep();
       window.setTimeout(() => {
         if (!this.destroyed) this.syncContext(false);
       }, 2200);
+    }
+
+    triggerDemoCatRoll() {
+      if (!this.settings.enabled || !this.settings.catEnabled) return;
+      this.catEngine.triggerRollDemo();
+      this.scheduleSnowStep();
     }
 
     destroy() {
@@ -1957,6 +2957,7 @@
       this.destroyed = true;
       this.stopLoops();
       if (this.contextTimer) window.clearInterval(this.contextTimer);
+      if (this.agentTimer) window.clearInterval(this.agentTimer);
       try {
         this.ro && this.ro.disconnect();
         this.io && this.io.disconnect();
@@ -1970,6 +2971,11 @@
       this.cardEl.removeEventListener('click', this._onCardClick, true);
       this.ridgeHit.removeEventListener('pointerdown', this._onRidgePointerDown);
       this.ridgeHit.removeEventListener('pointermove', this._onRidgePointerMove);
+      this.catHit.removeEventListener('pointerdown', this._onCatPointerDown);
+      this.catHit.removeEventListener('pointermove', this._onCatPointerMove);
+      this.catHit.removeEventListener('pointerup', this._onCatPointerUp);
+      this.catHit.removeEventListener('pointercancel', this._onCatPointerUp);
+      document.removeEventListener('scroll', this._onDocScroll, true);
       window.removeEventListener('resize', this._onViewportResize);
       window.removeEventListener('orientationchange', this._onViewportResize);
       if (window.visualViewport) {
@@ -2102,9 +3108,26 @@
         }
       );
 
+      const catStyleLabel = createEl('div', {
+        textContent: 'Gemini 猫娘外观风格',
+        style: { marginTop: '6px', fontSize: '11.5px', opacity: '0.8' },
+      });
+      const catStylePills = makePillGroup(
+        [
+          { label: 'Q版粉金异瞳猫娘', value: 'chibi' },
+          { label: '像素猫猫', value: 'pixel' },
+        ],
+        settings.catStyle || 'chibi',
+        (val) => {
+          settings.catStyle = val;
+          saveSettings(settings);
+          onSettingsChanged();
+        }
+      );
+
       const children = [
         createEl('div', { className: 'agy-us-pop-header' }, [
-          createEl('span', { textContent: '❄ AGY 2.0 冬季粒子特效' }),
+          createEl('span', { textContent: '❄ AGY 2.0 雪花与 Gemini 猫娘' }),
           createEl('button', {
             type: 'button',
             textContent: '✕',
@@ -2122,6 +3145,11 @@
         ]),
         statBox,
         makeToggleRow('启用全部特效', 'enabled'),
+        makeToggleRow('Gemini 猫娘桌宠', 'catEnabled'),
+        makeToggleRow('随滑屏与对话滚动', 'catScrollRoll'),
+        makeToggleRow('猫娘台词气泡', 'catBubbles'),
+        catStyleLabel,
+        catStylePills,
         makeToggleRow('飘雪与上下文积雪', 'snowEnabled'),
         makeToggleRow('输入框边角霜花', 'frostEnabled'),
         makeToggleRow('打字 / 触摸抖雪粒子', 'puffsEnabled'),
@@ -2162,13 +3190,19 @@
           createEl('button', {
             type: 'button',
             className: 'agy-us-action-btn',
+            textContent: '让猫娘滚一圈 🌀',
+            onClick: () => attachment.triggerDemoCatRoll(),
+          }),
+          createEl('button', {
+            type: 'button',
+            className: 'agy-us-action-btn',
             textContent: '抖落雪花',
             onClick: () => attachment.triggerDemoShake(),
           }),
           createEl('button', {
             type: 'button',
             className: 'agy-us-action-btn',
-            textContent: '模拟 /compact 融雪',
+            textContent: '模拟融雪',
             onClick: () => attachment.triggerDemoCompact(),
           }),
         ])
@@ -2328,7 +3362,7 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '1.1.0',
+      version: '2.0.0',
       reconcile: reconcileComposers,
       getAttachments: () => Array.from(attachments.values()),
       destroy: () => {

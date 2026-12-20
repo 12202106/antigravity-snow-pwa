@@ -1,5 +1,5 @@
-#!name=Antigravity 2.0 Snow & Frost (iOS PWA · 极低内存版)
-#!desc=通过 Cloudflare Workers 下发压缩雪花引擎，Shadowrocket 仅运行 ~1.8KB 引导脚本并限制仅匹配 HTML 导航路由与 160KB 缓冲上限，防止杀后台；保留原站全部 CSP 与认证头。
+#!name=Antigravity 2.0 Snow & Gemini Catgirl (iOS PWA · 极低内存版)
+#!desc=通过 Cloudflare Workers 下发压缩引擎（飘雪积雪 + 粉金异瞳 Gemini 猫娘桌宠，随滑屏与对话实时翻滚），Shadowrocket 仅运行 ~1.8KB 引导脚本并限制 HTML 路由与 160KB 上限，防杀后台；保留原站全部 CSP 与认证头。
 #!system=ios
 
 [Script]

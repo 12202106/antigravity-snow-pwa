@@ -43,6 +43,21 @@ function parseEdgeDefaults(searchParams) {
   if (puffs === '0' || puffs === 'false') out.puffsEnabled = false;
   else if (puffs === '1' || puffs === 'true') out.puffsEnabled = true;
 
+  const cat = searchParams.get('cat');
+  if (cat === '0' || cat === 'false') out.catEnabled = false;
+  else if (cat === '1' || cat === 'true') out.catEnabled = true;
+
+  const catStyle = searchParams.get('catStyle');
+  if (catStyle === 'chibi' || catStyle === 'pixel') out.catStyle = catStyle;
+
+  const catRoll = searchParams.get('catRoll');
+  if (catRoll === '0' || catRoll === 'false') out.catScrollRoll = false;
+  else if (catRoll === '1' || catRoll === 'true') out.catScrollRoll = true;
+
+  const catBubbles = searchParams.get('catBubbles');
+  if (catBubbles === '0' || catBubbles === 'false') out.catBubbles = false;
+  else if (catBubbles === '1' || catBubbles === 'true') out.catBubbles = true;
+
   const cap = Number.parseInt(searchParams.get('cap') || '', 10);
   if (Number.isFinite(cap) && cap >= 16000 && cap <= 2000000) out.fallbackMaxTokens = cap;
 
@@ -50,7 +65,7 @@ function parseEdgeDefaults(searchParams) {
 }
 
 function sanitizePassthroughQuery(searchParams) {
-  const allowed = ['depth', 'fps', 'frost', 'snow', 'puffs', 'cap'];
+  const allowed = ['depth', 'fps', 'frost', 'snow', 'puffs', 'cat', 'catStyle', 'catRoll', 'catBubbles', 'cap'];
   const kept = new URLSearchParams();
   for (const k of allowed) {
     const v = searchParams.get(k);
@@ -74,7 +89,7 @@ function buildIndexHtml(origin) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Antigravity 2.0 Snow FX · Shadowrocket 极低内存版</title>
+  <title>Antigravity 2.0 Snow &amp; Gemini Catgirl · Shadowrocket 极低内存版</title>
   <style>
     :root { color-scheme: dark light; }
     body {
@@ -140,14 +155,15 @@ function buildIndexHtml(origin) {
 </head>
 <body>
   <div class="wrap">
-    <h1>❄️ Antigravity 2.0 Snow &amp; Frost (iOS PWA)</h1>
+    <h1>❄️ Antigravity 2.0 Snow &amp; Gemini Catgirl (iOS PWA)</h1>
     <div style="margin-bottom: 10px;">
-      <span class="badge">Shadowrocket 仅 ~1.3KB</span>
+      <span class="badge">v2.0 粉金异瞳猫娘</span>
+      <span class="badge">滑屏/对话实时翻滚</span>
+      <span class="badge">Shadowrocket 仅 ~1.8KB</span>
       <span class="badge">防 Jetsam 杀后台</span>
       <span class="badge">零 CSP 剥离</span>
-      <span class="badge">iPhone / iPad 竖屏适配</span>
     </div>
-    <div class="sub">Cloudflare Workers 负责托管与边缘处理压缩脚本；Shadowrocket 仅在 HTML 导航时注入极简 nonce 引导标签，不缓冲 RPC 流、不反代 Google 流量。</div>
+    <div class="sub">Cloudflare Workers 负责托管与边缘处理压缩引擎（飘雪积雪 + 粉金异瞳 Gemini 猫娘桌宠）；Shadowrocket 仅在 HTML 导航时注入极简 nonce 引导标签，不缓冲 RPC 流、不反代 Google 流量。</div>
 
     <div class="card">
       <strong>1. 推荐：一键安装 Shadowrocket 极低内存模块</strong>
@@ -157,14 +173,14 @@ function buildIndexHtml(origin) {
       </div>
       <code>${moduleUrl}</code>
       <div style="font-size: 12.5px; opacity: 0.78; margin-top: 8px;">
-        支持在模块链接后加边缘参数预设（例：<code>?depth=1.6&amp;fps=60</code>）。
+        支持边缘参数预设（例：<code>?depth=1.6&amp;catStyle=pixel&amp;fps=60</code>）。已安装 v1.x 模块的用户直接刷新 PWA 即可自动升级 v2.0！
       </div>
     </div>
 
     <div class="card">
       <strong>2. 为什么不会撑爆 Shadowrocket 50MB 后台内存</strong>
       <ul>
-        <li><strong>仅 ~1.3KB 引导脚本</strong>：Shadowrocket 不加载、不缓存完整雪花引擎，只拼接 ~480 字节引导代码。</li>
+        <li><strong>仅 ~1.8KB 引导脚本</strong>：Shadowrocket 不加载、不缓存完整引擎，只拼接 ~480 字节引导代码。</li>
         <li><strong>精准路由正则</strong>：仅匹配 <code>/</code>、<code>/r/*</code>、<code>/remote*</code> 等 HTML 导航路径，跳过所有 <code>/_/</code> gRPC 流与静态资源，JS 引擎平时零唤醒。</li>
         <li><strong>160KB 缓冲封顶</strong>：<code>max-size=163840</code>（线上 HTML 约 90KB），杜绝大响应体吃光 NEPacketTunnelProvider 内存。</li>
         <li><strong>WebKit 独立进程拉取</strong>：PWA 进程直连 Cloudflare 拉取 <code>snow.min.js</code>（支持 ETag + 磁盘缓存），内存算在 WebKit 而非代理进程。</li>
@@ -174,8 +190,8 @@ function buildIndexHtml(origin) {
     <div class="card">
       <strong>3. 备用与浏览器端点</strong>
       <div style="margin-top: 8px; font-size: 13px;">
-        <div>极简引导脚本（~1.3KB）：<code>${loaderUrl}</code></div>
-        <div style="margin-top: 8px;">压缩雪花引擎（带 CORS &amp; ETag）：<code>${snowUrl}</code></div>
+        <div>极简引导脚本（~1.8KB）：<code>${loaderUrl}</code></div>
+        <div style="margin-top: 8px;">压缩引擎（雪花 + Gemini 猫娘，带 CORS &amp; ETag）：<code>${snowUrl}</code></div>
         <div style="margin-top: 8px;">内联压缩备用模块（仅 Safari 无法直连 CF 时用）：<a href="${srInlineInstallUrl}" style="color:#60a5fa;">一键安装备用版</a><code>${inlineModuleUrl}</code></div>
         <div style="margin-top: 8px;">Safari Userscripts / 油猴版：<code>${userScriptUrl}</code></div>
       </div>
@@ -203,7 +219,7 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '1.1.0',
+          version: '2.0.0',
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,
             snowMinBytes: SNOW_MIN_JS.length,
@@ -214,7 +230,7 @@ export default {
       );
     }
 
-    // 1. Minified snow engine with CORS + ETag + Edge query defaults
+    // 1. Minified snow + catgirl engine with CORS + ETag + Edge query defaults
     if (pathname === '/snow.min.js') {
       const edgeDefaults = parseEdgeDefaults(url.searchParams);
       const etag = edgeDefaults

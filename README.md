@@ -1,8 +1,11 @@
-# Antigravity 2.0 Snow & Frost FX (iOS / iPadOS PWA & Web)
+# Antigravity 2.0 Snow, Frost & Gemini Catgirl FX (iOS / iPadOS PWA & Web)
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0_(NO_CLAUDE)-blue.svg)](./LICENSE)
 
-在 **iPhone / iPad（Safari 及主屏幕独立 PWA）** 的 Antigravity Remote Control（`https://antigravity.google.com/`）网页上，1:1 复刻本地桌面版 **Antigravity 2.0** 的冬季粒子特效：飘雪、随上下文长度变化的圆角积雪、`/compact` 融雪爆散、输入框边角分形霜花、打字/发送/触控抖雪粒子。
+在 **iPhone / iPad（Safari 及主屏幕独立 PWA）** 的 Antigravity Remote Control（`https://antigravity.google.com/`）网页上，1:1 复刻本地桌面版 **Antigravity 2.0** 的冬季粒子特效，并在 v2.0 新增 **粉金异瞳 Gemini 猫娘桌宠**：
+
+- 飘雪、随上下文长度变化的圆角积雪、`/compact` 融雪爆散、输入框边角分形霜花、打字/发送/触控抖雪粒子；
+- **粉金异瞳 Gemini 猫娘桌宠**：蹲在输入框积雪脊线上，支持 **随聊天滑屏与对话内容/AI 流式输出实时物理翻滚**、雪地踢雪花、边缘弹性回弹、单戳跳跃/三连戳炸毛哈气/左右甩飞，以及 **Q 版矢量猫娘 / 像素猫猫** 双皮肤切换。
 
 同时提供 **Cloudflare Workers + Shadowrocket 极低内存注入架构**，解决 iOS 主屏幕 PWA 无法加载 Safari 扩展以及 Shadowrocket `NEPacketTunnelProvider` 高水位内存（50MB Jetsam）杀后台的问题。
 
@@ -10,6 +13,11 @@
 
 ## 核心特性
 
+- **v2.0 粉金异瞳 Gemini 猫娘桌宠（零外部图片依赖，纯 Canvas 实时绘制）**
+  - **双外观风格**：默认 **Q 版粉金异瞳猫娘**（紫罗兰双马尾、粉/金异瞳、Gemini 四角星发卡、摆尾与呼吸动画、翻滚时自动缩成球带双色星光光环），支持一键切换 **像素猫猫**。
+  - **滑屏物理翻滚**：捕获聊天区纵向滚动增量，实时转换为猫娘沿积雪脊线的横向翻滚线速度与角速度，翻滚时自动踢起雪粒与 Gemini 四角星尾迹，撞到输入框两端带挤压变形弹性回弹。
+  - **对话内容与 AI 状态联动**：实时监测 Agent 思考/流式输出状态（流式吐字时兴奋小滚，回合结束自动庆祝翻滚），并识别最新对话关键词实时触发动作（如「打滚/翻滚/猫娘/roll」→ 狂滚一圈、「报错/error/bug」→ 炸毛倒滚、「成功/搞定/好帅」→ 开心转圈、「下雪/`/compact`」→ 玩雪、「晚安/困了」→ 打盹 Zzz）。
+  - **手势互动**：轻点猫娘跳起打招呼，连戳 3 次炸毛哈气并高速滚走，左右滑动直接甩飞；可独立关闭雪花仅保留猫娘。
 - **1:1 复刻本地 AGY 2.0 物理与视觉引擎**
   - **飘雪与圆角积雪**：复刻原生 Mulberry32 噪声波形、自动读取输入框 `borderTopLeftRadius` 弧面贴合、雪花落地高斯微堆积，自动跟随深色 / 浅色主题。
   - **上下文长度驱动积雪**：四级只读上下文识别——优先读取原生 `[data-testid="context-usage-indicator"]` 的 SVG 浮点进度与 `aria-label` 压缩标记，降级读取展开面板 / React Fiber / 对话 DOM 估算（适配 CLI 托管会话）。积雪高度随占比增厚（$3.2 + 8.8 \cdot f^{1.8}\text{ px}$），检测到 `/compact` 时自动爆散 28 粒子并融雪 85%。
@@ -17,9 +25,10 @@
   - **交互抖雪粒子**：打字、点击发送、语音听写或手指轻触/滑过雪脊时自动抖落雪粒与微雾。
 - **iPhone / iPad 竖屏与横屏深度适配**
   - 通过 `ResizeObserver` + `visualViewport`（`resize` & `scroll`）+ `orientationchange` + `pageshow`（iOS PWA 后台切回）自动追踪对话框宽度、分屏、侧栏开合与虚拟键盘。
-  - 竖屏窄屏（`<= 520px`）自动收紧画布高度（`124px → 84px`，脊线 `64px`）、按宽柔化雪量、动态裁剪左右留白防横向弹性滚动；控制浮窗在窄屏（`<= 480px`）自动切换为带 `env(safe-area-inset-bottom)` 的底部抽屉（Bottom Sheet）；3× Retina 屏 DPR 封顶 `2×`。
+  - 竖屏窄屏（`<= 520px`）自动收紧画布高度（`128px → 92px`，脊线 `72px`）、按宽柔化雪量、动态裁剪左右留白防横向弹性滚动；控制浮窗在窄屏（`<= 480px`）自动切换为带 `env(safe-area-inset-bottom)` 的可滚动底部抽屉；3× Retina 屏 DPR 封顶 `2×`。
+  - 节拍智能调频：静止飘雪时保持 ~14fps 省电节拍，猫娘翻滚/跳跃或抖雪粒子激活时瞬间升至 60fps，停稳后自动回落。
 - **Shadowrocket 极低内存防杀后台（Cloudflare Workers 分发）**
-  - Shadowrocket 侧仅运行 **~1.8 KB** 的 `sr-loader.js`（不持有完整雪花引擎），向 HTML 仅拼接 ~660 字节的 `nonce` 引导代码；完整 `snow.min.js` 由 **iOS WebKit 独立进程**直接通过 CORS + ETag (`304`) 向 Cloudflare 拉取。
+  - Shadowrocket 侧仅运行 **~1.8 KB** 的 `sr-loader.js`（不持有完整引擎），向 HTML 仅拼接极简 `nonce` 引导代码；完整 `snow.min.js`（约 60 KB，Brotli 压缩后约 17 KB）由 **iOS WebKit 独立进程**直接通过 CORS + ETag (`304`) 向 Cloudflare 拉取。
   - 精准路由正则 `^https:\/\/antigravity\.google\.com\/($|\?|r\/|remote\b|c\/|p\/)` 跳过所有 `/_/` gRPC 流与静态资源，并设 `max-size=163840`（160 KB）硬封顶。
   - **零 CSP 剥离**：复用页面原生 CSP `nonce` 与 `TrustedTypes` 策略，零 `innerHTML` / 零 `eval` / 不触碰 `Object.prototype`（兼容 `Object.seal(Object.prototype)`）。
 
@@ -35,7 +44,7 @@
 │   ├── worker.js                        # Cloudflare Worker 分发服务（含边缘参数处理与安装页）
 │   └── generated-assets.js              # 构建产物（由 npm run build 生成）
 ├── public/                              # 静态文件产物（可直接部署 Cloudflare Pages）
-│   ├── snow.min.js                      # Terser 压缩后的雪花核心引擎
+│   ├── snow.min.js                      # Terser 压缩后的雪花 + Gemini 猫娘引擎
 │   ├── sr-loader.js                     # Shadowrocket ~1.8KB 极低内存引导脚本
 │   ├── shadowrocket-inline.min.js       # 内联压缩备用版
 │   ├── antigravity-snow.sgmodule        # Shadowrocket 模块模板
@@ -69,17 +78,21 @@
    https://<your-worker>.workers.dev/antigravity-snow.sgmodule
    ```
 3. 确认 Shadowrocket 已开启本机 **HTTPS 解密（MITM）**（并信任你自己的根证书）及 **脚本开关**。
-4. 重启主屏幕上的 Antigravity PWA 即可生效。
+4. 重启主屏幕上的 Antigravity PWA 即可生效（已安装 v1.x 模块的用户直接刷新 PWA 即可自动热更新至 v2.0）。
 
 > **边缘预设参数**：可在模块 URL 后附加查询参数动态调整默认效果，例如：
-> `https://<your-worker>.workers.dev/antigravity-snow.sgmodule?depth=1.6&fps=60`
+> `https://<your-worker>.workers.dev/antigravity-snow.sgmodule?depth=1.6&catStyle=pixel&fps=60`
 >
 > | 参数 | 取值 | 说明 |
 > | --- | --- | --- |
+> | `cat` | `1` / `0` | 开关粉金异瞳 Gemini 猫娘桌宠（默认 `1`） |
+> | `catStyle` | `chibi` / `pixel` | 猫娘风格：`chibi` Q版矢量 / `pixel` 像素猫猫 |
+> | `catRoll` | `1` / `0` | 开关随滑屏与对话内容实时翻滚（默认 `1`） |
+> | `catBubbles` | `1` / `0` | 开关猫娘台词气泡（默认 `1`） |
 > | `depth` | `0.6` – `2.6` | 积雪厚度倍率（默认 `1.0`） |
 > | `fps` | `60` / `14` | `60` 开启高帧率，`14` 为原版节能节拍 |
 > | `frost` | `1` / `0` | 开关输入框边角霜花 |
-> | `snow` | `1` / `0` | 开关飘雪与积雪 |
+> | `snow` | `1` / `0` | 开关飘雪与积雪（可关雪仅留猫娘） |
 > | `puffs` | `1` / `0` | 开关打字/触摸抖雪粒子 |
 > | `cap` | `16000` – `2000000` | 无原生上下文环时的估算上限（默认 `128000`） |
 
@@ -95,8 +108,11 @@ npm run deploy:pages
 
 ## 交互提示
 
+- **上下滑动聊天记录**：猫娘会随滑屏速度与方向在积雪脊线上实时翻滚，滚过之处踢起雪花与星光。
+- **在对话中发「打滚 / 翻滚 / 猫娘 / 报错 / 成功 / 晚安」**：猫娘立刻做出翻滚、炸毛、庆祝或打盹反应。
+- **轻点 / 连戳 / 甩飞猫娘**：轻点跳起卖萌、连戳 3 次炸毛哈气滚走、左右滑动甩飞弹墙。
 - **轻触 / 滑动雪脊**：局部扫雪并产生雪雾粒子。
-- **点击右上角半透明 `❄` 按钮**（或**双击雪脊**）：打开控制浮窗（竖屏为底部抽屉），可查看实时上下文占比、数据来源、对话框宽度，自由切换特效或一键测试「抖落雪花」「模拟 `/compact` 融雪」。
+- **点击右上角半透明 `❄` 按钮**（或**双击雪脊**）：打开控制浮窗（竖屏为底部抽屉），可自由开关雪花/猫娘、切换 Q 版/像素风格，或一键测试「让猫娘滚一圈」「抖落雪花」「模拟融雪」。
 
 ---
 

@@ -34,8 +34,8 @@ const srLoaderTemplate = `(function(){if(typeof $response==="undefined"||!$respo
 const srInlinePrefix = `(function(){if(typeof $response==="undefined"||!$response||typeof $response.body!=="string")return $done({});var h=$response.headers||{},ct="",csps=[];for(var k in h){if(!Object.prototype.hasOwnProperty.call(h,k))continue;var l=String(k).toLowerCase(),v=h[k];if(l==="content-type")ct=Array.isArray(v)?v.join(";"):String(v||"");else if(l==="content-security-policy"){if(Array.isArray(v))for(var i=0;i<v.length;i++)csps.push(String(v[i]));else if(v)csps.push(String(v))}}if(ct.toLowerCase().indexOf("text/html")===-1)return $done({});var b=$response.body;if(!b||b.indexOf("data-agy-sr-snow")!==-1)return $done({});var n="";for(var j=0;j<csps.length;j++){var m=csps[j].match(/script-src[^;]*'nonce-([^'\\s]+)'/i);if(m&&m[1]){n=m[1];break}}if(!n){var m2=b.match(/<script[^>]*id=["']base-js["'][^>]*nonce=["']([^"']+)["']/i)||b.match(/<script[^>]*nonce=["']([^"']+)["']/i);if(m2&&m2[1])n=m2[1]}var sn=n.replace(/[^A-Za-z0-9+/=_-]/g,"");var payload=`;
 const srInlineSuffix = `;var tag='<script data-agy-sr-snow="1"'+(sn?' nonce="'+sn+'"':'')+'>'+payload+'<\\/script>';var out=/<\\/body>/i.test(b)?b.replace(/<\\/body>/i,function(x){return tag+x}):b+tag;$done({body:out})})();`;
 
-const moduleLoaderTemplate = `#!name=Antigravity 2.0 Snow & Frost (iOS PWA · 极低内存版)
-#!desc=通过 Cloudflare Workers 下发压缩雪花引擎，Shadowrocket 仅运行 ~1.8KB 引导脚本并限制仅匹配 HTML 导航路由与 160KB 缓冲上限，防止杀后台；保留原站全部 CSP 与认证头。
+const moduleLoaderTemplate = `#!name=Antigravity 2.0 Snow & Gemini Catgirl (iOS PWA · 极低内存版)
+#!desc=通过 Cloudflare Workers 下发压缩引擎（飘雪积雪 + 粉金异瞳 Gemini 猫娘桌宠，随滑屏与对话实时翻滚），Shadowrocket 仅运行 ~1.8KB 引导脚本并限制 HTML 路由与 160KB 上限，防杀后台；保留原站全部 CSP 与认证头。
 #!system=ios
 
 [Script]
@@ -45,8 +45,8 @@ Antigravity-Snow-PWA = type=http-response,pattern=^https:\\/\\/antigravity\\.goo
 hostname = %APPEND% antigravity.google.com
 `;
 
-const moduleInlineTemplate = `#!name=Antigravity 2.0 Snow & Frost (iOS PWA · 内联压缩备用版)
-#!desc=压缩后的内联注入备用版本（仅当 Safari 无法直连 Cloudflare 时使用）；仍限制仅匹配 HTML 导航路由与 160KB 缓冲。
+const moduleInlineTemplate = `#!name=Antigravity 2.0 Snow & Gemini Catgirl (iOS PWA · 内联压缩备用版)
+#!desc=压缩后的内联注入备用版本（雪花 + Gemini 猫娘，仅当 Safari 无法直连 Cloudflare 时使用）；仍限制仅匹配 HTML 导航路由与 160KB 缓冲。
 #!system=ios
 
 [Script]
