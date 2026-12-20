@@ -1,6 +1,7 @@
 {
   "name": "antigravity-snow-pwa",
   "version": "1.1.0",
+  "license": "LicenseRef-MITNC-1.0",
   "private": true,
   "type": "module",
   "scripts": {

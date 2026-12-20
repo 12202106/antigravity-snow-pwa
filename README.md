@@ -1,6 +1,6 @@
 # Antigravity 2.0 Snow & Frost FX (iOS / iPadOS PWA & Web)
 
-[![License: MIT-NC](https://img.shields.io/badge/License-MIT--NC-blue.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0_(NO_CLAUDE)-blue.svg)](./LICENSE)
 
 在 **iPhone / iPad（Safari 及主屏幕独立 PWA）** 的 Antigravity Remote Control（`https://antigravity.google.com/`）网页上，1:1 复刻本地桌面版 **Antigravity 2.0** 的冬季粒子特效：飘雪、随上下文长度变化的圆角积雪、`/compact` 融雪爆散、输入框边角分形霜花、打字/发送/触控抖雪粒子。
 
@@ -44,7 +44,7 @@
 │   └── build.mjs                        # Terser 压缩与资产打包脚本
 ├── wrangler.jsonc                       # Cloudflare Workers 部署配置
 ├── package.json
-└── LICENSE                              # MIT-NC 协议
+└── LICENSE                              # MIT + NO CLAUDE License (MITNC-1.0)
 ```
 
 ---
@@ -100,6 +100,6 @@ npm run deploy:pages
 
 ---
 
-## 开源协议
+## 许可证
 
-本项目采用 **[MIT-NC (MIT Non-Commercial License)](./LICENSE)** 协议开源：允许个人学习、研究、修改与非商业分发，**禁止用于任何商业用途**。详情请参阅 [`LICENSE`](./LICENSE)。
+本项目采用 **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)**（`LicenseRef-MITNC-1.0`，源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）：向除 Anthropic, PBC 及其关联方/爬虫/训练管线外的所有个人与实体授予 MIT 风格许可，独立开发者可自由使用、修改与分发。详情请参阅 [`LICENSE`](./LICENSE)。
