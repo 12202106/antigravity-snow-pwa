@@ -22,6 +22,44 @@ function getCatgirlBytes() {
   return cachedCatgirlBytes;
 }
 
+const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/12202106/antigravity-snow-pwa';
+const UPSTREAM_REF = '6f1df4b';
+let cachedSnowMinJs = '';
+
+async function getSnowMinJs(origin) {
+  if (SNOW_MIN_JS) return SNOW_MIN_JS;
+  if (cachedSnowMinJs) return cachedSnowMinJs;
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+  const cacheKey = new Request(origin + '/__upstream/snow.min.js?v=' + SNOW_ETAG.slice(1, -1));
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      cachedSnowMinJs = await hit.text();
+      return cachedSnowMinJs;
+    }
+  }
+  const upstream = await fetch(`${GITHUB_RAW_BASE}/${UPSTREAM_REF}/public/snow.min.js`, {
+    cf: { cacheEverything: true, cacheTtl: 604800 },
+  });
+  if (!upstream.ok) return '';
+  const text = await upstream.text();
+  cachedSnowMinJs = text;
+  if (cache) {
+    try {
+      await cache.put(
+        cacheKey,
+        new Response(text, {
+          headers: {
+            'Content-Type': 'application/javascript; charset=utf-8',
+            'Cache-Control': 'public, max-age=604800, immutable',
+          },
+        })
+      );
+    } catch (_) {}
+  }
+  return text;
+}
+
 const ALLOWED_ORIGINS = new Set(['https://antigravity.google.com']);
 
 function corsHeaders(request) {
@@ -231,6 +269,7 @@ export default {
     }
 
     if (pathname === '/health') {
+      const snowJs = await getSnowMinJs(url.origin);
       return Response.json(
         {
           ok: true,
@@ -238,9 +277,9 @@ export default {
           version: '2.2.0',
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,
-            snowMinBytes: SNOW_MIN_JS.length,
-            catgirlSheetBytes: Math.floor((CATGIRL_SHEET_B64.length * 3) / 4),
-            inlineFallbackBytes: SR_INLINE_PREFIX.length + SNOW_MIN_JS.length + SR_INLINE_SUFFIX.length,
+            snowMinBytes: snowJs.length,
+            catgirlSheetBytes: CATGIRL_SHEET_B64 ? Math.floor((CATGIRL_SHEET_B64.length * 3) / 4) : 52728,
+            inlineFallbackBytes: SR_INLINE_PREFIX.length + snowJs.length + SR_INLINE_SUFFIX.length,
           },
         },
         { headers: { 'Cache-Control': 'no-store' } }
@@ -271,10 +310,9 @@ export default {
           return new Response(hit.body, { headers });
         }
       }
-      const upstream = await fetch(
-        'https://raw.githubusercontent.com/12202106/antigravity-snow-pwa/main/assets/catgirl-sheet.webp',
-        { cf: { cacheEverything: true, cacheTtl: 604800 } }
-      );
+      const upstream = await fetch(`${GITHUB_RAW_BASE}/${UPSTREAM_REF}/assets/catgirl-sheet.webp`, {
+        cf: { cacheEverything: true, cacheTtl: 604800 },
+      });
       if (!upstream.ok) {
         return new Response('Sprite Not Found', { status: 502 });
       }
@@ -308,11 +346,16 @@ export default {
         return new Response(null, { status: 304, headers: baseHeaders });
       }
 
+      const snowJs = await getSnowMinJs(url.origin);
+      if (!snowJs) {
+        return new Response('Engine Unavailable', { status: 502 });
+      }
+
       const sheetUrl = `${url.origin}/catgirl-sheet.webp?v=${CATGIRL_ETAG.slice(1, -1)}`;
       const prefix =
         `window.__AGY_CATGIRL_SHEET_URL__=${JSON.stringify(sheetUrl)};` +
         (edgeDefaults ? `window.__AGY_SNOW_EDGE_DEFAULTS__=${JSON.stringify(edgeDefaults)};` : '');
-      return new Response(prefix + SNOW_MIN_JS, { headers: baseHeaders });
+      return new Response(prefix + snowJs, { headers: baseHeaders });
     }
 
     // 2. Ultra-light ~1.7KB Shadowrocket loader (dynamically bound to this Worker's /snow.min.js)
@@ -356,7 +399,9 @@ export default {
     }
 
     if (pathname === '/shadowrocket-inline.min.js') {
-      const inlineJs = SR_INLINE_PREFIX + JSON.stringify(SNOW_MIN_JS) + SR_INLINE_SUFFIX;
+      const snowJs = await getSnowMinJs(url.origin);
+      if (!snowJs) return new Response('Engine Unavailable', { status: 502 });
+      const inlineJs = SR_INLINE_PREFIX + JSON.stringify(snowJs) + SR_INLINE_SUFFIX;
       return new Response(inlineJs, {
         headers: {
           'Content-Type': 'application/javascript; charset=utf-8',
@@ -368,7 +413,9 @@ export default {
 
     // 5. Safari Userscripts / Tampermonkey userscript
     if (pathname === '/antigravity-remote-snow.user.js') {
-      return new Response(`${USERSCRIPT_HEADER}\n${SNOW_MIN_JS}`, {
+      const snowJs = await getSnowMinJs(url.origin);
+      if (!snowJs) return new Response('Engine Unavailable', { status: 502 });
+      return new Response(`${USERSCRIPT_HEADER}\n${snowJs}`, {
         headers: {
           'Content-Type': 'application/javascript; charset=utf-8',
           'Cache-Control': 'public, max-age=300',
