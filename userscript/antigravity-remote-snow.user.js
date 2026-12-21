@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Antigravity Remote Control 2.0 Snow, Frost & Gemini Catgirl FX (iOS / iPad / Web)
 // @namespace    https://antigravity.google.com/
-// @version      2.1.0
-// @description  在 iPhone / iPad 竖屏与横屏网页版 Antigravity Remote Control 上还原 AGY 2.0 飘雪、边角霜花、上下文积雪，并内置高清 6 态粉金异瞳 Gemini 猫娘桌宠（支持随滑屏与对话内容/AI状态实时物理翻滚、戳戳/甩飞互动与体型调节）。
+// @version      2.2.0
+// @description  在 iPhone / iPad 竖屏与横屏网页版 Antigravity Remote Control 上还原 AGY 2.0 飘雪、边角霜花、实时上下文积雪，并内置高清 6 态粉金异瞳 Gemini 猫娘桌宠（支持随滑屏与对话内容/AI状态实时物理翻滚、戳戳/甩飞互动与体型调节）。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
 // @run-at       document-idle
@@ -496,11 +496,15 @@
     let cachedGradScale = -1;
 
     function computeBaseDrift(len) {
-      const z = (3.2 + 8.8 * Math.pow(clamp01(contextFraction), 1.8)) * depthScale;
+      const f = clamp01(contextFraction);
+      // Responsive perceptual curve: crisp 2px dusting on empty chats, visibly grows from 5%–40%
+      // (important for 1M-token Gemini context windows), and piles up to 18px at 100% context.
+      const curve = 0.52 * Math.pow(f, 0.72) + 0.48 * Math.pow(f, 1.45);
+      const z = (2.0 + 16.0 * curve) * depthScale;
       for (let i = 0; i < len; i++) {
         const wave =
-          0.72 +
-          0.16 * Math.sin(i * 0.045 + 1) +
+          0.74 +
+          0.14 * Math.sin(i * 0.045 + 1) +
           0.08 * Math.sin(i * 0.13 + 4) +
           0.04 * Math.sin(i * 0.31);
         const taper = clamp01((Math.min(i, len - 1 - i) - edgeInset) / 22);
@@ -672,7 +676,8 @@
         ctx.clearRect(0, 0, canvasW, canvasH);
         if (canvasW <= 0 || canvasH <= 0 || len <= edgeInset * 2) return;
 
-        const bumpCap = 2.4 * depthScale;
+        const frac = clamp01(contextFraction);
+        const bumpCap = (2.4 + 2.0 * frac) * depthScale;
 
         if (dt > 0) {
           const relax = Math.min(1, dt * 4);
@@ -695,7 +700,7 @@
             const widthFactor = compactMode ? Math.max(0.55, Math.min(0.82, canvasW / 520)) : 1.0;
             const activeCount = Math.max(
               10,
-              Math.round((20 + 24 * Math.pow(clamp01(contextFraction), 1.5)) * flakeScale * widthFactor)
+              Math.round((16 + 32 * Math.pow(frac, 0.9)) * flakeScale * widthFactor)
             );
             ensureFlakePool(activeCount);
             ctx.fillStyle = 'rgb(' + palette.flakeRgb + ')';
@@ -818,7 +823,7 @@
           cachedGradY !== ridge.y ||
           cachedGradScale !== depthScale
         ) {
-          const grad = ctx.createLinearGradient(0, ridge.y - (12 + 2.4) * depthScale, 0, ridge.y + 3);
+          const grad = ctx.createLinearGradient(0, ridge.y - (18 + 4.4) * depthScale, 0, ridge.y + 3);
           grad.addColorStop(0, palette.driftTopRgba);
           grad.addColorStop(1, palette.driftBottomRgba);
           cachedGrad = grad;
@@ -835,6 +840,16 @@
           ctx.lineWidth = 0.75;
           ctx.stroke(cachedPath);
         }
+      },
+
+      getPeakDriftHeight() {
+        const len = drift.length;
+        if (len <= edgeInset * 2) return 0;
+        let peak = 0;
+        for (let i = edgeInset; i < len - edgeInset; i++) {
+          if (drift[i] > peak) peak = drift[i];
+        }
+        return peak;
       },
 
       getSurfaceY(canvasX, includeSnow) {
@@ -1461,13 +1476,237 @@
   }
 
   // ============================================================================
-  // 5. Multi-Source Context Length Reader
+  // 5. Multi-Source Context Length Reader (Native Ring + AGY Trajectories Store)
   // ============================================================================
-  function getConversationKey(composerOuter) {
+  function formatTokenCount(n) {
+    const v = Number(n);
+    if (!Number.isFinite(v) || v <= 0) return '0';
+    if (v < 1000) return String(Math.round(v));
+    if (v < 1000000) {
+      const k = (v / 1000).toFixed(1);
+      return (k.endsWith('.0') ? k.slice(0, -2) : k) + 'K';
+    }
+    const m = (v / 1000000).toFixed(1);
+    return (m.endsWith('.0') ? m.slice(0, -2) : m) + 'M';
+  }
+
+  function getReactFiber(node) {
+    if (!node) return null;
+    try {
+      const keys = Object.keys(node);
+      for (let i = 0; i < keys.length; i++) {
+        if (keys[i].startsWith('__reactFiber$') || keys[i].startsWith('__reactInternalInstance$')) {
+          return node[keys[i]] || null;
+        }
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  function extractCascadeIdFromProps(props) {
+    if (!props || typeof props !== 'object') return '';
+    const direct =
+      (typeof props.cascadeId === 'string' && props.cascadeId) ||
+      (typeof props.conversationId === 'string' && props.conversationId) ||
+      (typeof props.activeCascadeId === 'string' && props.activeCascadeId) ||
+      (typeof props.effectiveCascadeId === 'string' && props.effectiveCascadeId) ||
+      '';
+    if (direct && direct.length >= 6) return direct;
+
+    // Antigravity composer passes conversationId on child control ReactElements
+    const nestedKeys = ['contextUsageIndicator', 'sideQuestionControl', 'permissionsSelector', 'floatingBanner'];
+    for (let i = 0; i < nestedKeys.length; i++) {
+      const el = props[nestedKeys[i]];
+      const nid = el && el.props && (el.props.conversationId || el.props.cascadeId);
+      if (typeof nid === 'string' && nid.length >= 6) return nid;
+    }
+    return '';
+  }
+
+  function extractUrlCascadeId() {
+    try {
+      const loc = window.location;
+      const params = new URLSearchParams(loc.search || '');
+      const qid = params.get('cascadeId') || params.get('conversationId') || params.get('id') || '';
+      if (qid && qid.length >= 6) return qid;
+      const pathAndHash = (loc.pathname || '') + ' ' + (loc.hash || '');
+      const seg = pathAndHash.match(/(?:conversation|cascade|chat|thread)s?\/([a-zA-Z0-9_-]{8,})/i);
+      if (seg && seg[1]) return seg[1];
+      const uuid = pathAndHash.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+      if (uuid && uuid[0]) return uuid[0];
+    } catch (_) {
+      // ignore
+    }
+    return '';
+  }
+
+  function findActiveCascadeId(composerOuter) {
+    // 1. Walk React Fiber ancestors of composerOuter for exact active conversationId/cascadeId
+    let cur = getReactFiber(composerOuter);
+    let hops = 0;
+    while (cur && hops < 64) {
+      hops++;
+      try {
+        const id = extractCascadeIdFromProps(cur.memoizedProps);
+        if (id) return id;
+      } catch (_) {
+        // ignore
+      }
+      cur = cur.return;
+    }
+    // 2. DOM attribute (scoped to composer ancestor first)
     const scope = composerOuter && composerOuter.closest ? composerOuter.closest('[data-cascade-id]') : null;
-    const cascadeEl = scope || document.querySelector('[data-cascade-id]');
-    const cid = cascadeEl ? cascadeEl.getAttribute('data-cascade-id') || '' : '';
+    if (scope) {
+      const cid = scope.getAttribute('data-cascade-id') || '';
+      if (cid) return cid;
+    }
+    // 3. URL path/query
+    return extractUrlCascadeId();
+  }
+
+  function getConversationKey(composerOuter) {
+    const cid = findActiveCascadeId(composerOuter);
     return cid + '|' + window.location.pathname + window.location.search;
+  }
+
+  function extractSummaryFromUsage(usage, compacted, source, sourceLabel) {
+    if (!usage || typeof usage !== 'object') return null;
+    const used = Number(usage.estimatedTokensUsed);
+    const max = Number(usage.maxContextTokens);
+    if (!Number.isFinite(used) || used <= 0 || !Number.isFinite(max) || max <= 0) return null;
+    const rawFrac = clamp01(used / max);
+    const comp = Boolean(compacted);
+    return {
+      fraction: comp ? 0 : rawFrac,
+      rawFraction: rawFrac,
+      compacted: comp,
+      usedTokens: used,
+      maxTokens: max,
+      source: source || 'agy-store',
+      sourceLabel: sourceLabel || 'AGY 实时上下文',
+      percent: Math.round(rawFrac * 100),
+      detail: formatTokenCount(used) + ' / ' + formatTokenCount(max),
+    };
+  }
+
+  function extractSummaryFromObject(obj, source, sourceLabel) {
+    if (!obj || typeof obj !== 'object') return null;
+    if (
+      typeof obj.usedFraction === 'number' &&
+      Number.isFinite(obj.usedFraction) &&
+      typeof obj.usedTokens === 'number' &&
+      typeof obj.maxTokens === 'number' &&
+      obj.maxTokens > 0
+    ) {
+      const uf = clamp01(obj.usedFraction);
+      const comp = Boolean(obj.compactedSinceLastCall);
+      return {
+        fraction: comp ? 0 : uf,
+        rawFraction: uf,
+        compacted: comp,
+        usedTokens: obj.usedTokens,
+        maxTokens: obj.maxTokens,
+        source: source || 'react-fiber',
+        sourceLabel: sourceLabel || 'AGY 实时上下文',
+        percent: Math.round(uf * 100),
+        detail: formatTokenCount(obj.usedTokens) + ' / ' + formatTokenCount(obj.maxTokens),
+      };
+    }
+    if (
+      typeof obj.usedFraction === 'number' &&
+      Number.isFinite(obj.usedFraction) &&
+      typeof obj.compactedSinceLastCall === 'boolean'
+    ) {
+      const uf = clamp01(obj.usedFraction);
+      const comp = obj.compactedSinceLastCall;
+      return {
+        fraction: comp ? 0 : uf,
+        rawFraction: uf,
+        compacted: comp,
+        source: source || 'react-fiber',
+        sourceLabel: sourceLabel || 'AGY 实时上下文',
+        percent: Math.round(uf * 100),
+        detail: Math.round(uf * 100) + '%',
+      };
+    }
+    if (typeof obj.estimatedTokensUsed === 'number' && typeof obj.maxContextTokens === 'number') {
+      return extractSummaryFromUsage(obj, false, source, sourceLabel);
+    }
+    return null;
+  }
+
+  function detectCompactedFromAgentState(agentState, lastStepIndex) {
+    if (!agentState || typeof agentState !== 'object') return false;
+    try {
+      const slice = agentState.trajectorySlice;
+      const steps = slice && Array.isArray(slice.stepsInSlice) ? slice.stepsInSlice : [];
+      const threshold = Number.isFinite(lastStepIndex) ? lastStepIndex : -1;
+      for (let i = steps.length - 1; i >= 0; i--) {
+        const st = steps[i];
+        if (!st || typeof st !== 'object') continue;
+        const meta = st.metadata;
+        const idx =
+          meta && typeof meta.stepIndex === 'number'
+            ? meta.stepIndex
+            : meta && typeof meta.index === 'number'
+              ? meta.index
+              : -1;
+        if (threshold >= 0 && idx >= 0 && idx < threshold) break;
+        if (st.step && st.step.case === 'checkpoint') {
+          const val = st.step.value;
+          if (!val || !val.intentOnly) return true;
+        }
+      }
+      const indices = agentState.compactedAtStepIndices;
+      if (Array.isArray(indices) && indices.length > 0 && threshold >= 0) {
+        const latest = indices[indices.length - 1];
+        if (typeof latest === 'number' && latest >= threshold) return true;
+      }
+    } catch (_) {
+      // ignore
+    }
+    return false;
+  }
+
+  function summarizeAgentState(agentState, fallbackMaxTokens) {
+    if (!agentState || typeof agentState !== 'object') return null;
+
+    // 1. Authentic Antigravity contextWindowUsage (identical to Yue/Xue in mc2qke.js)
+    const usage = agentState.contextWindowUsage;
+    if (usage && usage.estimatedTokensUsed > 0 && usage.maxContextTokens > 0) {
+      const compacted = detectCompactedFromAgentState(agentState, usage.lastStepIndex);
+      const exact = extractSummaryFromUsage(usage, compacted, 'agy-store', 'AGY 实时上下文');
+      if (exact) return { exact, stepsFallback: null };
+    }
+
+    // 2. Trajectory step count fallback when contextWindowUsage is not populated yet
+    const slice = agentState.trajectorySlice;
+    if (slice && typeof slice === 'object') {
+      const totalSteps = Math.max(
+        Number(slice.totalStepsLength) || 0,
+        Array.isArray(slice.stepsInSlice) ? slice.stepsInSlice.length : 0
+      );
+      if (totalSteps > 0) {
+        const cap = Math.max(16000, Number(fallbackMaxTokens) || 128000);
+        const estTokens = Math.min(cap, 4500 + totalSteps * 1850);
+        const frac = clamp01(estTokens / cap);
+        return {
+          exact: null,
+          stepsFallback: {
+            fraction: frac,
+            rawFraction: frac,
+            compacted: false,
+            source: 'agy-steps',
+            sourceLabel: 'AGY 轨迹步数',
+            percent: Math.round(frac * 100),
+            detail: totalSteps + ' 步 (~' + formatTokenCount(estTokens) + ' / ' + formatTokenCount(cap) + ')',
+          },
+        };
+      }
+    }
+    return null;
   }
 
   function readNativeContextRing(composerOuter) {
@@ -1476,6 +1715,36 @@
       (composerOuter && composerOuter.querySelector('[data-testid="context-usage-indicator"]')) ||
       document.querySelector('[data-testid="context-usage-indicator"]');
     if (!btn) return null;
+
+    // 0. Check React Fiber on the ring itself (jve/gve holds exact summary with token counts!)
+    let cur = getReactFiber(btn);
+    let hops = 0;
+    while (cur && hops < 12) {
+      hops++;
+      try {
+        const hit = extractSummaryFromObject(cur.memoizedProps && cur.memoizedProps.summary, 'native-ring', '原生上下文环');
+        if (hit) return hit;
+        // Check useSyncExternalStore hook state on jve
+        if (cur.tag === 0 || cur.tag === 11 || cur.tag === 15) {
+          let h = cur.memoizedState;
+          let hc = 0;
+          while (h && hc < 12) {
+            hc++;
+            const val = h.memoizedState;
+            const s1 = extractSummaryFromObject(val, 'native-ring', '原生上下文环');
+            if (s1) return s1;
+            if (val && typeof val === 'object' && val.value) {
+              const s2 = extractSummaryFromObject(val.value, 'native-ring', '原生上下文环');
+              if (s2) return s2;
+            }
+            h = h.next;
+          }
+        }
+      } catch (_) {
+        // ignore
+      }
+      cur = cur.return;
+    }
 
     const aria = btn.getAttribute('aria-label') || '';
     const compacted = /compact|压缩|壓縮/i.test(aria);
@@ -1516,13 +1785,31 @@
   }
 
   function readOpenContextPanel() {
-    const panel = document.querySelector('[data-testid="context-usage-panel"]');
+    const panel =
+      document.querySelector('[data-testid="context-usage-panel"]') ||
+      document.querySelector('[data-testid="context-usage-popover"]');
     if (!panel) return null;
+
+    // Check React Fiber on hve (holds exact summary with usedTokens/maxTokens)
+    let cur = getReactFiber(panel);
+    let hops = 0;
+    while (cur && hops < 10) {
+      hops++;
+      try {
+        const hit = extractSummaryFromObject(cur.memoizedProps && cur.memoizedProps.summary, 'native-panel', '原生详情面板');
+        if (hit) return hit;
+      } catch (_) {
+        // ignore
+      }
+      cur = cur.return;
+    }
+
     const txt = panel.textContent || '';
-    const m = txt.match(/(\d+(?:\.\d+)?)\s*%\s*(?:used|of the context|已用|已使用)/i);
+    const m = txt.match(/(\d+(?:\.\d+)?)\s*%\s*(?:used|of the context|已用|已使用)/i) || txt.match(/(\d+(?:\.\d+)?)\s*%/);
     if (!m) return null;
     const fraction = clamp01(Number.parseFloat(m[1]) / 100);
     const compacted = /compact|压缩|壓縮/i.test(txt);
+    const tokMatch = txt.match(/(\d+(?:\.\d+)?\s*[KM])\s*\/\s*(\d+(?:\.\d+)?\s*[KM])/i);
     return {
       fraction: compacted ? 0 : fraction,
       rawFraction: fraction,
@@ -1530,67 +1817,169 @@
       source: 'native-panel',
       sourceLabel: '原生详情面板',
       percent: Math.round(fraction * 100),
-      detail: m[0],
+      detail: tokMatch ? tokMatch[1].replace(/\s+/g, '') + ' / ' + tokMatch[2].replace(/\s+/g, '') : m[0],
     };
   }
 
-  function probeReactFiberContext(node) {
-    if (!node) return null;
-    let fiberKey = null;
-    try {
-      const keys = Object.keys(node);
-      for (let i = 0; i < keys.length; i++) {
-        if (keys[i].startsWith('__reactFiber$') || keys[i].startsWith('__reactInternalInstance$')) {
-          fiberKey = keys[i];
-          break;
-        }
-      }
-    } catch (_) {
-      return null;
-    }
-    if (!fiberKey) return null;
+  function readTrajectoriesManager(manager, preferredCascadeId, fallbackMaxTokens) {
+    if (!manager || typeof manager !== 'object') return null;
+    let bestStepsFallback = null;
 
-    let cur = node[fiberKey];
-    let hops = 0;
-    while (cur && hops < 42) {
-      hops++;
+    // 1. Direct read-only lookup via peek(cascadeId) — zero subscription/side-effects
+    if (preferredCascadeId && typeof manager.peek === 'function') {
       try {
-        const props = cur.memoizedProps;
-        if (props && typeof props === 'object') {
-          if (typeof props.fraction === 'number' && Number.isFinite(props.fraction)) {
-            return {
-              fraction: clamp01(props.fraction),
-              rawFraction: clamp01(props.fraction),
-              compacted: Boolean(props.compactedSinceLastCall),
-              source: 'react-fiber',
-              sourceLabel: 'React 状态',
-              percent: Math.round(clamp01(props.fraction) * 100),
-              detail: 'fiber.fraction',
-            };
-          }
-          if (props.summary && typeof props.summary.usedFraction === 'number') {
-            const uf = clamp01(props.summary.usedFraction);
-            const comp = Boolean(props.summary.compactedSinceLastCall);
-            return {
-              fraction: comp ? 0 : uf,
-              rawFraction: uf,
-              compacted: comp,
-              source: 'react-fiber',
-              sourceLabel: 'React 状态',
-              percent: Math.round(uf * 100),
-              detail:
-                props.summary.usedTokens && props.summary.maxTokens
-                  ? Math.round(props.summary.usedTokens / 1000) + 'K / ' + Math.round(props.summary.maxTokens / 1000) + 'K'
-                  : Math.round(uf * 100) + '%',
-            };
-          }
+        const provider = manager.peek(preferredCascadeId);
+        const state = provider && typeof provider.getState === 'function' ? provider.getState() : null;
+        const res = summarizeAgentState(state, fallbackMaxTokens);
+        if (res) {
+          if (res.exact) return { exact: res.exact, stepsFallback: null };
+          if (res.stepsFallback) bestStepsFallback = res.stepsFallback;
         }
       } catch (_) {
-        // ignore read errors
+        // ignore
       }
-      cur = cur.return;
     }
-    return null;
+
+    // 2. Read-only scan of getAgentStates() Map (handles missing/stale cascadeId on Remote Control)
+    if (typeof manager.getAgentStates === 'function') {
+      try {
+        const statesMap = manager.getAgentStates();
+        if (statesMap && typeof statesMap.entries === 'function') {
+          let bestExact = null;
+          let bestExactScore = -1;
+          let bestStepScore = -1;
+          const urlId = extractUrlCascadeId();
+
+          for (const [id, entry] of statesMap.entries()) {
+            if (!entry || entry.cancelled) continue;
+            const prov = entry.provider;
+            if (!prov || typeof prov.getState !== 'function') continue;
+            const state = prov.getState();
+            const res = summarizeAgentState(state, fallbackMaxTokens);
+            if (!res) continue;
+
+            const holds = Number(entry.holds) || 0;
+            const idBonus =
+              (preferredCascadeId && id === preferredCascadeId ? 1000 : 0) +
+              (urlId && id === urlId ? 500 : 0) +
+              (holds > 0 ? 100 + Math.min(50, holds) : 0);
+
+            if (res.exact) {
+              const score = idBonus + (res.exact.usedTokens > 0 ? 20 : 0) + (res.exact.maxTokens >= 100000 ? 10 : 0);
+              if (score > bestExactScore) {
+                bestExactScore = score;
+                bestExact = res.exact;
+              }
+            } else if (res.stepsFallback) {
+              const score = idBonus + res.stepsFallback.percent;
+              if (score > bestStepScore) {
+                bestStepScore = score;
+                bestStepsFallback = res.stepsFallback;
+              }
+            }
+          }
+
+          if (bestExact) return { exact: bestExact, stepsFallback: null };
+        }
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    return bestStepsFallback ? { exact: null, stepsFallback: bestStepsFallback } : null;
+  }
+
+  function probeReactFiberContext(composerOuter, fallbackMaxTokens) {
+    const anchors = [composerOuter];
+    const convView =
+      (composerOuter && composerOuter.closest && composerOuter.closest('[data-testid="conversation-view"], main')) ||
+      document.querySelector('[data-testid="conversation-view"], main');
+    if (convView && convView !== composerOuter) anchors.push(convView);
+
+    let activeCascadeId = findActiveCascadeId(composerOuter);
+    let stepsFallback = null;
+    const visited = new Set();
+
+    for (let a = 0; a < anchors.length; a++) {
+      let cur = getReactFiber(anchors[a]);
+      let hops = 0;
+      while (cur && hops < 140) {
+        hops++;
+        if (visited.has(cur)) break;
+        visited.add(cur);
+
+        try {
+          const props = cur.memoizedProps;
+          if (props && typeof props === 'object') {
+            if (!activeCascadeId) {
+              const foundId = extractCascadeIdFromProps(props);
+              if (foundId) activeCascadeId = foundId;
+            }
+
+            // A. Direct props hit (gve / hve / wrapper)
+            if (typeof props.fraction === 'number' && Number.isFinite(props.fraction)) {
+              const uf = clamp01(props.fraction);
+              const comp = Boolean(props.compactedSinceLastCall);
+              return {
+                exact: {
+                  fraction: comp ? 0 : uf,
+                  rawFraction: uf,
+                  compacted: comp,
+                  source: 'react-fiber',
+                  sourceLabel: 'AGY 实时上下文',
+                  percent: Math.round(uf * 100),
+                  detail: Math.round(uf * 100) + '%',
+                },
+                stepsFallback: null,
+              };
+            }
+            const propSum =
+              extractSummaryFromObject(props.summary, 'react-fiber', 'AGY 实时上下文') ||
+              extractSummaryFromUsage(props.contextWindowUsage, false, 'react-fiber', 'AGY 实时上下文');
+            if (propSum) return { exact: propSum, stepsFallback: null };
+
+            // B. TrajectoriesContextProvider (_.TEc.Provider -> dOi manager)!
+            const val = props.value;
+            if (
+              val &&
+              typeof val === 'object' &&
+              typeof val.getAgentStates === 'function' &&
+              typeof val.peek === 'function'
+            ) {
+              const storeRes = readTrajectoriesManager(val, activeCascadeId, fallbackMaxTokens);
+              if (storeRes) {
+                if (storeRes.exact) return { exact: storeRes.exact, stepsFallback: null };
+                if (storeRes.stepsFallback && !stepsFallback) stepsFallback = storeRes.stepsFallback;
+              }
+            }
+          }
+
+          // C. Function component hooks (e.g. useSyncExternalStore holding Yue/uze summary)
+          if (cur.tag === 0 || cur.tag === 11 || cur.tag === 14 || cur.tag === 15) {
+            let h = cur.memoizedState;
+            let hc = 0;
+            while (h && hc < 28) {
+              hc++;
+              const hv = h.memoizedState;
+              if (hv && typeof hv === 'object') {
+                const s1 = extractSummaryFromObject(hv, 'react-fiber', 'AGY 实时上下文');
+                if (s1) return { exact: s1, stepsFallback: null };
+                if (hv.value && typeof hv.value === 'object') {
+                  const s2 = extractSummaryFromObject(hv.value, 'react-fiber', 'AGY 实时上下文');
+                  if (s2) return { exact: s2, stepsFallback: null };
+                }
+              }
+              h = h.next;
+            }
+          }
+        } catch (_) {
+          // ignore read errors
+        }
+        cur = cur.return;
+      }
+    }
+
+    return stepsFallback ? { exact: null, stepsFallback } : null;
   }
 
   function estimateTokensFromText(text) {
@@ -1616,36 +2005,37 @@
     const root =
       (composerOuter &&
         composerOuter.closest &&
-        composerOuter.closest('[data-testid="conversation-view"], [data-cascade-id], main')) ||
-      document.querySelector('[data-testid="conversation-view"], [data-cascade-id]') ||
+        composerOuter.closest('[data-testid="conversation-view"], [data-cascade-id], [data-testid="session-chat-view"], main')) ||
+      document.querySelector('[data-testid="conversation-view"], [data-testid="session-chat-view"], [data-cascade-id]') ||
       document.querySelector('main');
 
     if (!root) {
       return {
-        fraction: 0.02,
-        rawFraction: 0.02,
+        fraction: 0,
+        rawFraction: 0,
         compacted: false,
         source: 'dom-estimate',
         sourceLabel: '对话估算',
-        percent: 2,
-        detail: '空对话',
+        percent: 0,
+        detail: '新对话',
       };
     }
 
     const msgNodes = root.querySelectorAll(
-      '[data-testid="user-message"], [data-testid="agent-response"], [data-testid="planner-response-text"], [data-testid="user-message-content"]'
+      '[data-testid="user-message"], [data-testid="user-message-bubble"], [data-testid="user-message-content"], [data-testid="agent-response"], [data-testid="planner-response-text"], [data-testid="live-user-turn"], [data-testid="live-agent-turn"], [data-testid="teammate-message-bubble"]'
     );
     const toolNodes = root.querySelectorAll(
-      '[data-testid="tool-group-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="worked-for-collapsible"], [data-testid="step-plan-chip"]'
+      '[data-testid="tool-group-collapsible"], [data-testid="mcp-tool-step"], [data-testid="thinking-collapsible-trigger"], [data-testid="worked-for-collapsible"], [data-testid="step-plan-chip"]'
+    );
+    const hasOlderTruncated = Boolean(
+      root.querySelector('[data-testid="load-older-messages-button"], [data-testid="session-chat-load-older"]')
     );
 
-    let textLen = 0;
     let estTokens = 0;
-    if (msgNodes.length > 0) {
+    if (msgNodes.length > 0 || toolNodes.length > 0) {
       const seen = new Set();
       for (let i = 0; i < msgNodes.length; i++) {
         const n = msgNodes[i];
-        // Avoid double-counting nested message nodes
         let nested = false;
         for (let p = n.parentElement; p && p !== root; p = p.parentElement) {
           if (seen.has(p)) {
@@ -1655,25 +2045,40 @@
         }
         if (nested) continue;
         seen.add(n);
-        const t = n.textContent || '';
-        textLen += t.length;
-        estTokens += estimateTokensFromText(t);
+        estTokens += estimateTokensFromText(n.textContent || '');
       }
       // Collapsed tool/thought blocks carry significant hidden context (file reads, command outputs)
-      estTokens += toolNodes.length * 900;
-      if (seen.size > 0) estTokens += 4500; // base system & tool schema overhead
+      estTokens += toolNodes.length * 1400;
+      if (hasOlderTruncated) estTokens += 24000;
+      if (seen.size > 0 || toolNodes.length > 0) estTokens += 4500;
     } else {
-      // Fallback: measure text inside scroll viewport excluding composer
-      const viewport =
-        root.querySelector('[data-testid="autoscroll-viewport"], [data-ag-autoscroll="true"], .overflow-y-auto') ||
-        root;
-      const cloneText = viewport.textContent || '';
-      const composerText = composerOuter ? composerOuter.textContent || '' : '';
-      textLen = Math.max(0, cloneText.length - composerText.length);
-      estTokens = textLen > 0 ? Math.round(textLen / 3.2) + 3000 : 0;
+      // Check if we are in an active non-empty chat viewport (exclude welcome/new-chat empty state)
+      const viewport = root.querySelector(
+        '[data-testid="turn-cards-container"], [data-testid="session-chat-messages"], [data-testid="autoscroll-viewport"], [data-ag-autoscroll="true"]'
+      );
+      if (viewport) {
+        const cloneText = (viewport.textContent || '').trim();
+        const composerText = composerOuter ? (composerOuter.textContent || '').trim() : '';
+        const textLen = Math.max(0, cloneText.length - composerText.length);
+        if (textLen > 120) {
+          estTokens = Math.round(textLen / 3.0) + 4500;
+        }
+      }
     }
 
     const cap = Math.max(16000, Number(fallbackMaxTokens) || 128000);
+    if (estTokens <= 0) {
+      return {
+        fraction: 0,
+        rawFraction: 0,
+        compacted: false,
+        source: 'dom-estimate',
+        sourceLabel: '对话估算',
+        percent: 0,
+        detail: '新对话 (0 / ' + formatTokenCount(cap) + ')',
+      };
+    }
+
     const fraction = clamp01(estTokens / cap);
     return {
       fraction,
@@ -1682,24 +2087,27 @@
       source: 'dom-estimate',
       sourceLabel: '对话估算',
       percent: Math.round(fraction * 100),
-      detail: '~' + (estTokens >= 1000 ? (estTokens / 1000).toFixed(1) + 'K' : String(estTokens)) + ' / ' + Math.round(cap / 1000) + 'K',
+      detail: '~' + formatTokenCount(estTokens) + ' / ' + formatTokenCount(cap),
     };
   }
 
   function readContextState(composerOuter, settings) {
-    // 1. Native context usage ring (exact float from SVG + compacted flag from aria-label)
+    // 1. Native context usage ring (exact float/tokens from Fiber + SVG + aria-label)
     const ring = readNativeContextRing(composerOuter);
     if (ring) return ring;
 
-    // 2. Open context usage popover panel
+    // 2. Open context usage popover/panel
     const panel = readOpenContextPanel();
     if (panel) return panel;
 
-    // 3. Safe read-only React Fiber probe (when ring is hidden or not yet painted)
-    const fiberHit = probeReactFiberContext(composerOuter);
-    if (fiberHit) return fiberHit;
+    // 3. Direct read-only probe of Antigravity TrajectoriesContextProvider (live AgentState.contextWindowUsage)
+    const fiberRes = probeReactFiberContext(composerOuter, settings.fallbackMaxTokens);
+    if (fiberRes && fiberRes.exact) return fiberRes.exact;
 
-    // 4. Fallback DOM conversation token estimator (CLI Remote Control / hidden ring)
+    // 4. Trajectory step count from live AgentState when contextWindowUsage is absent
+    if (fiberRes && fiberRes.stepsFallback) return fiberRes.stepsFallback;
+
+    // 5. Fallback DOM conversation token estimator
     return estimateContextFromDom(composerOuter, settings.fallbackMaxTokens);
   }
 
@@ -1854,14 +2262,30 @@
       '}',
       '.agy-us-pop-stat {',
       '  font-size: 11.5px;',
-      '  opacity: 0.82;',
+      '  opacity: 0.88;',
       '  background: rgba(148, 163, 184, 0.12);',
       '  border-radius: 8px;',
-      '  padding: 6px 8px;',
+      '  padding: 7px 9px;',
       '  margin-bottom: 10px;',
       '  display: flex;',
       '  flex-direction: column;',
-      '  gap: 2px;',
+      '  gap: 4px;',
+      '}',
+      '.agy-us-pop-bar {',
+      '  height: 4px;',
+      '  border-radius: 999px;',
+      '  background: rgba(148, 163, 184, 0.24);',
+      '  overflow: hidden;',
+      '  margin: 1px 0 2px;',
+      '}',
+      '.agy-us-pop-bar-fill {',
+      '  height: 100%;',
+      '  border-radius: 999px;',
+      '  background: linear-gradient(90deg, #93c5fd, #e0f2fe);',
+      '  transition: width 220ms ease;',
+      '}',
+      '.agy-us-popover[data-light="true"] .agy-us-pop-bar-fill {',
+      '  background: linear-gradient(90deg, #60a5fa, #38bdf8);',
       '}',
       '.agy-us-pop-row {',
       '  display: flex;',
@@ -2522,6 +2946,12 @@
             }, 260);
           }
           this.lastDraftText = '';
+          window.setTimeout(() => {
+            if (!this.destroyed) this.syncContext(false);
+          }, 900);
+          window.setTimeout(() => {
+            if (!this.destroyed) this.syncContext(false);
+          }, 2600);
         } else if (len > 0 && now - this.lastTypePuffAt > 90) {
           this.lastTypePuffAt = now;
           if (this.settings.snowEnabled && this.settings.puffsEnabled) {
@@ -2542,13 +2972,16 @@
         this.msgInitDone = false;
       }
 
+      const prevFraction = this.lastContext ? this.lastContext.fraction : -1;
       const info = readContextState(this.outerEl, this.settings);
       this.lastContext = info;
 
       const justCompacted = info.compacted && !this.prevCompacted;
       this.prevCompacted = info.compacted;
+      const fracChanged = prevFraction < 0 || Math.abs(info.fraction - prevFraction) >= 0.005;
 
       this.snowHost.setAttribute('data-context-fraction', info.fraction.toFixed(2));
+      this.snowHost.setAttribute('data-context-source', info.source);
       this.snowEngine.setContextFraction(info.fraction, {
         compacted: justCompacted,
         snap: Boolean(forceSnap || switchedConv || isReducedMotionPreferred(this.settings) || document.hidden || !this.isVisible),
@@ -2561,6 +2994,8 @@
         this.scheduleSnowStep();
       } else if (isReducedMotionPreferred(this.settings)) {
         this.drawSnowStatic();
+      } else if (fracChanged && this.settings.enabled && this.settings.snowEnabled) {
+        this.scheduleSnowStep();
       }
     }
 
@@ -2608,6 +3043,7 @@
         bleedR !== this.lastBleedR ||
         isCompact !== this.lastCompact ||
         catDrawSize !== this.lastCatDrawSize ||
+        this.settings.depthScale !== this.lastDepthScale ||
         dpr !== this.dpr;
 
       const frostChanged = force || cardW !== this.lastCardW || cardH !== this.lastCardH || dpr !== this.dpr;
@@ -2622,9 +3058,11 @@
         this.lastBleedR = bleedR;
         this.lastCompact = isCompact;
         this.lastCatDrawSize = catDrawSize;
+        this.lastDepthScale = this.settings.depthScale;
 
         const canvasW = outerW + bleedL + bleedR;
-        const ridgeY = Math.max(isCompact ? 76 : 100, catDrawSize + 38);
+        const snowHeadroom = Math.round(22 * this.settings.depthScale);
+        const ridgeY = Math.max(isCompact ? 80 : 104, catDrawSize + snowHeadroom + 24);
         const canvasH = ridgeY + 26;
         this.lastCanvasW = canvasW;
         this.lastCanvasH = canvasH;
@@ -3020,20 +3458,32 @@
       attachment.syncContext(false);
       const ctxInfo = attachment.lastContext;
       const isLight = attachment.isLight;
+      const peakDriftPx = attachment.snowEngine ? attachment.snowEngine.getPeakDriftHeight() : 0;
 
       const statBox = createEl('div', { className: 'agy-us-pop-stat' }, [
         createEl('div', {
-          textContent: '上下文积雪: ' + ctxInfo.percent + '% · 来源: ' + ctxInfo.sourceLabel + ' (' + ctxInfo.detail + ')',
+          textContent:
+            '上下文积雪: ' +
+            ctxInfo.percent +
+            '% (约 ' +
+            peakDriftPx.toFixed(1) +
+            'px) · ' +
+            ctxInfo.sourceLabel,
         }),
+        createEl('div', { className: 'agy-us-pop-bar' }, [
+          createEl('div', {
+            className: 'agy-us-pop-bar-fill',
+            style: { width: Math.max(2, Math.min(100, ctxInfo.percent)) + '%' },
+          }),
+        ]),
         createEl('div', {
           textContent:
-            '对话框宽度: ' +
+            ctxInfo.detail +
+            ' · 宽 ' +
             (attachment.lastOuterW > 0 ? attachment.lastOuterW + 'px' : '--') +
-            ' · 圆角: ' +
+            ' · 圆角 ' +
             Math.round(attachment.lastRadius) +
-            'px · DPR: ' +
-            attachment.dpr +
-            '×',
+            'px',
         }),
       ]);
 
@@ -3119,8 +3569,8 @@
         depthPills,
       ];
 
-      // Show fallback context window picker when estimating from DOM
-      if (ctxInfo.source === 'dom-estimate') {
+      // Show fallback context window picker only when estimating without exact maxContextTokens
+      if (ctxInfo.source === 'dom-estimate' || ctxInfo.source === 'agy-steps') {
         children.push(
           createEl('div', {
             textContent: '估算上下文上限 (无原生环时生效)',
@@ -3323,7 +3773,7 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '2.1.0',
+      version: '2.2.0',
       reconcile: reconcileComposers,
       getAttachments: () => Array.from(attachments.values()),
       destroy: () => {
