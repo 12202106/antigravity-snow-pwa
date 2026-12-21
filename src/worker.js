@@ -23,7 +23,7 @@ function getCatgirlBytes() {
 }
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/12202106/antigravity-snow-pwa';
-const UPSTREAM_REF = '6f1df4b';
+const UPSTREAM_REF = '8eabd1d';
 let cachedSnowMinJs = '';
 
 async function getSnowMinJs(origin) {
