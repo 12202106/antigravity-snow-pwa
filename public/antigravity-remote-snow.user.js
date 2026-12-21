@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Antigravity Remote Control 2.0 Snow, Frost & Gemini Catgirl FX (iOS / iPad / Web)
 // @namespace    https://antigravity.google.com/
-// @version      2.2.0
+// @version      2.3.0
 // @description  在 iPhone / iPad 竖屏与横屏网页版 Antigravity Remote Control 上还原 AGY 2.0 飘雪、边角霜花、实时上下文积雪，并内置高清 6 态粉金异瞳 Gemini 猫娘桌宠（支持随滑屏与对话内容/AI状态实时物理翻滚、戳戳/甩飞互动与体型调节）。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
@@ -66,27 +66,47 @@
   });
 
   const SNOW_DARK = Object.freeze({
+    isLight: false,
     flakeRgb: '255,255,255',
     flakeAlphaScale: 1,
     puffRgb: '255,255,255',
     puffAlphaScale: 0.85,
-    driftTopRgba: 'rgba(255,255,255,0.98)',
-    driftBottomRgba: 'rgba(206,224,246,0.95)',
-    driftStrokeRgba: null,
+    driftTopRgba: 'rgba(255,255,255,0.99)',
+    driftUpperRgba: 'rgba(244,250,255,0.98)',
+    driftMidRgba: 'rgba(214,232,252,0.96)',
+    driftBottomRgba: 'rgba(170,199,234,0.94)',
+    backDriftTopRgba: 'rgba(220,236,254,0.72)',
+    backDriftBottomRgba: 'rgba(164,194,232,0.58)',
+    moundShadeRgba: 'rgba(142,180,224,0.28)',
+    rimGlowRgba: 'rgba(255,255,255,0.52)',
+    rimCrispRgba: 'rgba(255,255,255,0.96)',
+    contactShadowRgba: 'rgba(4,10,24,0.38)',
+    driftStrokeRgba: 'rgba(255,255,255,0.24)',
+    glintRgb: '255,255,255',
     mistRgb: '220,236,255',
     mistAlpha: 0.14,
   });
 
   const SNOW_LIGHT = Object.freeze({
-    flakeRgb: '110,162,218',
-    flakeAlphaScale: 0.85,
-    puffRgb: '92,152,216',
+    isLight: true,
+    flakeRgb: '126,174,226',
+    flakeAlphaScale: 0.88,
+    puffRgb: '112,164,220',
     puffAlphaScale: 0.78,
-    driftTopRgba: 'rgba(235,245,255,0.98)',
-    driftBottomRgba: 'rgba(168,204,240,0.92)',
-    driftStrokeRgba: 'rgba(92,152,216,0.38)',
-    mistRgb: '128,176,226',
-    mistAlpha: 0.12,
+    driftTopRgba: 'rgba(255,255,255,0.99)',
+    driftUpperRgba: 'rgba(246,251,255,0.98)',
+    driftMidRgba: 'rgba(222,238,253,0.97)',
+    driftBottomRgba: 'rgba(188,215,244,0.95)',
+    backDriftTopRgba: 'rgba(224,239,253,0.82)',
+    backDriftBottomRgba: 'rgba(182,211,242,0.68)',
+    moundShadeRgba: 'rgba(130,172,218,0.24)',
+    rimGlowRgba: 'rgba(255,255,255,0.82)',
+    rimCrispRgba: 'rgba(255,255,255,0.99)',
+    contactShadowRgba: 'rgba(82,124,174,0.24)',
+    driftStrokeRgba: 'rgba(116,162,212,0.34)',
+    glintRgb: '255,255,255',
+    mistRgb: '148,190,234',
+    mistAlpha: 0.13,
   });
 
   // ============================================================================
@@ -466,13 +486,72 @@
   }
 
   // ============================================================================
-  // 4. Authentic AGY 2.0 Snowfall + Context-Driven Snowdrift + Puff Engine (sze)
+  // 4. Studio Powder Snowfall + 3D Subsurface-Scattering Snowdrift Engine
   // ============================================================================
+  const SNOW_GRAIN_CACHE = { dark: null, light: null };
+  const FLAKE_SPRITE_CACHE = { dark: null, light: null };
+
+  function getSnowGrainCanvas(isLight) {
+    const key = isLight ? 'light' : 'dark';
+    if (SNOW_GRAIN_CACHE[key]) return SNOW_GRAIN_CACHE[key];
+    try {
+      const tile = document.createElement('canvas');
+      tile.width = 48;
+      tile.height = 48;
+      const g = tile.getContext('2d');
+      if (!g) return null;
+      const r = mulberry32(isLight ? 131 : 97);
+      // Ultra-fine frosty snow powder grain (sub-pixel micro-texture, never polka dots)
+      for (let i = 0; i < 320; i++) {
+        const x = r() * 48;
+        const y = r() * 48;
+        const sz = 0.5 + r() * 0.55;
+        g.fillStyle =
+          i % 3 === 0
+            ? isLight
+              ? 'rgba(136,176,220,0.065)'
+              : 'rgba(150,188,232,0.08)'
+            : isLight
+              ? 'rgba(255,255,255,0.22)'
+              : 'rgba(255,255,255,0.16)';
+        g.fillRect(x, y, sz, sz);
+      }
+      SNOW_GRAIN_CACHE[key] = tile;
+      return tile;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getSoftFlakeSprite(palette) {
+    const key = palette.isLight ? 'light' : 'dark';
+    if (FLAKE_SPRITE_CACHE[key]) return FLAKE_SPRITE_CACHE[key];
+    try {
+      const c = document.createElement('canvas');
+      c.width = 16;
+      c.height = 16;
+      const g = c.getContext('2d');
+      if (!g) return null;
+      const grad = g.createRadialGradient(8, 8, 0.5, 8, 8, 7.5);
+      grad.addColorStop(0, 'rgba(' + palette.flakeRgb + ',1)');
+      grad.addColorStop(0.42, 'rgba(' + palette.flakeRgb + ',0.78)');
+      grad.addColorStop(0.75, 'rgba(' + palette.flakeRgb + ',0.22)');
+      grad.addColorStop(1, 'rgba(' + palette.flakeRgb + ',0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 16, 16);
+      FLAKE_SPRITE_CACHE[key] = c;
+      return c;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function createSnowEngine() {
     const rng = mulberry32(5);
     const flakes = [];
     const puffs = [];
     const mistPuffs = [];
+    const glints = [];
 
     let canvasW = 0;
     let canvasH = 0;
@@ -485,30 +564,79 @@
 
     let drift = new Float32Array(0);
     let baseDrift = new Float32Array(0);
+    let backDrift = new Float32Array(0);
+    let bottomLip = new Float32Array(0);
     let cornerDrop = new Float32Array(0);
 
     let pathDirty = true;
     let cachedPath = null;
+    let cachedBackPath = null;
+    let cachedTopPath = null;
+    let cachedPeakH = 0;
+
     let cachedGrad = null;
+    let cachedBackGrad = null;
     let cachedGradCtx = null;
     let cachedGradPalette = null;
     let cachedGradY = -1;
-    let cachedGradScale = -1;
+    let cachedGradSpan = -1;
+    let cachedGrainPat = null;
+    let cachedGrainCtx = null;
+    let cachedGrainLight = null;
+
+    function initGlints(len) {
+      glints.length = 0;
+      const gr = mulberry32(313);
+      const count = Math.max(7, Math.min(15, Math.round(len / 52)));
+      for (let i = 0; i < count; i++) {
+        glints.push({
+          u: 0.1 + (i + 0.25 + gr() * 0.5) * (0.8 / count),
+          yFrac: 0.18 + gr() * 0.44,
+          phase: gr() * Math.PI * 2,
+          speed: 1.1 + gr() * 1.6,
+          size: 1.0 + gr() * 0.9,
+        });
+      }
+    }
 
     function computeBaseDrift(len) {
       const f = clamp01(contextFraction);
-      // Responsive perceptual curve: crisp 2px dusting on empty chats, visibly grows from 5%–40%
-      // (important for 1M-token Gemini context windows), and piles up to 18px at 100% context.
+      // Responsive perceptual curve: delicate 2.2px winter rim at 0%, visibly growing from 5%–40%,
+      // piling into a plush 14.5px sculpted snowbank at 100% (scales cleanly with 1x / 1.6x / 2.2x).
       const curve = 0.52 * Math.pow(f, 0.72) + 0.48 * Math.pow(f, 1.45);
-      const z = (2.0 + 16.0 * curve) * depthScale;
+      const z = (2.2 + 12.3 * curve) * depthScale;
+      const denom = Math.max(1, len - 1);
+      const innerSpan = Math.max(1, len - edgeInset * 2);
+
       for (let i = 0; i < len; i++) {
-        const wave =
-          0.74 +
-          0.14 * Math.sin(i * 0.045 + 1) +
-          0.08 * Math.sin(i * 0.13 + 4) +
-          0.04 * Math.sin(i * 0.31);
-        const taper = clamp01((Math.min(i, len - 1 - i) - edgeInset) / 22);
-        baseDrift[i] = Math.max(0.3, z * wave) * taper;
+        const u = i / denom;
+        const t = clamp01((i - edgeInset) / innerSpan);
+        // Wide graceful parabolic-sine arch eliminates steep trapezoid shoulders!
+        const shoulder = Math.pow(Math.sin(Math.PI * t), 0.52);
+
+        // Rolling asymmetric wind-sculpted snow hills (distinct organic peaks & soft valleys)
+        const p1 = Math.exp(-Math.pow((u - 0.16) / 0.13, 2)) * 0.42;
+        const p2 = Math.exp(-Math.pow((u - 0.44) / 0.16, 2)) * 0.52;
+        const p3 = Math.exp(-Math.pow((u - 0.76) / 0.145, 2)) * 0.46;
+        const p4 = Math.exp(-Math.pow((u - 0.90) / 0.08, 2)) * 0.18;
+        const softWave = 0.055 * Math.sin(u * Math.PI * 5.2 + 0.6) + 0.028 * Math.sin(u * Math.PI * 11.4 + 2.1);
+        const profile = (0.44 + p1 + p2 + p3 + p4 + softWave) * shoulder;
+        baseDrift[i] = Math.max(0, z * profile);
+
+        // Secondary softly offset background snow dune peaking gently in valleys
+        const b1 = Math.exp(-Math.pow((u - 0.29) / 0.15, 2)) * 0.54;
+        const b2 = Math.exp(-Math.pow((u - 0.62) / 0.155, 2)) * 0.50;
+        const b3 = Math.exp(-Math.pow((u - 0.85) / 0.11, 2)) * 0.34;
+        const backProfile = (0.38 + b1 + b2 + b3) * Math.pow(Math.sin(Math.PI * t), 0.62);
+        backDrift[i] = Math.max(0, z * backProfile * 1.06);
+
+        // Delicate organic snow-overhang lip softly hugging the top edge of the composer
+        const lipArch = Math.sin(Math.PI * t);
+        const lipWave =
+          0.55 +
+          0.35 * Math.sin(u * Math.PI * 6.5 + 0.4) +
+          0.25 * Math.sin(u * Math.PI * 13.0 + 1.9);
+        bottomLip[i] = Math.max(0.4, (0.7 + 1.65 * Math.min(1, z / 14) * lipWave) * lipArch);
       }
     }
 
@@ -516,8 +644,8 @@
       flake.x = rng() * Math.max(1, canvasW);
       flake.y = fromTop ? -4 : rng() * Math.max(1, ridge.y);
       flake.vy = 13 + rng() * 16;
-      flake.r = 0.6 + rng();
-      flake.a = 0.35 + rng() * 0.5;
+      flake.r = 0.65 + rng() * 1.15;
+      flake.a = 0.35 + rng() * 0.52;
       flake.sw = 0.6 + rng() * 1.2;
       flake.ph = rng() * 6.283185;
       return flake;
@@ -594,6 +722,50 @@
       }
     }
 
+    function rebuildSnowPaths(len) {
+      let peak = 0;
+      const start = edgeInset;
+      const end = len - edgeInset;
+
+      const mainP = new Path2D();
+      const topP = new Path2D();
+      const backP = new Path2D();
+
+      mainP.moveTo(ridge.x + start, ridge.y + cornerDrop[start] + 0.5);
+      backP.moveTo(ridge.x + start, ridge.y + cornerDrop[start] + 0.5);
+
+      for (let i = start; i < end; i++) {
+        const x = ridge.x + i;
+        const baseY = ridge.y + cornerDrop[i];
+        const h = drift[i];
+        if (h > peak) peak = h;
+        const topY = baseY - h;
+
+        mainP.lineTo(x, topY);
+        if (i === start) topP.moveTo(x, topY);
+        else topP.lineTo(x, topY);
+
+        const liveScale = baseDrift[i] > 0.05 ? Math.min(1.22, h / baseDrift[i]) : 1;
+        const bh = Math.max(h * 0.78, backDrift[i] * liveScale);
+        backP.lineTo(x, baseY - bh);
+      }
+
+      for (let i = end - 1; i >= start; i--) {
+        const x = ridge.x + i;
+        const botY = ridge.y + cornerDrop[i] + (bottomLip[i] || 0.7);
+        mainP.lineTo(x, botY);
+        backP.lineTo(x, ridge.y + cornerDrop[i] + 0.7);
+      }
+      mainP.closePath();
+      backP.closePath();
+
+      cachedPath = mainP;
+      cachedTopPath = topP;
+      cachedBackPath = backP;
+      cachedPeakH = peak;
+      pathDirty = false;
+    }
+
     return {
       resize(w, h, nextRidge) {
         canvasW = w;
@@ -602,14 +774,17 @@
         const nextRadius = nextRidge.cornerRadiusPx !== undefined ? nextRidge.cornerRadiusPx : 26;
         const radiusChanged = nextRadius !== cornerRadius;
         cornerRadius = nextRadius;
-        edgeInset = Math.min(16, Math.max(8, Math.round(cornerRadius * 0.62)));
+        edgeInset = Math.min(14, Math.max(6, Math.round(cornerRadius * 0.48)));
 
         const ridgeLen = Math.max(2, Math.round(ridge.w));
         if (ridgeLen !== drift.length || radiusChanged) {
           drift = new Float32Array(ridgeLen);
           baseDrift = new Float32Array(ridgeLen);
+          backDrift = new Float32Array(ridgeLen);
+          bottomLip = new Float32Array(ridgeLen);
           cornerDrop = new Float32Array(ridgeLen);
           computeBaseDrift(ridgeLen);
+          initGlints(ridgeLen);
           for (let i = 0; i < ridgeLen; i++) {
             drift[i] = baseDrift[i];
             const distFromEdge = Math.min(i, ridgeLen - 1 - i);
@@ -677,14 +852,14 @@
         if (canvasW <= 0 || canvasH <= 0 || len <= edgeInset * 2) return;
 
         const frac = clamp01(contextFraction);
-        const bumpCap = (2.4 + 2.0 * frac) * depthScale;
+        const bumpCap = (2.2 + 1.8 * frac) * depthScale;
 
         if (dt > 0) {
           const relax = Math.min(1, dt * 4);
           let changed = false;
           for (let i = edgeInset; i < len - edgeInset; i++) {
             const minH = baseDrift[i];
-            const maxH = minH + bumpCap * clamp01((Math.min(i, len - 1 - i) - edgeInset) / 22);
+            const maxH = minH + bumpCap * clamp01((Math.min(i, len - 1 - i) - edgeInset) / 36);
             if (drift[i] < minH - 0.02) {
               drift[i] += (minH - drift[i]) * relax;
               changed = true;
@@ -703,6 +878,7 @@
               Math.round((16 + 32 * Math.pow(frac, 0.9)) * flakeScale * widthFactor)
             );
             ensureFlakePool(activeCount);
+            const flakeSprite = getSoftFlakeSprite(palette);
             ctx.fillStyle = 'rgb(' + palette.flakeRgb + ')';
 
             for (let i = 0; i < activeCount; i++) {
@@ -716,12 +892,12 @@
                 const surfaceY = ridge.y + cornerDrop[col] - drift[col];
                 if (prevY < surfaceY && f.y >= surfaceY) {
                   let deposited = false;
-                  for (let dx = -5; dx <= 5; dx++) {
+                  for (let dx = -7; dx <= 7; dx++) {
                     const pIdx = col + dx;
                     if (pIdx >= 0 && pIdx < len) {
                       const localMax =
-                        baseDrift[pIdx] + bumpCap * clamp01((Math.min(pIdx, len - 1 - pIdx) - edgeInset) / 22);
-                      const nextH = Math.min(localMax, drift[pIdx] + 0.3 * f.r * Math.exp(-(dx * dx) / 8));
+                        baseDrift[pIdx] + bumpCap * clamp01((Math.min(pIdx, len - 1 - pIdx) - edgeInset) / 36);
+                      const nextH = Math.min(localMax, drift[pIdx] + 0.24 * f.r * Math.exp(-(dx * dx) / 14));
                       if (nextH > drift[pIdx]) {
                         drift[pIdx] = nextH;
                         deposited = true;
@@ -743,9 +919,14 @@
               const alpha = f.a * palette.flakeAlphaScale * fadeTop * fadeBottom;
               if (alpha > 0.01) {
                 ctx.globalAlpha = clamp01(alpha);
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                ctx.fill();
+                if (flakeSprite && f.r >= 0.95) {
+                  const sz = f.r * 3.1;
+                  ctx.drawImage(flakeSprite, f.x - sz * 0.5, f.y - sz * 0.5, sz, sz);
+                } else {
+                  ctx.beginPath();
+                  ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                  ctx.fill();
+                }
               }
             }
           }
@@ -800,46 +981,140 @@
           }
         }
 
-        // Draw accumulated snowdrift ridge
-        ctx.globalAlpha = 1;
+        // Rebuild snowbank paths only when geometry/drift changes
         if (pathDirty || !cachedPath) {
-          const p = new Path2D();
-          p.moveTo(ridge.x + edgeInset, ridge.y + cornerDrop[edgeInset] + 0.6);
-          for (let i = edgeInset; i < len - edgeInset; i++) {
-            p.lineTo(ridge.x + i, ridge.y + cornerDrop[i] - drift[i]);
-          }
-          for (let i = len - edgeInset - 1; i >= edgeInset; i--) {
-            p.lineTo(ridge.x + i, ridge.y + cornerDrop[i] + 0.6);
-          }
-          p.closePath();
-          cachedPath = p;
-          pathDirty = false;
+          rebuildSnowPaths(len);
         }
 
+        // Smooth 5-stop subsurface-scattering gradient dynamically fitted to live peak height
+        const quantSpan = Math.round(Math.max(4.5, cachedPeakH + 1.6) * 2) / 2;
         if (
           !cachedGrad ||
           cachedGradCtx !== ctx ||
           cachedGradPalette !== palette ||
           cachedGradY !== ridge.y ||
-          cachedGradScale !== depthScale
+          cachedGradSpan !== quantSpan
         ) {
-          const grad = ctx.createLinearGradient(0, ridge.y - (18 + 4.4) * depthScale, 0, ridge.y + 3);
+          const grad = ctx.createLinearGradient(0, ridge.y - quantSpan, 0, ridge.y + 3.0);
           grad.addColorStop(0, palette.driftTopRgba);
+          grad.addColorStop(0.28, palette.driftUpperRgba);
+          grad.addColorStop(0.66, palette.driftMidRgba);
+          grad.addColorStop(0.90, palette.driftBottomRgba);
           grad.addColorStop(1, palette.driftBottomRgba);
           cachedGrad = grad;
+
+          const bGrad = ctx.createLinearGradient(0, ridge.y - quantSpan * 1.08, 0, ridge.y + 2);
+          bGrad.addColorStop(0, palette.backDriftTopRgba);
+          bGrad.addColorStop(1, palette.backDriftBottomRgba);
+          cachedBackGrad = bGrad;
+
           cachedGradCtx = ctx;
           cachedGradPalette = palette;
           cachedGradY = ridge.y;
-          cachedGradScale = depthScale;
+          cachedGradSpan = quantSpan;
         }
 
+        // Cache ultra-fine powdery snow grain pattern per context/theme
+        if (cachedGrainCtx !== ctx || cachedGrainLight !== palette.isLight) {
+          const tile = getSnowGrainCanvas(palette.isLight);
+          cachedGrainPat = tile && typeof ctx.createPattern === 'function' ? ctx.createPattern(tile, 'repeat') : null;
+          cachedGrainCtx = ctx;
+          cachedGrainLight = palette.isLight;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = 1;
+
+        // Pass 1: Soft diffused 3D background snow dune peeking through front valleys
+        if (cachedBackPath && cachedPeakH >= 2.8) {
+          ctx.fillStyle = cachedBackGrad;
+          ctx.fill(cachedBackPath);
+        }
+
+        // Pass 2: Main snowbank body with soft contact drop-shadow & seamless 5-stop SSS gradient
+        ctx.save();
+        ctx.shadowColor = palette.contactShadowRgba;
+        ctx.shadowBlur = palette.isLight ? 6 : 7;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = palette.isLight ? 2.2 : 2.5;
         ctx.fillStyle = cachedGrad;
         ctx.fill(cachedPath);
-        if (palette.driftStrokeRgba) {
-          ctx.strokeStyle = palette.driftStrokeRgba;
-          ctx.lineWidth = 0.75;
-          ctx.stroke(cachedPath);
+        ctx.restore();
+
+        // Pass 3: Clipped silky interior lighting (soft radial dome highlights + fine frost texture + backlit top rim + glints)
+        if (typeof ctx.clip === 'function') {
+          ctx.save();
+          ctx.clip(cachedPath);
+
+          // 3a. Soft radial dome highlights on snow mound crests (zero hard seam lines!)
+          if (cachedPeakH >= 3.5) {
+            const domes = [0.16, 0.44, 0.76];
+            for (let d = 0; d < domes.length; d++) {
+              const cx = ridge.x + Math.round(domes[d] * (len - 1));
+              const col = Math.max(edgeInset, Math.min(len - edgeInset - 1, Math.round(domes[d] * (len - 1))));
+              const h = drift[col];
+              if (h < 2.5) continue;
+              const cy = ridge.y + cornerDrop[col] - h * 0.78;
+              const rx = Math.max(36, len * 0.14);
+              const domeGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy + h * 0.35, rx);
+              domeGrad.addColorStop(0, 'rgba(255,255,255,0.68)');
+              domeGrad.addColorStop(0.45, 'rgba(255,255,255,0.16)');
+              domeGrad.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = domeGrad;
+              ctx.fillRect(cx - rx, cy - h - 4, rx * 2, h * 2.4 + 16);
+            }
+          }
+
+          // 3b. Ultra-fine frosted micro-grain snow texture
+          if (cachedGrainPat) {
+            ctx.fillStyle = cachedGrainPat;
+            ctx.fillRect(ridge.x, ridge.y - quantSpan - 6, ridge.w, quantSpan + cornerRadius + 14);
+          }
+
+          // 3c. Soft backlit pure-white top snow crest glow (fluffy edge)
+          if (cachedTopPath) {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = palette.rimGlowRgba;
+            ctx.lineWidth = Math.min(3.6, 1.6 + cachedPeakH * 0.14);
+            ctx.stroke(cachedTopPath);
+            ctx.strokeStyle = palette.rimCrispRgba;
+            ctx.lineWidth = 1.0;
+            ctx.stroke(cachedTopPath);
+          }
+
+          // 3d. Subtle living diamond-dust ice-crystal glints
+          if (cachedPeakH >= 3.2 && glints.length > 0) {
+            for (let i = 0; i < glints.length; i++) {
+              const g = glints[i];
+              const col = Math.max(edgeInset + 4, Math.min(len - edgeInset - 5, Math.round(g.u * (len - 1))));
+              const h = drift[col];
+              if (h < 2.8) continue;
+              const pulse = Math.pow(0.5 + 0.5 * Math.sin(timeSec * g.speed + g.phase), 8);
+              if (pulse < 0.16) continue;
+              const gx = ridge.x + col;
+              const gy = ridge.y + cornerDrop[col] - h * (0.34 + g.yFrac * 0.52);
+              const s = g.size * (0.7 + pulse * 0.65);
+              ctx.globalAlpha = clamp01(pulse * (palette.isLight ? 0.85 : 0.94));
+              ctx.fillStyle = 'rgb(' + palette.glintRgb + ')';
+              ctx.fillRect(gx - s, gy - 0.35, s * 2, 0.7);
+              ctx.fillRect(gx - 0.35, gy - s, 0.7, s * 2);
+            }
+          }
+
+          ctx.restore();
         }
+
+        // Pass 4: Feather-light top contour ONLY along upper snow ridge for crisp light-mode separation
+        if (cachedTopPath && palette.driftStrokeRgba) {
+          ctx.strokeStyle = palette.driftStrokeRgba;
+          ctx.lineWidth = palette.isLight ? 0.65 : 0.5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke(cachedTopPath);
+        }
+
+        ctx.restore();
       },
 
       getPeakDriftHeight() {
@@ -3773,7 +4048,7 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '2.2.0',
+      version: '2.3.0',
       reconcile: reconcileComposers,
       getAttachments: () => Array.from(attachments.values()),
       destroy: () => {

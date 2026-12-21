@@ -274,7 +274,7 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '2.2.0',
+          version: '2.3.0',
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,
             snowMinBytes: snowJs.length,
