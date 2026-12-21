@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Antigravity Remote Control 2.0 Snow, Frost & Gemini Catgirl FX (iOS / iPad / Web)
 // @namespace    https://antigravity.google.com/
-// @version      2.3.0
+// @version      2.3.1
 // @description  在 iPhone / iPad 竖屏与横屏网页版 Antigravity Remote Control 上还原 AGY 2.0 飘雪、边角霜花、实时上下文积雪，并内置高清 6 态粉金异瞳 Gemini 猫娘桌宠（支持随滑屏与对话内容/AI状态实时物理翻滚、戳戳/甩飞互动与体型调节）。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
@@ -1022,8 +1022,8 @@
           cachedGrainLight = palette.isLight;
         }
 
-        ctx.save();
         ctx.globalAlpha = 1;
+        ctx.save();
 
         // Pass 1: Soft diffused 3D background snow dune peeking through front valleys
         if (cachedBackPath && cachedPeakH >= 2.8) {
@@ -1115,6 +1115,7 @@
         }
 
         ctx.restore();
+        ctx.globalAlpha = 1;
       },
 
       getPeakDriftHeight() {
@@ -3423,6 +3424,7 @@
       }
 
       if (catOn) {
+        this.snowCtx.globalAlpha = 1;
         const pos = this.catEngine.stepAndDraw(
           this.snowCtx,
           timeSec,
@@ -4048,7 +4050,7 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '2.3.0',
+      version: '2.3.1',
       reconcile: reconcileComposers,
       getAttachments: () => Array.from(attachments.values()),
       destroy: () => {
