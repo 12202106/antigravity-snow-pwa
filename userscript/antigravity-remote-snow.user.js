@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Antigravity Remote Control 2.0 Snow, Frost & Gemini Catgirl FX (iOS / iPad / Web)
 // @namespace    https://antigravity.google.com/
-// @version      2.0.0
-// @description  在 iPhone / iPad 竖屏与横屏网页版 Antigravity Remote Control 上还原 AGY 2.0 飘雪、边角霜花、上下文积雪，并新增粉金异瞳 Gemini 猫娘桌宠（支持随聊天内容/AI状态与页面滑屏实时物理翻滚、戳戳/甩飞互动）。
+// @version      2.1.0
+// @description  在 iPhone / iPad 竖屏与横屏网页版 Antigravity Remote Control 上还原 AGY 2.0 飘雪、边角霜花、上下文积雪，并内置高清 6 态粉金异瞳 Gemini 猫娘桌宠（支持随滑屏与对话内容/AI状态实时物理翻滚、戳戳/甩飞互动与体型调节）。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
 // @run-at       document-idle
@@ -28,7 +28,8 @@
     puffsEnabled: true,
     catEnabled: true,
     catScrollRoll: true,
-    catStyle: 'chibi', // 'chibi' (Q版矢量猫娘) | 'pixel' (像素双子星猫猫)
+    catStyle: 'chibi', // 'chibi' (高清 6 态粉金异瞳猫娘立绘) | 'pixel' (像素双子星猫猫)
+    catSize: 'md', // 'sm' | 'md' | 'lg'
     catBubbles: true,
     smooth60fps: false, // false = authentic AGY 2.0 battery-friendly cadence (~14fps idle, 60fps during puffs/rolls)
     depthScale: 1.0, // 1.0 (authentic), 1.6 (deep), 2.2 (blizzard)
@@ -870,263 +871,192 @@
     ctx.fill();
   }
 
-  function drawChibiCatgirl(ctx, cx, footY, size, st, isLight) {
+  const CATGIRL_CELL_PX = 160;
+  const DEFAULT_CATGIRL_SHEET_URL =
+    'https://raw.githubusercontent.com/12202106/antigravity-snow-pwa/main/assets/catgirl-sheet.webp';
+
+  function getCatDrawSize(catSize, isCompact, style) {
+    const k = catSize === 'sm' || catSize === 'lg' ? catSize : 'md';
+    if (style === 'pixel') {
+      if (isCompact) return k === 'sm' ? 32 : k === 'lg' ? 50 : 40;
+      return k === 'sm' ? 36 : k === 'lg' ? 58 : 46;
+    }
+    if (isCompact) return k === 'sm' ? 46 : k === 'lg' ? 74 : 58;
+    return k === 'sm' ? 54 : k === 'lg' ? 94 : 70;
+  }
+
+  let sharedCatSpriteBitmap = null;
+  let sharedCatSpriteLoading = false;
+  let sharedCatSpriteFailed = false;
+  const sharedCatSpriteListeners = [];
+
+  function ensureCatgirlSpriteLoaded(onReady) {
+    if (sharedCatSpriteBitmap) return sharedCatSpriteBitmap;
+    if (typeof onReady === 'function') sharedCatSpriteListeners.push(onReady);
+    if (sharedCatSpriteLoading || sharedCatSpriteFailed) return null;
+    sharedCatSpriteLoading = true;
+
+    const sheetUrl =
+      (typeof window.__AGY_CATGIRL_SHEET_URL__ === 'string' && window.__AGY_CATGIRL_SHEET_URL__) ||
+      DEFAULT_CATGIRL_SHEET_URL;
+
+    const notifyReady = (bmp) => {
+      sharedCatSpriteBitmap = bmp;
+      sharedCatSpriteLoading = false;
+      while (sharedCatSpriteListeners.length > 0) {
+        const fn = sharedCatSpriteListeners.shift();
+        try {
+          fn();
+        } catch (_) {}
+      }
+    };
+
+    const loadViaImg = (src, allowFallback) => {
+      try {
+        if (typeof Image === 'undefined') {
+          sharedCatSpriteLoading = false;
+          sharedCatSpriteFailed = true;
+          return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.decoding = 'async';
+        img.onload = () => notifyReady(img);
+        img.onerror = () => {
+          if (allowFallback && src !== DEFAULT_CATGIRL_SHEET_URL) {
+            loadViaImg(DEFAULT_CATGIRL_SHEET_URL, false);
+          } else {
+            sharedCatSpriteLoading = false;
+            sharedCatSpriteFailed = true;
+          }
+        };
+        img.src = src;
+      } catch (_) {
+        sharedCatSpriteLoading = false;
+        sharedCatSpriteFailed = true;
+      }
+    };
+
+    if (typeof window.fetch === 'function' && typeof window.createImageBitmap === 'function') {
+      window
+        .fetch(sheetUrl, { mode: 'cors', credentials: 'omit' })
+        .then((res) => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.blob();
+        })
+        .then((blob) => window.createImageBitmap(blob))
+        .then((bmp) => notifyReady(bmp))
+        .catch(() => loadViaImg(sheetUrl, true));
+    } else {
+      loadViaImg(sheetUrl, true);
+    }
+    return null;
+  }
+
+  function drawChibiCatgirl(ctx, cx, footY, size, st, isLight, onSpriteReady) {
+    const bmp = ensureCatgirlSpriteLoaded(onSpriteReady);
+    if (!bmp) {
+      // Graceful fallback while sprite sheet loads (~50ms first load) or offline
+      drawPixelCatgirl(ctx, cx, footY, Math.round(size * 0.62), st);
+      return;
+    }
+
     const t = st.time;
     const isRolling = Math.abs(st.vx) > 26 || Math.abs(st.angle) > 0.14;
-    const radius = size * 0.44;
-    const centerY = footY - radius + st.yOffset;
-    const breathe = isRolling ? 0 : Math.sin(t * 2.8) * 0.9;
-    const earTwitch = Math.sin(t * 1.9 + 0.7) > 0.94 ? 0.16 : 0;
+    // Pose indices in 6x1 sprite strip: 0=idle, 1=happy, 2=work, 3=angry, 4=sleep, 5=roll
+    let poseIdx = 0;
+    if (isRolling) poseIdx = 5;
+    else if (st.mood === 'angry') poseIdx = 3;
+    else if (st.mood === 'sleep') poseIdx = 4;
+    else if (st.mood === 'happy' || st.mood === 'celebrate') poseIdx = 1;
+    else if (st.mood === 'work' || st.mood === 'think') poseIdx = 2;
 
-    ctx.save();
-    ctx.translate(cx, centerY + breathe);
-    ctx.scale(st.squashX, st.squashY);
+    const breatheWave = isRolling ? 0 : Math.sin(t * (st.mood === 'sleep' ? 1.8 : 2.9));
+    const scaleYBreath = isRolling ? 1 : 1 + breatheWave * 0.018;
+    const scaleXBreath = isRolling ? 1 : 1 - breatheWave * 0.012;
+    const workBob = !isRolling && (st.mood === 'work' || st.mood === 'think') ? Math.sin(t * 4.8) * 1.6 : 0;
+    const angryShake = !isRolling && st.mood === 'angry' ? Math.sin(t * 42) * 1.15 : 0;
 
-    // Subtle soft ground shadow on snowbank
-    if (st.yOffset > -14) {
-      const shScale = clamp01(1 + st.yOffset / 28);
-      ctx.fillStyle = isLight ? 'rgba(92,130,178,0.22)' : 'rgba(15,23,42,0.42)';
-      ctx.beginPath();
-      ctx.ellipse(0, radius - st.yOffset * 0.55 - breathe + 1, radius * 0.72 * shScale, 2.6 * shScale, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (isRolling) {
-      ctx.rotate(st.angle);
-    } else if (st.facing < 0) {
-      ctx.scale(-1, 1);
-    }
-
-    const r = radius;
-
-    // 1. Animated lavender cat tail behind body
-    const tailWag = Math.sin(t * (st.mood === 'work' || st.mood === 'celebrate' ? 11 : 4.2)) * 0.38;
-    ctx.save();
-    ctx.translate(-r * 0.55, r * 0.35);
-    ctx.rotate(tailWag);
-    ctx.strokeStyle = '#a78bfa';
-    ctx.lineWidth = Math.max(2.6, r * 0.24);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-r * 0.62, -r * 0.15, -r * 0.48, -r * 0.72);
-    ctx.stroke();
-    // Tail tip highlight
-    ctx.fillStyle = '#f9a8d4';
-    ctx.beginPath();
-    ctx.arc(-r * 0.48, -r * 0.72, Math.max(1.5, r * 0.13), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // 2. Back hair twin-tails / fluffy silhouette (Gemini lavender-indigo gradient)
-    const hairGrad = ctx.createLinearGradient(0, -r * 1.15, 0, r * 0.95);
-    hairGrad.addColorStop(0, '#ebe3ff');
-    hairGrad.addColorStop(0.55, '#b69df8');
-    hairGrad.addColorStop(1, '#7c65d6');
-
-    if (!isRolling) {
-      const sway = Math.sin(t * 3.1) * 1.2;
-      ctx.fillStyle = hairGrad;
-      ctx.beginPath();
-      ctx.ellipse(-r * 0.78, r * 0.18 + sway * 0.3, r * 0.34, r * 0.58, 0.22, 0, Math.PI * 2);
-      ctx.ellipse(r * 0.78, r * 0.18 - sway * 0.3, r * 0.34, r * 0.58, -0.22, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 3. Cozy hoodie body (tucked into sphere when rolling!)
-    const bodyGrad = ctx.createLinearGradient(0, -r * 0.1, 0, r);
-    bodyGrad.addColorStop(0, '#4f46e5');
-    bodyGrad.addColorStop(1, '#312e81');
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    if (isRolling) {
-      ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
-    } else {
-      ctx.ellipse(0, r * 0.52, r * 0.58, r * 0.46, 0, 0, Math.PI * 2);
-    }
-    ctx.fill();
-
-    // Little white cat paws resting on snow when upright
-    if (!isRolling) {
-      ctx.fillStyle = '#fff5f8';
-      ctx.beginPath();
-      ctx.ellipse(-r * 0.3, r * 0.88, r * 0.18, r * 0.13, 0, 0, Math.PI * 2);
-      ctx.ellipse(r * 0.3, r * 0.88, r * 0.18, r * 0.13, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 4. Cat ears (flatten when angry/error!)
-    const earFlat = st.mood === 'angry' ? 0.38 : 0;
-    const drawEar = (side) => {
+    // Soft contact shadow on the snowbank (drawn upright under feet)
+    if (st.yOffset > -18) {
+      const shScale = clamp01(1 + st.yOffset / 34);
       ctx.save();
-      ctx.translate(side * r * 0.52, -r * 0.66);
-      ctx.rotate(side * (0.28 + earFlat + (side > 0 ? earTwitch : 0)));
-      ctx.fillStyle = '#c4b5fd';
+      ctx.fillStyle = isLight ? 'rgba(92,130,178,0.20)' : 'rgba(10,15,30,0.44)';
       ctx.beginPath();
-      ctx.moveTo(-r * 0.28, r * 0.24);
-      ctx.lineTo(0, -r * 0.42);
-      ctx.lineTo(r * 0.28, r * 0.24);
-      ctx.closePath();
-      ctx.fill();
-      // Inner pink ear
-      ctx.fillStyle = '#fda4c7';
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.15, r * 0.16);
-      ctx.lineTo(0, -r * 0.24);
-      ctx.lineTo(r * 0.15, r * 0.16);
-      ctx.closePath();
+      ctx.ellipse(cx, footY + 0.5, size * 0.27 * shScale, Math.max(2, size * 0.045) * shScale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-    };
-    drawEar(-1);
-    drawEar(1);
+    }
 
-    // 5. Head & soft skin face
-    const headY = isRolling ? -r * 0.04 : -r * 0.16;
-    const headR = isRolling ? r * 0.78 : r * 0.74;
-    ctx.fillStyle = hairGrad;
-    ctx.beginPath();
-    ctx.arc(0, headY, headR * 1.04, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
 
-    // Face oval
-    ctx.fillStyle = '#fff2eb';
-    ctx.beginPath();
-    ctx.ellipse(0, headY + headR * 0.1, headR * 0.82, headR * 0.74, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Front hair bangs
-    ctx.fillStyle = hairGrad;
-    ctx.beginPath();
-    ctx.arc(0, headY - headR * 0.08, headR * 1.02, Math.PI * 1.05, Math.PI * 1.95);
-    ctx.quadraticCurveTo(headR * 0.38, headY - headR * 0.02, headR * 0.14, headY - headR * 0.28);
-    ctx.quadraticCurveTo(-headR * 0.04, headY + headR * 0.04, -headR * 0.22, headY - headR * 0.3);
-    ctx.quadraticCurveTo(-headR * 0.52, headY - headR * 0.04, -headR * 0.96, headY - headR * 0.08);
-    ctx.closePath();
-    ctx.fill();
-
-    // 6. Signature Gemini 4-point star hairpin (glowing sky-blue / violet)
-    const starPulse = 1 + Math.sin(t * 5) * 0.12;
-    ctx.fillStyle = '#60a5fa';
-    drawStar4(ctx, headR * 0.56, headY - headR * 0.42, headR * 0.27 * starPulse, headR * 0.09 * starPulse);
-    ctx.fillStyle = '#ffffff';
-    drawStar4(ctx, headR * 0.56, headY - headR * 0.42, headR * 0.12 * starPulse, headR * 0.045 * starPulse);
-
-    // 7. Rosy cheeks
-    ctx.fillStyle = 'rgba(255, 132, 178, 0.38)';
-    ctx.beginPath();
-    ctx.ellipse(-headR * 0.46, headY + headR * 0.32, headR * 0.16, headR * 0.09, 0, 0, Math.PI * 2);
-    ctx.ellipse(headR * 0.46, headY + headR * 0.32, headR * 0.16, headR * 0.09, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 8. Pink & Gold Heterochromia Eyes (粉金异瞳!)
-    const eyeY = headY + headR * 0.12;
-    const eyeX = headR * 0.34;
-    const eyeR = headR * 0.19;
-    const blinking = st.blinkTimer > 0 && st.blinkTimer < 0.13;
-
-    if (st.mood === 'sleep' || blinking) {
-      ctx.strokeStyle = '#4c3b6e';
-      ctx.lineWidth = Math.max(1.2, headR * 0.09);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-eyeX - eyeR, eyeY);
-      ctx.quadraticCurveTo(-eyeX, eyeY + eyeR * 0.5, -eyeX + eyeR, eyeY);
-      ctx.moveTo(eyeX - eyeR, eyeY);
-      ctx.quadraticCurveTo(eyeX, eyeY + eyeR * 0.5, eyeX + eyeR, eyeY);
-      ctx.stroke();
-    } else if (st.mood === 'celebrate' || st.mood === 'happy') {
-      ctx.strokeStyle = '#4c3b6e';
-      ctx.lineWidth = Math.max(1.3, headR * 0.1);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-eyeX - eyeR, eyeY + eyeR * 0.2);
-      ctx.quadraticCurveTo(-eyeX, eyeY - eyeR * 0.9, -eyeX + eyeR, eyeY + eyeR * 0.2);
-      ctx.moveTo(eyeX - eyeR, eyeY + eyeR * 0.2);
-      ctx.quadraticCurveTo(eyeX, eyeY - eyeR * 0.9, eyeX + eyeR, eyeY + eyeR * 0.2);
-      ctx.stroke();
-    } else if (st.mood === 'angry') {
-      ctx.strokeStyle = '#be123c';
-      ctx.lineWidth = Math.max(1.3, headR * 0.1);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-eyeX - eyeR, eyeY - eyeR * 0.5);
-      ctx.lineTo(-eyeX + eyeR * 0.7, eyeY);
-      ctx.lineTo(-eyeX - eyeR, eyeY + eyeR * 0.5);
-      ctx.moveTo(eyeX + eyeR, eyeY - eyeR * 0.5);
-      ctx.lineTo(eyeX - eyeR * 0.7, eyeY);
-      ctx.lineTo(eyeX + eyeR, eyeY + eyeR * 0.5);
-      ctx.stroke();
+    if (isRolling) {
+      const centerY = footY - size * 0.48 + st.yOffset;
+      ctx.translate(cx, centerY);
+      ctx.scale(st.squashX, st.squashY);
+      ctx.rotate(st.angle);
+      ctx.drawImage(
+        bmp,
+        poseIdx * CATGIRL_CELL_PX,
+        0,
+        CATGIRL_CELL_PX,
+        CATGIRL_CELL_PX,
+        -size * 0.5,
+        -size * 0.5,
+        size,
+        size
+      );
+      if (Math.abs(st.vx) > 65) {
+        const r = size * 0.48;
+        ctx.strokeStyle = 'rgba(167, 139, 250, 0.58)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0.25, 1.85);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.52)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 3.35, 4.95);
+        ctx.stroke();
+      }
     } else {
-      // Left eye: Pink (#ff5fa2), Right eye: Gold (#f5b433)
-      const drawEye = (ex, irisColor, deepColor) => {
-        ctx.fillStyle = deepColor;
-        ctx.beginPath();
-        ctx.ellipse(ex, eyeY, eyeR, eyeR * 1.12, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = irisColor;
-        ctx.beginPath();
-        ctx.ellipse(ex, eyeY + eyeR * 0.1, eyeR * 0.82, eyeR * 0.9, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(ex - eyeR * 0.28, eyeY - eyeR * 0.34, eyeR * 0.34, 0, Math.PI * 2);
-        ctx.arc(ex + eyeR * 0.25, eyeY + eyeR * 0.34, eyeR * 0.16, 0, Math.PI * 2);
-        ctx.fill();
-      };
-      drawEye(-eyeX, '#ff65a3', '#831843');
-      drawEye(eyeX, '#fbbf24', '#78350f');
+      // Anchor at feet so breathing/squash stays firmly planted on snowbank!
+      ctx.translate(cx + angryShake, footY + 2 + st.yOffset + workBob);
+      ctx.scale(st.squashX * scaleXBreath * (st.facing < 0 ? -1 : 1), st.squashY * scaleYBreath);
+      ctx.drawImage(
+        bmp,
+        poseIdx * CATGIRL_CELL_PX,
+        0,
+        CATGIRL_CELL_PX,
+        CATGIRL_CELL_PX,
+        -size * 0.5,
+        -size,
+        size,
+        size
+      );
     }
-
-    // 9. Cute cat 'ω' mouth
-    const mY = headY + headR * 0.42;
-    ctx.strokeStyle = '#6b4c6e';
-    ctx.lineWidth = Math.max(1, headR * 0.075);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    if (st.mood === 'angry') {
-      ctx.moveTo(-headR * 0.15, mY + 1);
-      ctx.quadraticCurveTo(0, mY - 2, headR * 0.15, mY + 1);
-    } else {
-      ctx.moveTo(-headR * 0.16, mY);
-      ctx.quadraticCurveTo(-headR * 0.08, mY + headR * 0.13, 0, mY);
-      ctx.quadraticCurveTo(headR * 0.08, mY + headR * 0.13, headR * 0.16, mY);
-    }
-    ctx.stroke();
-
-    // Rolling motion aura ring when spinning fast!
-    if (isRolling && Math.abs(st.vx) > 65) {
-      ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.12, 0.2, 1.8);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(96, 165, 250, 0.5)';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.12, 3.3, 4.9);
-      ctx.stroke();
-    }
-
     ctx.restore();
 
-    // Mood floating micro-icon (Zzz / ✦ / 💢) drawn upright above head
+    // Floating micro-icons (Zzz / Gemini star / 💢) above head when upright
     if (!isRolling) {
       ctx.save();
-      ctx.font = 'bold ' + Math.round(size * 0.28) + 'px -apple-system, system-ui, sans-serif';
+      const headTop = footY - size + st.yOffset + workBob;
+      ctx.font = 'bold ' + Math.max(10, Math.round(size * 0.2)) + 'px -apple-system, system-ui, sans-serif';
       ctx.textAlign = 'center';
       if (st.mood === 'sleep') {
-        const zOff = (t * 10) % 10;
-        ctx.fillStyle = isLight ? 'rgba(99,102,241,0.75)' : 'rgba(196,181,253,0.85)';
-        ctx.globalAlpha = clamp01(1 - zOff / 10);
-        ctx.fillText('z', cx + size * 0.36, centerY - radius * 0.7 - zOff);
+        const zOff = (t * 10) % 12;
+        ctx.fillStyle = isLight ? 'rgba(99,102,241,0.78)' : 'rgba(196,181,253,0.88)';
+        ctx.globalAlpha = clamp01(1 - zOff / 12);
+        ctx.fillText('z', cx + size * 0.28, headTop + size * 0.22 - zOff);
       } else if (st.mood === 'think' || st.mood === 'work') {
-        const pulse = 0.65 + 0.35 * Math.sin(t * 7);
+        const pulse = 0.6 + 0.4 * Math.sin(t * 7);
         ctx.fillStyle = '#93c5fd';
         ctx.globalAlpha = pulse;
-        drawStar4(ctx, cx + size * 0.42, centerY - radius * 0.85, 4.5, 1.8);
+        drawStar4(ctx, cx + size * 0.34, headTop + size * 0.14, 5, 2);
       } else if (st.mood === 'angry') {
         ctx.fillStyle = '#fb7185';
-        ctx.fillText('💢', cx + size * 0.4, centerY - radius * 0.75);
+        ctx.fillText('💢', cx + size * 0.32, headTop + size * 0.18);
       }
       ctx.restore();
     }
@@ -1358,8 +1288,8 @@
       },
 
       stepAndDraw(ctx, timeSec, dt, bounds, snowEngine, opts) {
-        const size = opts.isCompact ? 34 : 40;
-        const radius = size * 0.44;
+        const size = getCatDrawSize(opts.catSize, opts.isCompact, opts.style);
+        const radius = size * 0.42;
         if (!state.initialized) {
           state.x = bounds.minX + (bounds.maxX - bounds.minX) * 0.24;
           state.initialized = true;
@@ -1493,7 +1423,7 @@
         if (opts.style === 'pixel') {
           drawPixelCatgirl(ctx, state.x, footY, size, state);
         } else {
-          drawChibiCatgirl(ctx, state.x, footY, size, state, opts.isLight);
+          drawChibiCatgirl(ctx, state.x, footY, size, state, opts.isLight, opts.onSpriteReady);
         }
 
         // Compact crystal speech bubble (auto-fades, never overlaps input box!)
@@ -2217,8 +2147,14 @@
 
     updateCatHitPosition(pos) {
       if (!pos || !this.catHit) return;
-      const left = Math.round(pos.x - this.lastBleedL - 22);
-      const top = Math.round(pos.footY - (this.lastThemeOffset + this.lastRidgeY) - pos.size - 4);
+      const hitSize = Math.max(44, Math.round(pos.size));
+      const left = Math.round(pos.x - this.lastBleedL - hitSize * 0.5);
+      const top = Math.round(pos.footY - (this.lastThemeOffset + this.lastRidgeY) - hitSize);
+      if (hitSize !== this.lastCatHitS) {
+        this.lastCatHitS = hitSize;
+        this.catHit.style.width = hitSize + 'px';
+        this.catHit.style.height = hitSize + 'px';
+      }
       if (left !== this.lastCatHitL) {
         this.lastCatHitL = left;
         this.catHit.style.left = left + 'px';
@@ -2659,6 +2595,10 @@
       const bleedL = Math.min(isCompact ? 10 : 16, Math.max(0, Math.floor(outerRect.left)));
       const bleedR = Math.min(isCompact ? 10 : 16, Math.max(0, Math.floor(vpW - outerRect.right)));
 
+      const catDrawSize = this.settings.catEnabled
+        ? getCatDrawSize(this.settings.catSize, isCompact, this.settings.catStyle)
+        : 0;
+
       const snowChanged =
         force ||
         outerW !== this.lastOuterW ||
@@ -2667,6 +2607,7 @@
         bleedL !== this.lastBleedL ||
         bleedR !== this.lastBleedR ||
         isCompact !== this.lastCompact ||
+        catDrawSize !== this.lastCatDrawSize ||
         dpr !== this.dpr;
 
       const frostChanged = force || cardW !== this.lastCardW || cardH !== this.lastCardH || dpr !== this.dpr;
@@ -2680,10 +2621,11 @@
         this.lastBleedL = bleedL;
         this.lastBleedR = bleedR;
         this.lastCompact = isCompact;
+        this.lastCatDrawSize = catDrawSize;
 
         const canvasW = outerW + bleedL + bleedR;
-        const canvasH = isCompact ? 92 : 128;
-        const ridgeY = isCompact ? 72 : 100;
+        const ridgeY = Math.max(isCompact ? 76 : 100, catDrawSize + 38);
+        const canvasH = ridgeY + 26;
         this.lastCanvasW = canvasW;
         this.lastCanvasH = canvasH;
         this.lastRidgeY = ridgeY;
@@ -2728,6 +2670,7 @@
       this.ctrlBtn.setAttribute('data-light', this.isLight ? 'true' : 'false');
 
       this.snowEngine.setDepthScale(this.settings.depthScale);
+      if (canvasOn) this.syncGeometry(false);
       if (frostOn) this.drawFrostOnce();
       if (canvasOn) this.drawSnowStatic();
       this.syncVisibilityAndRun();
@@ -2775,11 +2718,15 @@
           this.snowEngine,
           {
             style: this.settings.catStyle,
+            catSize: this.settings.catSize,
             bubbles: this.settings.catBubbles,
             snowEnabled: snowOn,
             puffsEnabled: this.settings.puffsEnabled,
             isCompact: Boolean(this.lastCompact),
             isLight: this.isLight,
+            onSpriteReady: () => {
+              if (!this.destroyed) this.drawSnowStatic();
+            },
           }
         );
         this.updateCatHitPosition(pos);
@@ -3109,17 +3056,30 @@
       );
 
       const catStyleLabel = createEl('div', {
-        textContent: 'Gemini 猫娘外观风格',
+        textContent: 'Gemini 猫娘外观与体型',
         style: { marginTop: '6px', fontSize: '11.5px', opacity: '0.8' },
       });
       const catStylePills = makePillGroup(
         [
-          { label: 'Q版粉金异瞳猫娘', value: 'chibi' },
+          { label: '高清立绘猫娘', value: 'chibi' },
           { label: '像素猫猫', value: 'pixel' },
         ],
         settings.catStyle || 'chibi',
         (val) => {
           settings.catStyle = val;
+          saveSettings(settings);
+          onSettingsChanged();
+        }
+      );
+      const catSizePills = makePillGroup(
+        [
+          { label: '小', value: 'sm' },
+          { label: '标准', value: 'md' },
+          { label: '大号', value: 'lg' },
+        ],
+        settings.catSize || 'md',
+        (val) => {
+          settings.catSize = val;
           saveSettings(settings);
           onSettingsChanged();
         }
@@ -3150,6 +3110,7 @@
         makeToggleRow('猫娘台词气泡', 'catBubbles'),
         catStyleLabel,
         catStylePills,
+        catSizePills,
         makeToggleRow('飘雪与上下文积雪', 'snowEnabled'),
         makeToggleRow('输入框边角霜花', 'frostEnabled'),
         makeToggleRow('打字 / 触摸抖雪粒子', 'puffsEnabled'),
@@ -3190,7 +3151,7 @@
           createEl('button', {
             type: 'button',
             className: 'agy-us-action-btn',
-            textContent: '让猫娘滚一圈 🌀',
+            textContent: '滚一圈 🌀',
             onClick: () => attachment.triggerDemoCatRoll(),
           }),
           createEl('button', {
@@ -3362,7 +3323,7 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '2.0.0',
+      version: '2.1.0',
       reconcile: reconcileComposers,
       getAttachments: () => Array.from(attachments.values()),
       destroy: () => {

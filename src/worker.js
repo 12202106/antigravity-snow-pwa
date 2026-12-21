@@ -1,4 +1,6 @@
 import {
+  CATGIRL_ETAG,
+  CATGIRL_SHEET_B64,
   MODULE_INLINE_TEMPLATE,
   MODULE_LOADER_TEMPLATE,
   SNOW_ETAG,
@@ -8,6 +10,17 @@ import {
   SR_LOADER_TEMPLATE,
   USERSCRIPT_HEADER,
 } from './generated-assets.js';
+
+let cachedCatgirlBytes = null;
+function getCatgirlBytes() {
+  if (!cachedCatgirlBytes) {
+    const bin = atob(CATGIRL_SHEET_B64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    cachedCatgirlBytes = out;
+  }
+  return cachedCatgirlBytes;
+}
 
 const ALLOWED_ORIGINS = new Set(['https://antigravity.google.com']);
 
@@ -50,6 +63,9 @@ function parseEdgeDefaults(searchParams) {
   const catStyle = searchParams.get('catStyle');
   if (catStyle === 'chibi' || catStyle === 'pixel') out.catStyle = catStyle;
 
+  const catSize = searchParams.get('catSize');
+  if (catSize === 'sm' || catSize === 'md' || catSize === 'lg') out.catSize = catSize;
+
   const catRoll = searchParams.get('catRoll');
   if (catRoll === '0' || catRoll === 'false') out.catScrollRoll = false;
   else if (catRoll === '1' || catRoll === 'true') out.catScrollRoll = true;
@@ -65,7 +81,7 @@ function parseEdgeDefaults(searchParams) {
 }
 
 function sanitizePassthroughQuery(searchParams) {
-  const allowed = ['depth', 'fps', 'frost', 'snow', 'puffs', 'cat', 'catStyle', 'catRoll', 'catBubbles', 'cap'];
+  const allowed = ['depth', 'fps', 'frost', 'snow', 'puffs', 'cat', 'catStyle', 'catSize', 'catRoll', 'catBubbles', 'cap'];
   const kept = new URLSearchParams();
   for (const k of allowed) {
     const v = searchParams.get(k);
@@ -157,13 +173,13 @@ function buildIndexHtml(origin) {
   <div class="wrap">
     <h1>❄️ Antigravity 2.0 Snow &amp; Gemini Catgirl (iOS PWA)</h1>
     <div style="margin-bottom: 10px;">
-      <span class="badge">v2.0 粉金异瞳猫娘</span>
+      <span class="badge">v2.1 高清 6 态立绘猫娘</span>
       <span class="badge">滑屏/对话实时翻滚</span>
       <span class="badge">Shadowrocket 仅 ~1.8KB</span>
       <span class="badge">防 Jetsam 杀后台</span>
       <span class="badge">零 CSP 剥离</span>
     </div>
-    <div class="sub">Cloudflare Workers 负责托管与边缘处理压缩引擎（飘雪积雪 + 粉金异瞳 Gemini 猫娘桌宠）；Shadowrocket 仅在 HTML 导航时注入极简 nonce 引导标签，不缓冲 RPC 流、不反代 Google 流量。</div>
+    <div class="sub">Cloudflare Workers 负责托管与边缘处理压缩引擎与高清 WebP 猫娘立绘；Shadowrocket 仅在 HTML 导航时注入极简 nonce 引导标签，不缓冲 RPC 流、不反代 Google 流量。</div>
 
     <div class="card">
       <strong>1. 推荐：一键安装 Shadowrocket 极低内存模块</strong>
@@ -173,7 +189,7 @@ function buildIndexHtml(origin) {
       </div>
       <code>${moduleUrl}</code>
       <div style="font-size: 12.5px; opacity: 0.78; margin-top: 8px;">
-        支持边缘参数预设（例：<code>?depth=1.6&amp;catStyle=pixel&amp;fps=60</code>）。已安装 v1.x 模块的用户直接刷新 PWA 即可自动升级 v2.0！
+        支持边缘参数预设（例：<code>?depth=1.6&amp;catSize=lg&amp;fps=60</code>）。已安装旧版模块的用户直接刷新 PWA 即可自动热更新至 v2.1！
       </div>
     </div>
 
@@ -183,7 +199,7 @@ function buildIndexHtml(origin) {
         <li><strong>仅 ~1.8KB 引导脚本</strong>：Shadowrocket 不加载、不缓存完整引擎，只拼接 ~480 字节引导代码。</li>
         <li><strong>精准路由正则</strong>：仅匹配 <code>/</code>、<code>/r/*</code>、<code>/remote*</code> 等 HTML 导航路径，跳过所有 <code>/_/</code> gRPC 流与静态资源，JS 引擎平时零唤醒。</li>
         <li><strong>160KB 缓冲封顶</strong>：<code>max-size=163840</code>（线上 HTML 约 90KB），杜绝大响应体吃光 NEPacketTunnelProvider 内存。</li>
-        <li><strong>WebKit 独立进程拉取</strong>：PWA 进程直连 Cloudflare 拉取 <code>snow.min.js</code>（支持 ETag + 磁盘缓存），内存算在 WebKit 而非代理进程。</li>
+        <li><strong>WebKit 独立进程拉取</strong>：PWA 进程直连 Cloudflare 拉取 <code>snow.min.js</code> 与 <code>catgirl-sheet.webp</code>（支持 ETag + 磁盘缓存），内存算在 WebKit 而非代理进程。</li>
       </ul>
     </div>
 
@@ -219,15 +235,57 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '2.0.0',
+          version: '2.1.0',
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,
             snowMinBytes: SNOW_MIN_JS.length,
+            catgirlSheetBytes: Math.floor((CATGIRL_SHEET_B64.length * 3) / 4),
             inlineFallbackBytes: SR_INLINE_PREFIX.length + SNOW_MIN_JS.length + SR_INLINE_SUFFIX.length,
           },
         },
         { headers: { 'Cache-Control': 'no-store' } }
       );
+    }
+
+    // 0. High-res 6-pose transparent WebP Gemini Catgirl sprite sheet (CORS + immutable ETag)
+    if (pathname === '/catgirl-sheet.webp') {
+      const headers = {
+        ...corsHeaders(request),
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'public, max-age=604800, immutable',
+        ETag: CATGIRL_ETAG,
+        'X-Content-Type-Options': 'nosniff',
+      };
+      const inm = (request.headers.get('If-None-Match') || '').replace(/^W\//, '');
+      if (inm === CATGIRL_ETAG) {
+        return new Response(null, { status: 304, headers });
+      }
+      if (CATGIRL_SHEET_B64) {
+        return new Response(getCatgirlBytes(), { headers });
+      }
+      const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+      const cacheKey = new Request(url.origin + '/catgirl-sheet.webp?v=' + CATGIRL_ETAG.slice(1, -1));
+      if (cache) {
+        const hit = await cache.match(cacheKey);
+        if (hit) {
+          return new Response(hit.body, { headers });
+        }
+      }
+      const upstream = await fetch(
+        'https://raw.githubusercontent.com/12202106/antigravity-snow-pwa/main/assets/catgirl-sheet.webp',
+        { cf: { cacheEverything: true, cacheTtl: 604800 } }
+      );
+      if (!upstream.ok) {
+        return new Response('Sprite Not Found', { status: 502 });
+      }
+      const buf = await upstream.arrayBuffer();
+      const resp = new Response(buf, { headers });
+      if (cache) {
+        try {
+          await cache.put(cacheKey, resp.clone());
+        } catch (_) {}
+      }
+      return resp;
     }
 
     // 1. Minified snow + catgirl engine with CORS + ETag + Edge query defaults
@@ -250,9 +308,10 @@ export default {
         return new Response(null, { status: 304, headers: baseHeaders });
       }
 
-      const prefix = edgeDefaults
-        ? `window.__AGY_SNOW_EDGE_DEFAULTS__=${JSON.stringify(edgeDefaults)};`
-        : '';
+      const sheetUrl = `${url.origin}/catgirl-sheet.webp?v=${CATGIRL_ETAG.slice(1, -1)}`;
+      const prefix =
+        `window.__AGY_CATGIRL_SHEET_URL__=${JSON.stringify(sheetUrl)};` +
+        (edgeDefaults ? `window.__AGY_SNOW_EDGE_DEFAULTS__=${JSON.stringify(edgeDefaults)};` : '');
       return new Response(prefix + SNOW_MIN_JS, { headers: baseHeaders });
     }
 
