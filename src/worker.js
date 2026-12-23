@@ -1,10 +1,18 @@
 import {
   CATGIRL_ETAG,
   CATGIRL_SHEET_B64,
+  ELEMENTS_ETAG,
+  ELEMENTS_MIN_JS,
+  ELEMENTS_MODULE_INLINE_TEMPLATE,
+  ELEMENTS_MODULE_LOADER_TEMPLATE,
+  ELEMENTS_USERSCRIPT_HEADER,
   MODULE_INLINE_TEMPLATE,
   MODULE_LOADER_TEMPLATE,
   SNOW_ETAG,
   SNOW_MIN_JS,
+  SR_ELEMENTS_INLINE_PREFIX,
+  SR_ELEMENTS_INLINE_SUFFIX,
+  SR_ELEMENTS_LOADER_TEMPLATE,
   SR_INLINE_PREFIX,
   SR_INLINE_SUFFIX,
   SR_LOADER_TEMPLATE,
@@ -23,8 +31,24 @@ function getCatgirlBytes() {
 }
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/12202106/antigravity-snow-pwa';
-const UPSTREAM_REF = 'fbc18df';
+const UPSTREAM_REF = 'main';
+const THEME_UPSTREAM_SHA = 'fad15d41dc73d6e315b0587d6baaf5e14ee1464c';
+const THEME_UPSTREAM_BASE = `https://raw.githubusercontent.com/OrangeOrcaDraws/gemini-chan-theme/${THEME_UPSTREAM_SHA}/assets`;
+
+const ALLOWED_THEME_ASSETS = new Set([
+  'home-carbon.svg',
+  'chat-carbon.svg',
+  'chatcol-carbon.svg',
+  'home-neon.svg',
+  'chat-neon.svg',
+  'chatcol-neon.svg',
+  'home-helium.svg',
+  'chat-helium.svg',
+  'chatcol-helium.svg',
+]);
+
 let cachedSnowMinJs = '';
+let cachedElementsMinJs = '';
 
 async function getSnowMinJs(origin) {
   if (SNOW_MIN_JS) return SNOW_MIN_JS;
@@ -44,6 +68,40 @@ async function getSnowMinJs(origin) {
   if (!upstream.ok) return '';
   const text = await upstream.text();
   cachedSnowMinJs = text;
+  if (cache) {
+    try {
+      await cache.put(
+        cacheKey,
+        new Response(text, {
+          headers: {
+            'Content-Type': 'application/javascript; charset=utf-8',
+            'Cache-Control': 'public, max-age=604800, immutable',
+          },
+        })
+      );
+    } catch (_) {}
+  }
+  return text;
+}
+
+async function getElementsMinJs(origin) {
+  if (ELEMENTS_MIN_JS) return ELEMENTS_MIN_JS;
+  if (cachedElementsMinJs) return cachedElementsMinJs;
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+  const cacheKey = new Request(origin + '/__upstream/elements.min.js?v=' + ELEMENTS_ETAG.slice(1, -1));
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      cachedElementsMinJs = await hit.text();
+      return cachedElementsMinJs;
+    }
+  }
+  const upstream = await fetch(`${GITHUB_RAW_BASE}/${UPSTREAM_REF}/public/elements.min.js`, {
+    cf: { cacheEverything: true, cacheTtl: 604800 },
+  });
+  if (!upstream.ok) return '';
+  const text = await upstream.text();
+  cachedElementsMinJs = text;
   if (cache) {
     try {
       await cache.put(
@@ -112,16 +170,54 @@ function parseEdgeDefaults(searchParams) {
   if (catBubbles === '0' || catBubbles === 'false') out.catBubbles = false;
   else if (catBubbles === '1' || catBubbles === 'true') out.catBubbles = true;
 
+  const theme = searchParams.get('theme');
+  if (theme === 'carbon' || theme === 'neon' || theme === 'helium' || theme === 'off') {
+    out.elementTheme = theme;
+  }
+
+  const wallpaper = searchParams.get('wallpaper');
+  if (wallpaper === 'auto' || wallpaper === 'home' || wallpaper === 'chat' || wallpaper === 'off') {
+    out.elementWallpaperMode = wallpaper;
+  }
+
   const cap = Number.parseInt(searchParams.get('cap') || '', 10);
   if (Number.isFinite(cap) && cap >= 16000 && cap <= 2000000) out.fallbackMaxTokens = cap;
 
   return Object.keys(out).length > 0 ? out : null;
 }
 
-function sanitizePassthroughQuery(searchParams) {
-  const allowed = ['depth', 'fps', 'frost', 'snow', 'puffs', 'cat', 'catStyle', 'catSize', 'catRoll', 'catBubbles', 'cap'];
+function parseElementsEdgeDefaults(searchParams) {
+  const out = {};
+  const theme = searchParams.get('theme');
+  if (theme === 'carbon' || theme === 'neon' || theme === 'helium' || theme === 'off') {
+    out.theme = theme;
+  }
+  const wallpaper = searchParams.get('wallpaper');
+  if (wallpaper === 'auto' || wallpaper === 'home' || wallpaper === 'chat' || wallpaper === 'off') {
+    out.wallpaperMode = wallpaper;
+  }
+  const opacity = Number.parseFloat(searchParams.get('opacity') || '');
+  if (Number.isFinite(opacity) && opacity >= 0.35 && opacity <= 1.0) {
+    out.wallpaperOpacity = opacity;
+  }
+  const pet = searchParams.get('pet');
+  if (pet === '1' || pet === 'true') out.showMiniPet = true;
+  else if (pet === '0' || pet === 'false') out.showMiniPet = false;
+
+  const emblem = searchParams.get('emblem');
+  if (emblem === '0' || emblem === 'false') out.showChatColumnEmblem = false;
+  else if (emblem === '1' || emblem === 'true') out.showChatColumnEmblem = true;
+
+  const ui = searchParams.get('ui');
+  if (ui === '0' || ui === 'false') out.syncUiPalette = false;
+  else if (ui === '1' || ui === 'true') out.syncUiPalette = true;
+
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function sanitizePassthroughQuery(searchParams, allowedKeys) {
   const kept = new URLSearchParams();
-  for (const k of allowed) {
+  for (const k of allowedKeys) {
     const v = searchParams.get(k);
     if (v !== null && v !== '') kept.set(k, v);
   }
@@ -129,7 +225,33 @@ function sanitizePassthroughQuery(searchParams) {
   return s ? `?${s}` : '';
 }
 
+const SNOW_QUERY_KEYS = [
+  'depth',
+  'fps',
+  'frost',
+  'snow',
+  'puffs',
+  'cat',
+  'catStyle',
+  'catSize',
+  'catRoll',
+  'catBubbles',
+  'theme',
+  'wallpaper',
+  'cap',
+];
+
+const ELEMENTS_QUERY_KEYS = ['theme', 'wallpaper', 'opacity', 'pet', 'emblem', 'ui'];
+
 function buildIndexHtml(origin) {
+  const elementsModuleUrl = `${origin}/gemini-elements.sgmodule`;
+  const elementsCarbonUrl = `${origin}/gemini-elements.sgmodule?theme=carbon`;
+  const elementsNeonUrl = `${origin}/gemini-elements.sgmodule?theme=neon`;
+  const elementsHeliumUrl = `${origin}/gemini-elements.sgmodule?theme=helium`;
+  const elementsInlineUrl = `${origin}/gemini-elements-inline.sgmodule`;
+  const elementsUserScriptUrl = `${origin}/gemini-chan-elements.user.js`;
+  const srElementsInstallUrl = `shadowrocket://install?module=${encodeURIComponent(elementsModuleUrl)}`;
+
   const moduleUrl = `${origin}/antigravity-snow.sgmodule`;
   const inlineModuleUrl = `${origin}/antigravity-snow-inline.sgmodule`;
   const loaderUrl = `${origin}/sr-loader.js`;
@@ -143,111 +265,155 @@ function buildIndexHtml(origin) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Antigravity 2.0 Snow &amp; Gemini Catgirl · Shadowrocket 极低内存版</title>
+  <title>Gemini-chan Elements &amp; Antigravity 3.0 Snow PWA · Shadowrocket + 油猴</title>
   <style>
     :root { color-scheme: dark light; }
     body {
       margin: 0;
       padding: 24px 16px calc(28px + env(safe-area-inset-bottom, 0px));
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Google Sans Text", system-ui, sans-serif;
-      background: #0f1117;
-      color: #e5e7eb;
+      background: #14161d;
+      color: #e2e6f0;
       line-height: 1.6;
     }
     @media (prefers-color-scheme: light) {
-      body { background: #f8fafc; color: #0f172a; }
-      .card { background: #ffffff !important; border-color: #e2e8f0 !important; }
+      body { background: #eef2f7; color: #1d2534; }
+      .card { background: #ffffff !important; border-color: #d6dfec !important; }
       code { background: #f1f5f9 !important; color: #0f172a !important; }
       .badge { background: #dbeafe !important; color: #1d4ed8 !important; }
     }
-    .wrap { max-width: 680px; margin: 0 auto; }
+    .wrap { max-width: 700px; margin: 0 auto; }
     h1 { font-size: 21px; margin: 0 0 8px; }
-    .sub { opacity: 0.8; font-size: 13.5px; margin-bottom: 18px; }
+    .sub { opacity: 0.82; font-size: 13.5px; margin-bottom: 18px; }
     .badge {
       display: inline-block;
       font-size: 11.5px;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
-      background: rgba(96, 165, 250, 0.2);
-      color: #93c5fd;
+      background: rgba(226, 183, 103, 0.16);
+      color: #f2d599;
       margin-right: 6px;
       margin-bottom: 6px;
     }
     .card {
-      background: #171a23;
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #1b1d26;
+      border: 1px solid rgba(226, 192, 125, 0.22);
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 14px;
     }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .tile {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      padding: 10px 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(148, 163, 184, 0.08);
+    }
+    .tile-sym { font-family: ui-monospace, monospace; font-size: 18px; font-weight: 700; display: block; }
+    .tile-sub { font-size: 11px; opacity: 0.78; display: block; }
+    .tile-bar { height: 3px; border-radius: 99px; margin-top: 6px; }
     .btn {
       display: inline-block;
       padding: 10px 14px;
       border-radius: 10px;
-      background: #3b82f6;
+      background: #3d6cd4;
       color: #fff;
       text-decoration: none;
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13.5px;
       margin-right: 8px;
       margin-bottom: 8px;
     }
+    .btn-neon { background: #b84967; }
     .btn-sec { background: rgba(148, 163, 184, 0.18); color: inherit; }
     code {
       display: block;
       padding: 9px 11px;
       border-radius: 8px;
-      background: #0b0d12;
+      background: #101219;
       color: #93c5fd;
       font-size: 12px;
       word-break: break-all;
       margin-top: 6px;
     }
-    ul, ol { padding-left: 20px; margin: 8px 0 0; font-size: 13.5px; }
+    ul { padding-left: 20px; margin: 8px 0 0; font-size: 13.5px; }
     li { margin-bottom: 6px; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>❄️ Antigravity 2.0 Snow &amp; Gemini Catgirl (iOS PWA)</h1>
+    <h1>✦ Gemini-chan Elements &amp; Antigravity 3.0 (MITM + 油猴)</h1>
     <div style="margin-bottom: 10px;">
-      <span class="badge">v2.1 高清 6 态立绘猫娘</span>
-      <span class="badge">滑屏/对话实时翻滚</span>
-      <span class="badge">Shadowrocket 仅 ~1.8KB</span>
-      <span class="badge">防 Jetsam 杀后台</span>
-      <span class="badge">零 CSP 剥离</span>
+      <span class="badge">06 C Carbon 暗金</span>
+      <span class="badge">10 Ne Neon 霓虹</span>
+      <span class="badge">02 He Helium 浅色</span>
+      <span class="badge">新对话立绘 / 编码自动退让</span>
+      <span class="badge">Shadowrocket ~1.8KB</span>
     </div>
-    <div class="sub">Cloudflare Workers 负责托管与边缘处理压缩引擎与高清 WebP 猫娘立绘；Shadowrocket 仅在 HTML 导航时注入极简 nonce 引导标签，不缓冲 RPC 流、不反代 Google 流量。</div>
+    <div class="sub">复刻 @OrangeOrcaDraws 的 Gemini-chan Elements 碳/氖/氦动态主题三部曲，并通过 Cloudflare 边缘缓存代理 2K 动态 SVG 壁纸；同时完整保留 Antigravity 飘雪积雪 + 6 态粉金异瞳 Gemini 猫娘桌宠。</div>
 
     <div class="card">
-      <strong>1. 推荐：一键安装 Shadowrocket 极低内存模块</strong>
+      <strong>1. Gemini-chan Elements 独立主题版（轻量无雪花 · 推荐纯主题用户）</strong>
+      <div class="tiles">
+        <a class="tile" href="shadowrocket://install?module=${encodeURIComponent(elementsCarbonUrl)}">
+          <span class="tile-sym">06 C</span>
+          <span class="tile-sub">Carbon · 暗色晶钻</span>
+          <div class="tile-bar" style="background:linear-gradient(105deg,#5a8dee,#e2b767,#f2d599)"></div>
+        </a>
+        <a class="tile" href="shadowrocket://install?module=${encodeURIComponent(elementsNeonUrl)}">
+          <span class="tile-sym">10 Ne</span>
+          <span class="tile-sub">Neon · 640nm 霓虹</span>
+          <div class="tile-bar" style="background:linear-gradient(105deg,#9b8aff,#ff626e,#ffa86b)"></div>
+        </a>
+        <a class="tile" href="shadowrocket://install?module=${encodeURIComponent(elementsHeliumUrl)}">
+          <span class="tile-sym">02 He</span>
+          <span class="tile-sub">Helium · 浅色冰蓝</span>
+          <div class="tile-bar" style="background:linear-gradient(105deg,#42b4e6,#3b71dc,#e4b457)"></div>
+        </a>
+      </div>
+      <div>
+        <a class="btn btn-neon" href="${srElementsInstallUrl}">Shadowrocket 一键安装 Elements</a>
+        <a class="btn btn-sec" href="${elementsUserScriptUrl}">安装油猴脚本 (.user.js)</a>
+        <a class="btn btn-sec" href="${elementsModuleUrl}">查看 .sgmodule</a>
+      </div>
+      <code>${elementsModuleUrl}</code>
+      <div style="font-size: 12px; opacity: 0.76; margin-top: 8px;">
+        支持边缘参数预设：<code>?theme=neon&amp;pet=1</code>（默认开启同色迷你猫娘状态卡）· 内联备用：<a href="${elementsInlineUrl}" style="color:#93c5fd;">gemini-elements-inline.sgmodule</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>2. All-in-One v3.0 旗舰版（Elements 元素主题 + 飘雪积雪 + 6 态 Gemini 猫娘）</strong>
       <div style="margin-top: 10px;">
-        <a class="btn" href="${srInstallUrl}">在 Shadowrocket 中安装模块</a>
+        <a class="btn" href="${srInstallUrl}">Shadowrocket 一键安装旗舰版</a>
+        <a class="btn btn-sec" href="${userScriptUrl}">安装油猴脚本 (.user.js)</a>
         <a class="btn btn-sec" href="${moduleUrl}">查看 .sgmodule</a>
       </div>
       <code>${moduleUrl}</code>
       <div style="font-size: 12.5px; opacity: 0.78; margin-top: 8px;">
-        支持边缘参数预设（例：<code>?depth=1.6&amp;catSize=lg&amp;fps=60</code>）。已安装旧版模块的用户直接刷新 PWA 即可自动热更新至 v2.1！
+        支持全参数预设（例：<code>?theme=neon&amp;depth=1.6&amp;catSize=lg</code>）。已安装旧版模块的用户直接刷新 PWA 即可自动热更新至 v3.0，猫娘星尘、台词气泡、上下文光谱条与雪花明暗自动同步当前元素！
       </div>
     </div>
 
     <div class="card">
-      <strong>2. 为什么不会撑爆 Shadowrocket 50MB 后台内存</strong>
+      <strong>3. 防 Jetsam 杀后台与边缘加速架构</strong>
       <ul>
-        <li><strong>仅 ~1.8KB 引导脚本</strong>：Shadowrocket 不加载、不缓存完整引擎，只拼接 ~480 字节引导代码。</li>
-        <li><strong>精准路由正则</strong>：仅匹配 <code>/</code>、<code>/r/*</code>、<code>/remote*</code> 等 HTML 导航路径，跳过所有 <code>/_/</code> gRPC 流与静态资源，JS 引擎平时零唤醒。</li>
-        <li><strong>160KB 缓冲封顶</strong>：<code>max-size=163840</code>（线上 HTML 约 90KB），杜绝大响应体吃光 NEPacketTunnelProvider 内存。</li>
-        <li><strong>WebKit 独立进程拉取</strong>：PWA 进程直连 Cloudflare 拉取 <code>snow.min.js</code> 与 <code>catgirl-sheet.webp</code>（支持 ETag + 磁盘缓存），内存算在 WebKit 而非代理进程。</li>
+        <li><strong>Shadowrocket 仅 ~1.8KB</strong>：仅在 HTML 导航路由注入极简 nonce 引导脚本，限制 <code>max-size=163840</code>，跳过全部 <code>/_/</code> RPC 流。</li>
+        <li><strong>Cloudflare 边缘缓存 2K 动态 SVG</strong>：<code>/themes/*.svg</code> 边缘代理并缓存 7 天（带 CORS + ETag），由 WebKit 独立进程按需拉取，不占代理内存。</li>
+        <li><strong>零 CSP 剥离</strong>：严格复用原站 CSP <code>nonce</code> 与 <code>TrustedTypes</code>，零 <code>innerHTML</code> / 零 <code>eval</code>。</li>
       </ul>
-    </div>
-
-    <div class="card">
-      <strong>3. 备用与浏览器端点</strong>
-      <div style="margin-top: 8px; font-size: 13px;">
-        <div>极简引导脚本（~1.8KB）：<code>${loaderUrl}</code></div>
-        <div style="margin-top: 8px;">压缩引擎（雪花 + Gemini 猫娘，带 CORS &amp; ETag）：<code>${snowUrl}</code></div>
-        <div style="margin-top: 8px;">内联压缩备用模块（仅 Safari 无法直连 CF 时用）：<a href="${srInlineInstallUrl}" style="color:#60a5fa;">一键安装备用版</a><code>${inlineModuleUrl}</code></div>
-        <div style="margin-top: 8px;">Safari Userscripts / 油猴版：<code>${userScriptUrl}</code></div>
+      <div style="margin-top: 10px; font-size: 12.5px; opacity: 0.8;">
+        <div>极简引导脚本：<code>${loaderUrl}</code></div>
+        <div style="margin-top: 6px;">压缩引擎：<code>${snowUrl}</code></div>
+        <div style="margin-top: 6px;">内联备用模块：<a href="${srInlineInstallUrl}" style="color:#93c5fd;">一键安装</a><code>${inlineModuleUrl}</code></div>
       </div>
     </div>
   </div>
@@ -269,15 +435,18 @@ export default {
     }
 
     if (pathname === '/health') {
-      const snowJs = await getSnowMinJs(url.origin);
+      const [snowJs, elementsJs] = await Promise.all([getSnowMinJs(url.origin), getElementsMinJs(url.origin)]);
       return Response.json(
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '2.3.1',
+          version: '3.0.0',
+          themesUpstreamSha: THEME_UPSTREAM_SHA,
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,
+            srElementsLoaderBytes: SR_ELEMENTS_LOADER_TEMPLATE.length,
             snowMinBytes: snowJs.length,
+            elementsMinBytes: elementsJs.length,
             catgirlSheetBytes: CATGIRL_SHEET_B64 ? Math.floor((CATGIRL_SHEET_B64.length * 3) / 4) : 52728,
             inlineFallbackBytes: SR_INLINE_PREFIX.length + snowJs.length + SR_INLINE_SUFFIX.length,
           },
@@ -286,7 +455,49 @@ export default {
       );
     }
 
-    // 0. High-res 6-pose transparent WebP Gemini Catgirl sprite sheet (CORS + immutable ETag)
+    // 0A. Edge-cached Gemini-chan Elements animated SVG wallpapers (strict 9-file allowlist)
+    if (pathname.startsWith('/themes/')) {
+      const assetName = pathname.slice('/themes/'.length);
+      if (!ALLOWED_THEME_ASSETS.has(assetName)) {
+        return new Response('Theme Asset Not Found', { status: 404 });
+      }
+      const etag = `"${THEME_UPSTREAM_SHA.slice(0, 12)}-${assetName}"`;
+      const headers = {
+        ...corsHeaders(request),
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=604800, immutable',
+        ETag: etag,
+        'X-Content-Type-Options': 'nosniff',
+      };
+      const inm = (request.headers.get('If-None-Match') || '').replace(/^W\//, '');
+      if (inm === etag) {
+        return new Response(null, { status: 304, headers });
+      }
+      const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+      const cacheKey = new Request(`${url.origin}/themes/${assetName}?sha=${THEME_UPSTREAM_SHA.slice(0, 12)}`);
+      if (cache) {
+        const hit = await cache.match(cacheKey);
+        if (hit) {
+          return new Response(hit.body, { headers });
+        }
+      }
+      const upstream = await fetch(`${THEME_UPSTREAM_BASE}/${assetName}`, {
+        cf: { cacheEverything: true, cacheTtl: 604800 },
+      });
+      if (!upstream.ok) {
+        return new Response('Upstream Theme Asset Unavailable', { status: 502 });
+      }
+      const svgText = await upstream.text();
+      const resp = new Response(svgText, { headers });
+      if (cache) {
+        try {
+          await cache.put(cacheKey, resp.clone());
+        } catch (_) {}
+      }
+      return resp;
+    }
+
+    // 0B. High-res 6-pose transparent WebP Gemini Catgirl sprite sheet (CORS + immutable ETag)
     if (pathname === '/catgirl-sheet.webp') {
       const headers = {
         ...corsHeaders(request),
@@ -326,7 +537,118 @@ export default {
       return resp;
     }
 
-    // 1. Minified snow + catgirl engine with CORS + ETag + Edge query defaults
+    // 1A. Standalone Gemini-chan Elements engine (CORS + ETag + Edge query defaults)
+    if (pathname === '/elements.min.js') {
+      const edgeDefaults = parseElementsEdgeDefaults(url.searchParams);
+      const etag = edgeDefaults
+        ? `"${ELEMENTS_ETAG.slice(1, -1)}-${url.searchParams.toString().length}"`
+        : ELEMENTS_ETAG;
+
+      const baseHeaders = {
+        ...corsHeaders(request),
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+        ETag: etag,
+        'X-Content-Type-Options': 'nosniff',
+      };
+
+      const inm = (request.headers.get('If-None-Match') || '').replace(/^W\//, '');
+      if (inm === etag) {
+        return new Response(null, { status: 304, headers: baseHeaders });
+      }
+
+      const elementsJs = await getElementsMinJs(url.origin);
+      if (!elementsJs) {
+        return new Response('Elements Engine Unavailable', { status: 502 });
+      }
+
+      const themeBase = `${url.origin}/themes`;
+      const sheetUrl = `${url.origin}/catgirl-sheet.webp?v=${CATGIRL_ETAG.slice(1, -1)}`;
+      const prefix =
+        `window.__AGY_THEME_ASSET_BASE__=${JSON.stringify(themeBase)};` +
+        `window.__AGY_CATGIRL_SHEET_URL__=${JSON.stringify(sheetUrl)};` +
+        (edgeDefaults ? `window.__AGY_ELEMENTS_EDGE_DEFAULTS__=${JSON.stringify(edgeDefaults)};` : '');
+      return new Response(prefix + elementsJs, { headers: baseHeaders });
+    }
+
+    // 1B. Standalone Shadowrocket ~1.8KB loader for Gemini-chan Elements
+    if (pathname === '/sr-elements-loader.js') {
+      const qs = sanitizePassthroughQuery(url.searchParams, ELEMENTS_QUERY_KEYS);
+      const elementsUrl = `${url.origin}/elements.min.js${qs}`;
+      const body = SR_ELEMENTS_LOADER_TEMPLATE.replace('__ELEMENTS_URL__', elementsUrl);
+      return new Response(body, {
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    // 1C. Standalone Shadowrocket low-memory module for Gemini-chan Elements
+    if (pathname === '/gemini-elements.sgmodule') {
+      const qs = sanitizePassthroughQuery(url.searchParams, ELEMENTS_QUERY_KEYS);
+      const scriptUrl = `${url.origin}/sr-elements-loader.js${qs}`;
+      const body = ELEMENTS_MODULE_LOADER_TEMPLATE.replace('__SCRIPT_URL__', scriptUrl);
+      return new Response(body, {
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    // 1D. Standalone inline fallback module & script for Gemini-chan Elements
+    if (pathname === '/gemini-elements-inline.sgmodule') {
+      const body = ELEMENTS_MODULE_INLINE_TEMPLATE.replace('__ORIGIN__', url.origin);
+      return new Response(body, {
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    if (pathname === '/shadowrocket-elements-inline.min.js') {
+      const elementsJs = await getElementsMinJs(url.origin);
+      if (!elementsJs) return new Response('Elements Engine Unavailable', { status: 502 });
+      const themeBase = `${url.origin}/themes`;
+      const sheetUrl = `${url.origin}/catgirl-sheet.webp?v=${CATGIRL_ETAG.slice(1, -1)}`;
+      const payload =
+        `window.__AGY_THEME_ASSET_BASE__=${JSON.stringify(themeBase)};` +
+        `window.__AGY_CATGIRL_SHEET_URL__=${JSON.stringify(sheetUrl)};` +
+        elementsJs;
+      const inlineJs = SR_ELEMENTS_INLINE_PREFIX + JSON.stringify(payload) + SR_ELEMENTS_INLINE_SUFFIX;
+      return new Response(inlineJs, {
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    // 1E. Standalone Safari Userscripts / Tampermonkey userscript for Gemini-chan Elements
+    if (pathname === '/gemini-chan-elements.user.js' || pathname === '/gemini-elements.user.js') {
+      const elementsJs = await getElementsMinJs(url.origin);
+      if (!elementsJs) return new Response('Elements Engine Unavailable', { status: 502 });
+      const themeBase = `${url.origin}/themes`;
+      const sheetUrl = `${url.origin}/catgirl-sheet.webp?v=${CATGIRL_ETAG.slice(1, -1)}`;
+      const prefix =
+        `window.__AGY_THEME_ASSET_BASE__=${JSON.stringify(themeBase)};` +
+        `window.__AGY_CATGIRL_SHEET_URL__=${JSON.stringify(sheetUrl)};`;
+      return new Response(`${ELEMENTS_USERSCRIPT_HEADER}\n${prefix}\n${elementsJs}`, {
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    // 2. Minified All-in-One v3.0 (Elements + Snow + Catgirl) engine with CORS + ETag + Edge query defaults
     if (pathname === '/snow.min.js') {
       const edgeDefaults = parseEdgeDefaults(url.searchParams);
       const etag = edgeDefaults
@@ -351,16 +673,18 @@ export default {
         return new Response('Engine Unavailable', { status: 502 });
       }
 
+      const themeBase = `${url.origin}/themes`;
       const sheetUrl = `${url.origin}/catgirl-sheet.webp?v=${CATGIRL_ETAG.slice(1, -1)}`;
       const prefix =
+        `window.__AGY_THEME_ASSET_BASE__=${JSON.stringify(themeBase)};` +
         `window.__AGY_CATGIRL_SHEET_URL__=${JSON.stringify(sheetUrl)};` +
         (edgeDefaults ? `window.__AGY_SNOW_EDGE_DEFAULTS__=${JSON.stringify(edgeDefaults)};` : '');
       return new Response(prefix + snowJs, { headers: baseHeaders });
     }
 
-    // 2. Ultra-light ~1.7KB Shadowrocket loader (dynamically bound to this Worker's /snow.min.js)
+    // 3. Ultra-light ~1.8KB Shadowrocket loader (All-in-One v3.0)
     if (pathname === '/sr-loader.js' || pathname === '/shadowrocket-inject.js') {
-      const qs = sanitizePassthroughQuery(url.searchParams);
+      const qs = sanitizePassthroughQuery(url.searchParams, SNOW_QUERY_KEYS);
       const snowUrl = `${url.origin}/snow.min.js${qs}`;
       const body = SR_LOADER_TEMPLATE.replace('__SNOW_URL__', snowUrl);
       return new Response(body, {
@@ -372,9 +696,9 @@ export default {
       });
     }
 
-    // 3. One-click Shadowrocket low-memory module
+    // 4. One-click Shadowrocket low-memory module (All-in-One v3.0)
     if (pathname === '/antigravity-snow.sgmodule') {
-      const qs = sanitizePassthroughQuery(url.searchParams);
+      const qs = sanitizePassthroughQuery(url.searchParams, SNOW_QUERY_KEYS);
       const scriptUrl = `${url.origin}/sr-loader.js${qs}`;
       const body = MODULE_LOADER_TEMPLATE.replace('__SCRIPT_URL__', scriptUrl);
       return new Response(body, {
@@ -386,7 +710,7 @@ export default {
       });
     }
 
-    // 4. Minified inline fallback module & script
+    // 5. Minified inline fallback module & script (All-in-One v3.0)
     if (pathname === '/antigravity-snow-inline.sgmodule') {
       const body = MODULE_INLINE_TEMPLATE.replace('__ORIGIN__', url.origin);
       return new Response(body, {
@@ -401,7 +725,13 @@ export default {
     if (pathname === '/shadowrocket-inline.min.js') {
       const snowJs = await getSnowMinJs(url.origin);
       if (!snowJs) return new Response('Engine Unavailable', { status: 502 });
-      const inlineJs = SR_INLINE_PREFIX + JSON.stringify(snowJs) + SR_INLINE_SUFFIX;
+      const themeBase = `${url.origin}/themes`;
+      const sheetUrl = `${url.origin}/catgirl-sheet.webp?v=${CATGIRL_ETAG.slice(1, -1)}`;
+      const payload =
+        `window.__AGY_THEME_ASSET_BASE__=${JSON.stringify(themeBase)};` +
+        `window.__AGY_CATGIRL_SHEET_URL__=${JSON.stringify(sheetUrl)};` +
+        snowJs;
+      const inlineJs = SR_INLINE_PREFIX + JSON.stringify(payload) + SR_INLINE_SUFFIX;
       return new Response(inlineJs, {
         headers: {
           'Content-Type': 'application/javascript; charset=utf-8',
@@ -411,11 +741,16 @@ export default {
       });
     }
 
-    // 5. Safari Userscripts / Tampermonkey userscript
+    // 6. Safari Userscripts / Tampermonkey userscript (All-in-One v3.0)
     if (pathname === '/antigravity-remote-snow.user.js') {
       const snowJs = await getSnowMinJs(url.origin);
       if (!snowJs) return new Response('Engine Unavailable', { status: 502 });
-      return new Response(`${USERSCRIPT_HEADER}\n${snowJs}`, {
+      const themeBase = `${url.origin}/themes`;
+      const sheetUrl = `${url.origin}/catgirl-sheet.webp?v=${CATGIRL_ETAG.slice(1, -1)}`;
+      const prefix =
+        `window.__AGY_THEME_ASSET_BASE__=${JSON.stringify(themeBase)};` +
+        `window.__AGY_CATGIRL_SHEET_URL__=${JSON.stringify(sheetUrl)};`;
+      return new Response(`${USERSCRIPT_HEADER}\n${prefix}\n${snowJs}`, {
         headers: {
           'Content-Type': 'application/javascript; charset=utf-8',
           'Cache-Control': 'public, max-age=300',

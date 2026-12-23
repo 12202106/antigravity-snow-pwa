@@ -1,0 +1,1578 @@
+// ==UserScript==
+// @name         Gemini-chan Elements Theme (Carbon / Neon / Helium) for Antigravity Web & iOS PWA
+// @namespace    https://antigravity.google.com/
+// @version      1.0.0
+// @description  复刻 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）动态元素主题三部曲：新对话 2K 零重力动画壁纸、进入对话/写代码自动退让为无角色轨道与原子徽标、全站配色与上下文光谱条联动，以及可选的同色系迷你猫娘状态卡片。适配桌面端与 iPhone / iPad PWA（支持 Shadowrocket MITM 与油猴）。
+// @author       Antigravity (Ported from OrangeOrcaDraws/gemini-chan-theme)
+// @match        https://antigravity.google.com/*
+// @run-at       document-idle
+// @grant        none
+// ==/UserScript==
+
+(function () {
+  'use strict';
+
+  const INSTANCE_KEY = '__AGY_GEMINI_ELEMENTS_V1__';
+  if (window[INSTANCE_KEY] || window.__AGY_REMOTE_SNOW_FX_V1__) return;
+
+  // ============================================================================
+  // 1. Official Gemini-chan Elements Definitions (Carbon / Neon / Helium)
+  //    Artwork & SVG animations credit: @OrangeOrcaDraws (CC BY-NC-SA 4.0 / MIT)
+  // ============================================================================
+  const UPSTREAM_THEME_SHA = 'fad15d41dc73d6e315b0587d6baaf5e14ee1464c';
+  const FALLBACK_ASSET_BASE =
+    'https://raw.githubusercontent.com/OrangeOrcaDraws/gemini-chan-theme/' + UPSTREAM_THEME_SHA + '/assets';
+  const FALLBACK_CATGIRL_SHEET_URL =
+    'https://raw.githubusercontent.com/12202106/antigravity-snow-pwa/main/assets/catgirl-sheet.webp';
+
+  const STORAGE_KEY = 'agy_gemini_elements_settings_v1';
+
+  const DEFAULT_SETTINGS = {
+    theme: 'carbon', // 'carbon' | 'neon' | 'helium' | 'off'
+    wallpaperMode: 'auto', // 'auto' (Home art -> Chat orbital) | 'home' | 'chat' | 'off'
+    wallpaperOpacity: 1.0, // multiplier 0.4 .. 1.0
+    showChatColumnEmblem: true,
+    syncUiPalette: true,
+    syncContextAccent: true,
+    showMiniPet: false,
+    showFloatingTrigger: true,
+    respectReducedMotion: true,
+  };
+
+  const ELEMENTS = Object.freeze({
+    carbon: Object.freeze({
+      key: 'carbon',
+      id: 'gemini-carbon',
+      label: 'Gemini · Carbon',
+      shortLabel: 'Carbon',
+      cnLabel: '碳 · Carbon',
+      num: '06',
+      symbol: 'C',
+      name: 'CARBON',
+      mass: '12.011',
+      config: '1s² 2s² 2p² · sp² / sp³',
+      spectrumLabel: 'ATOMIC SPECTRUM · 426–658 nm',
+      mode: 'dark',
+      seeds: Object.freeze({
+        background: '#1B1C20',
+        foreground: '#C6C8CE',
+        primary: '#3D6CD4',
+        primaryForeground: '#FFFFFF',
+        sidebar: '#1C1D22',
+        card: '#212329',
+        homeGlow: '#E2C07D16',
+        border: '#C8D0E01A',
+        cardBorder: '#E2C07D26',
+        success: '#53B986',
+        warning: '#DFB864',
+        error: '#DE6E6A',
+        sidebarStrong: '#191A1F',
+        cardStrong: '#262830',
+        borderStrong: '#C8D0E02E',
+        cardBorderStrong: '#E2C07D44',
+      }),
+      palette: Object.freeze({
+        brand: '#E2B767',
+        accent: '#5A8DEE',
+        secondary: '#9FB4E8',
+        system: '#7BC4A8',
+        spectrum: 'linear-gradient(105deg, #5a8dee, #8ea8e8 36%, #e2b767 74%, #f2d599)',
+        rim: 'conic-gradient(from -45deg, #e2b767 0 24%, #5a8dee 34% 58%, #9fb4e8 68% 82%, #e2b767)',
+        cardGlass: 'rgba(33, 35, 41, 0.84)',
+        cardStrongGlass: 'rgba(38, 40, 48, 0.90)',
+        sidebarGlass: 'rgba(28, 29, 34, 0.90)',
+        codeGlass: 'rgba(22, 23, 28, 0.86)',
+        popoverBg: 'rgba(25, 26, 31, 0.94)',
+        mutedInk: '#8F95A6',
+        spectrumStops: ['#5A8DEE', '#8EA8E8', '#E2B767', '#F2D599'],
+      }),
+      wallpapers: Object.freeze({
+        home: 'home-carbon.svg',
+        chat: 'chat-carbon.svg',
+        chatColumn: 'chatcol-carbon.svg',
+        homeOpacity: 0.92,
+        chatOpacity: 0.95,
+        chatColumnOpacity: 0.92,
+      }),
+    }),
+    neon: Object.freeze({
+      key: 'neon',
+      id: 'gemini-neon',
+      label: 'Gemini · Neon',
+      shortLabel: 'Neon',
+      cnLabel: '氖 · Neon',
+      num: '10',
+      symbol: 'Ne',
+      name: 'NEON',
+      mass: '20.180',
+      config: '1s² 2s² 2p⁶ · CLOSED SHELL',
+      spectrumLabel: 'EMISSION LINES · 585–693 nm (640.2)',
+      mode: 'dark',
+      seeds: Object.freeze({
+        background: '#1A1C25',
+        foreground: '#C6C8D2',
+        primary: '#B84967',
+        primaryForeground: '#FFFFFF',
+        sidebar: '#1B1D27',
+        card: '#202330',
+        homeGlow: '#EB7C8E18',
+        border: '#B89CF51C',
+        cardBorder: '#EB7C8E2A',
+        success: '#56BD8E',
+        warning: '#E6B966',
+        error: '#E86F7D',
+        sidebarStrong: '#181A23',
+        cardStrong: '#262938',
+        borderStrong: '#B89CF533',
+        cardBorderStrong: '#EB7C8E4C',
+      }),
+      palette: Object.freeze({
+        brand: '#FF626E',
+        accent: '#EB7C8E',
+        secondary: '#9B8AFF',
+        system: '#E47EB8',
+        spectrum: 'linear-gradient(105deg, #9b8aff, #e47eb8 38%, #ff626e 72%, #ffa86b)',
+        rim: 'conic-gradient(from -45deg, #ff626e 0 26%, #ffa86b 34% 50%, #9b8aff 62% 84%, #ff626e)',
+        cardGlass: 'rgba(32, 35, 48, 0.84)',
+        cardStrongGlass: 'rgba(38, 41, 56, 0.90)',
+        sidebarGlass: 'rgba(27, 29, 39, 0.90)',
+        codeGlass: 'rgba(22, 24, 34, 0.88)',
+        popoverBg: 'rgba(24, 26, 35, 0.94)',
+        mutedInk: '#9799AE',
+        spectrumStops: ['#9B8AFF', '#E47EB8', '#FF626E', '#FFA86B'],
+      }),
+      wallpapers: Object.freeze({
+        home: 'home-neon.svg',
+        chat: 'chat-neon.svg',
+        chatColumn: 'chatcol-neon.svg',
+        homeOpacity: 0.92,
+        chatOpacity: 0.95,
+        chatColumnOpacity: 0.92,
+      }),
+    }),
+    helium: Object.freeze({
+      key: 'helium',
+      id: 'gemini-helium',
+      label: 'Gemini · Helium',
+      shortLabel: 'Helium',
+      cnLabel: '氦 · Helium',
+      num: '02',
+      symbol: 'He',
+      name: 'HELIUM',
+      mass: '4.0026',
+      config: '1s² · ZERO-GRAVITY NOBLE',
+      spectrumLabel: 'HELIUM D3 SPECTRUM · 447–668 nm',
+      mode: 'light',
+      seeds: Object.freeze({
+        background: '#C4CDDB',
+        foreground: '#262D40',
+        primary: '#3B71DC',
+        primaryForeground: '#FFFFFF',
+        sidebar: '#C6CFDD',
+        card: '#D8DFE9',
+        homeGlow: '#7A8CA848',
+        border: '#355FA83A',
+        cardBorder: '#355FA850',
+        success: '#1F8A62',
+        warning: '#B87D14',
+        error: '#C94A5A',
+        sidebarStrong: '#BCC6D6',
+        cardStrong: '#DEE4EE',
+        borderStrong: '#355FA856',
+        cardBorderStrong: '#355FA86C',
+      }),
+      palette: Object.freeze({
+        brand: '#3B71DC',
+        accent: '#3B71DC',
+        secondary: '#D89B32',
+        system: '#7E8CE0',
+        spectrum: 'linear-gradient(105deg, #42b4e6, #3b71dc 42%, #8e9bf0 70%, #e4b457)',
+        rim: 'conic-gradient(from -45deg, #3b71dc 0 28%, #42b4e6 38% 58%, #e4b457 68% 86%, #3b71dc)',
+        cardGlass: 'rgba(216, 223, 233, 0.84)',
+        cardStrongGlass: 'rgba(222, 228, 238, 0.92)',
+        sidebarGlass: 'rgba(198, 207, 221, 0.90)',
+        codeGlass: 'rgba(228, 234, 243, 0.90)',
+        popoverBg: 'rgba(224, 231, 240, 0.95)',
+        mutedInk: '#53607B',
+        spectrumStops: ['#42B4E6', '#3B71DC', '#8E9BF0', '#E4B457'],
+      }),
+      wallpapers: Object.freeze({
+        home: 'home-helium.svg',
+        chat: 'chat-helium.svg',
+        chatColumn: 'chatcol-helium.svg',
+        homeOpacity: 1.0,
+        chatOpacity: 0.95,
+        chatColumnOpacity: 0.92,
+      }),
+    }),
+  });
+
+  const ELEMENT_ORDER = ['carbon', 'neon', 'helium'];
+
+  // ============================================================================
+  // 2. Trusted-Types Safe DOM & Settings Helpers
+  // ============================================================================
+  function createEl(tag, attrs, children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const key of Object.keys(attrs)) {
+        const val = attrs[key];
+        if (val === null || val === undefined) continue;
+        if (key === 'className') {
+          node.className = String(val);
+        } else if (key === 'textContent') {
+          node.textContent = String(val);
+        } else if (key === 'style' && typeof val === 'object') {
+          for (const sk of Object.keys(val)) {
+            node.style[sk] = val[sk];
+          }
+        } else if (key.startsWith('on') && typeof val === 'function') {
+          node.addEventListener(key.slice(2).toLowerCase(), val);
+        } else {
+          node.setAttribute(key, String(val));
+        }
+      }
+    }
+    if (Array.isArray(children)) {
+      for (let i = 0; i < children.length; i++) {
+        const ch = children[i];
+        if (ch === null || ch === undefined) continue;
+        node.appendChild(typeof ch === 'string' ? document.createTextNode(ch) : ch);
+      }
+    }
+    return node;
+  }
+
+  function clamp(v, lo, hi) {
+    return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo;
+  }
+
+  function loadSettings() {
+    const edgeDefaults =
+      typeof window.__AGY_ELEMENTS_EDGE_DEFAULTS__ === 'object' && window.__AGY_ELEMENTS_EDGE_DEFAULTS__
+        ? window.__AGY_ELEMENTS_EDGE_DEFAULTS__
+        : null;
+    const base = Object.assign({}, DEFAULT_SETTINGS, edgeDefaults || {});
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(base, parsed);
+        }
+      }
+    } catch (_) {}
+    if (base.theme !== 'off' && !ELEMENTS[base.theme]) base.theme = 'carbon';
+    if (!['auto', 'home', 'chat', 'off'].includes(base.wallpaperMode)) base.wallpaperMode = 'auto';
+    base.wallpaperOpacity = clamp(Number(base.wallpaperOpacity), 0.35, 1.0);
+    return base;
+  }
+
+  function saveSettings(settings) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    } catch (_) {}
+  }
+
+  function getAssetBase() {
+    if (typeof window.__AGY_THEME_ASSET_BASE__ === 'string' && window.__AGY_THEME_ASSET_BASE__) {
+      return window.__AGY_THEME_ASSET_BASE__.replace(/\/+$/, '');
+    }
+    return FALLBACK_ASSET_BASE;
+  }
+
+  function getCatgirlSheetUrl() {
+    if (typeof window.__AGY_CATGIRL_SHEET_URL__ === 'string' && window.__AGY_CATGIRL_SHEET_URL__) {
+      return window.__AGY_CATGIRL_SHEET_URL__;
+    }
+    return FALLBACK_CATGIRL_SHEET_URL;
+  }
+
+  function isReducedMotionPreferred(settings) {
+    if (!settings.respectReducedMotion) return false;
+    try {
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ============================================================================
+  // 3. CSP-Safe SVG Blob Cache (CORS fetch + immutable memory cache + fallback)
+  // ============================================================================
+  const svgBlobUrlCache = new Map();
+  const svgPendingMap = new Map();
+
+  function loadSvgAssetUrl(filename) {
+    if (!filename) return Promise.resolve('');
+    if (svgBlobUrlCache.has(filename)) {
+      return Promise.resolve(svgBlobUrlCache.get(filename));
+    }
+    if (svgPendingMap.has(filename)) {
+      return svgPendingMap.get(filename);
+    }
+
+    const primaryUrl = getAssetBase() + '/' + filename;
+    const fallbackUrl = FALLBACK_ASSET_BASE + '/' + filename;
+
+    const fetchAsBlobUrl = (url) =>
+      window
+        .fetch(url, { mode: 'cors', credentials: 'omit' })
+        .then((res) => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then((svgText) => {
+          if (!svgText || svgText.indexOf('<svg') === -1) throw new Error('Invalid SVG');
+          const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+          return URL.createObjectURL(blob);
+        });
+
+    const p = fetchAsBlobUrl(primaryUrl)
+      .catch(() => (primaryUrl !== fallbackUrl ? fetchAsBlobUrl(fallbackUrl) : Promise.reject(new Error('No fallback'))))
+      .catch(() => primaryUrl)
+      .then((resolved) => {
+        svgBlobUrlCache.set(filename, resolved);
+        svgPendingMap.delete(filename);
+        return resolved;
+      });
+
+    svgPendingMap.set(filename, p);
+    return p;
+  }
+
+  // ============================================================================
+  // 4. Scene Detection (Home / New Chat vs Active Coding Conversation)
+  //    + Live Context Usage Reader (read-only)
+  // ============================================================================
+  const CHAT_MESSAGE_SELECTOR = [
+    '[data-testid="user-message"]',
+    '[data-testid="user-message-bubble"]',
+    '[data-testid="user-message-content"]',
+    '[data-testid="agent-response"]',
+    '[data-testid="planner-response-text"]',
+    '[data-testid="live-user-turn"]',
+    '[data-testid="live-agent-turn"]',
+    '[data-testid="teammate-message-bubble"]',
+    '[data-testid="tool-group-collapsible"]',
+    '[data-testid="thinking-collapsible-trigger"]',
+    '[data-testid="worked-for-collapsible"]',
+  ].join(', ');
+
+  function isElementVisible(el) {
+    if (!el || !el.isConnected) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 4 && rect.height > 4;
+  }
+
+  function detectScene() {
+    const msgs = document.querySelectorAll(CHAT_MESSAGE_SELECTOR);
+    for (let i = 0; i < msgs.length; i++) {
+      if (isElementVisible(msgs[i])) return 'chat';
+    }
+    const turnContainer = document.querySelector(
+      '[data-testid="turn-cards-container"], [data-testid="session-chat-messages"]'
+    );
+    if (turnContainer && turnContainer.children && turnContainer.children.length > 0) {
+      const textLen = (turnContainer.textContent || '').trim().length;
+      if (textLen > 24 && isElementVisible(turnContainer)) return 'chat';
+    }
+    return 'home';
+  }
+
+  function detectAgentBusy() {
+    return Boolean(
+      document.querySelector(
+        '[data-testid="input-cancel-button"], [data-testid="stop-button"], [data-testid="status-loading-spinner"], [data-testid="status-task-running"]'
+      )
+    );
+  }
+
+  function readContextPercent() {
+    const btn = document.querySelector('[data-testid="context-usage-indicator"]');
+    if (btn) {
+      const label = btn.getAttribute('aria-label') || btn.getAttribute('title') || '';
+      const pctMatch = label.match(/(\d+(?:\.\d+)?)\s*%/);
+      if (pctMatch) {
+        return {
+          percent: Math.round(clamp(Number.parseFloat(pctMatch[1]), 0, 100)),
+          detail: label.slice(0, 48),
+        };
+      }
+      const circles = btn.querySelectorAll('svg circle');
+      for (let i = circles.length - 1; i >= 0; i--) {
+        const c = circles[i];
+        const da = Number.parseFloat(c.getAttribute('stroke-dasharray') || '');
+        const doff = Number.parseFloat(c.getAttribute('stroke-dashoffset') || '');
+        if (Number.isFinite(da) && da > 0 && Number.isFinite(doff)) {
+          const frac = clamp(1 - doff / da, 0, 1);
+          return { percent: Math.round(frac * 100), detail: 'Live SVG Ring' };
+        }
+      }
+    }
+    // Lightweight DOM fallback
+    const msgs = document.querySelectorAll(CHAT_MESSAGE_SELECTOR);
+    if (msgs.length === 0) return { percent: 0, detail: 'New Session' };
+    let chars = 0;
+    for (let i = 0; i < msgs.length; i++) chars += (msgs[i].textContent || '').length;
+    const estTokens = Math.round(chars / 3.4) + msgs.length * 140;
+    const pct = Math.round(clamp(estTokens / 128000, 0.02, 1) * 100);
+    return { percent: pct, detail: '~' + (estTokens >= 1000 ? (estTokens / 1000).toFixed(1) + 'k' : estTokens) + ' tok' };
+  }
+
+  // ============================================================================
+  // 5. Global Styles (Theme Tokens + Wallpaper Stage + HUD + Popover)
+  // ============================================================================
+  function injectStyles() {
+    if (document.getElementById('agy-el-styles')) return;
+    const css = [
+      '/* === Gemini-chan Elements Backdrop Stage === */',
+      '#agy-el-backdrop {',
+      '  position: fixed;',
+      '  inset: 0;',
+      '  z-index: 0;',
+      '  pointer-events: none;',
+      '  overflow: hidden;',
+      '  background-color: var(--agy-el-bg, #1B1C20);',
+      '  transition: background-color 320ms ease;',
+      '}',
+      '#agy-el-backdrop[data-hidden="true"] {',
+      '  display: none !important;',
+      '}',
+      '.agy-el-glow {',
+      '  position: absolute;',
+      '  inset: 0;',
+      '  pointer-events: none;',
+      '  background: radial-gradient(ellipse 72% 52% at 62% 18%, var(--agy-el-home-glow, transparent), transparent 74%);',
+      '  transition: opacity 420ms ease;',
+      '}',
+      '.agy-el-layer {',
+      '  position: absolute;',
+      '  inset: 0;',
+      '  pointer-events: none;',
+      '  opacity: 0;',
+      '  transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1);',
+      '  will-change: opacity;',
+      '}',
+      '.agy-el-layer img {',
+      '  position: absolute;',
+      '  top: 0;',
+      '  left: 0;',
+      '  width: 100%;',
+      '  height: 100%;',
+      '  object-fit: cover;',
+      '  object-position: center top;',
+      '  display: block;',
+      '  user-select: none;',
+      '  -webkit-user-drag: none;',
+      '}',
+      '/* Narrow portrait framing: keep Gemini-chan & catalyst centered on iPhone screens */',
+      '#agy-el-backdrop[data-portrait="true"] .agy-el-layer-home img {',
+      '  width: calc(100vh * 1.3334);',
+      '  min-width: 100%;',
+      '  height: 100%;',
+      '  left: 50%;',
+      '  transform: translateX(-61%);',
+      '}',
+      '.agy-el-layer-chatcol {',
+      '  position: absolute;',
+      '  top: 0;',
+      '  bottom: 0;',
+      '  left: 50%;',
+      '  transform: translateX(-50%);',
+      '  width: min(920px, 100%);',
+      '  pointer-events: none;',
+      '  opacity: 0;',
+      '  transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1);',
+      '}',
+      '.agy-el-layer-chatcol img {',
+      '  width: 100%;',
+      '  height: 100%;',
+      '  object-fit: cover;',
+      '  object-position: center top;',
+      '  display: block;',
+      '}',
+
+      '/* === Mobile Portrait Periodic Table Micro-HUD (shown only when 2K left tile is cropped) === */',
+      '#agy-el-mobile-hud {',
+      '  position: fixed;',
+      '  top: calc(14px + env(safe-area-inset-top, 0px));',
+      '  left: 14px;',
+      '  z-index: 2;',
+      '  pointer-events: none;',
+      '  display: none;',
+      '  align-items: center;',
+      '  gap: 10px;',
+      '  padding: 7px 10px;',
+      '  border-radius: 10px;',
+      '  background: var(--agy-el-card-glass);',
+      '  border: 1px solid var(--agy-el-card-border-strong);',
+      '  backdrop-filter: blur(12px);',
+      '  -webkit-backdrop-filter: blur(12px);',
+      '  color: var(--agy-el-fg);',
+      '  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;',
+      '  opacity: 0;',
+      '  transition: opacity 360ms ease;',
+      '}',
+      '#agy-el-mobile-hud[data-show="true"] {',
+      '  display: flex;',
+      '  opacity: 0.92;',
+      '}',
+      '.agy-el-hud-tile {',
+      '  width: 40px;',
+      '  height: 44px;',
+      '  border-radius: 6px;',
+      '  border: 1px solid var(--agy-el-card-border-strong);',
+      '  display: flex;',
+      '  flex-direction: column;',
+      '  align-items: center;',
+      '  justify-content: center;',
+      '  line-height: 1.05;',
+      '  position: relative;',
+      '  background: rgba(0, 0, 0, 0.14);',
+      '}',
+      ':root[data-agy-element-mode="light"] .agy-el-hud-tile {',
+      '  background: rgba(255, 255, 255, 0.36);',
+      '}',
+      '.agy-el-hud-num {',
+      '  position: absolute;',
+      '  top: 2px;',
+      '  left: 4px;',
+      '  font-size: 8px;',
+      '  opacity: 0.72;',
+      '}',
+      '.agy-el-hud-sym {',
+      '  font-size: 16px;',
+      '  font-weight: 700;',
+      '  margin-top: 4px;',
+      '}',
+      '.agy-el-hud-mass {',
+      '  font-size: 7.5px;',
+      '  opacity: 0.65;',
+      '}',
+      '.agy-el-hud-meta {',
+      '  display: flex;',
+      '  flex-direction: column;',
+      '  gap: 3px;',
+      '  min-width: 118px;',
+      '}',
+      '.agy-el-hud-cfg {',
+      '  font-size: 9px;',
+      '  letter-spacing: 0.4px;',
+      '  opacity: 0.85;',
+      '}',
+      '.agy-el-hud-spec {',
+      '  height: 4px;',
+      '  border-radius: 999px;',
+      '  background: var(--agy-el-spectrum);',
+      '  opacity: 0.9;',
+      '}',
+      '.agy-el-hud-sub {',
+      '  font-size: 7.5px;',
+      '  letter-spacing: 0.6px;',
+      '  opacity: 0.62;',
+      '}',
+
+      '/* === Host UI Surface Harmonization (active when data-agy-element-ui="1") === */',
+      ':root[data-agy-element-ui="1"] {',
+      '  --background: var(--agy-el-bg);',
+      '  --foreground: var(--agy-el-fg);',
+      '  --primary: var(--agy-el-primary);',
+      '  --primary-foreground: var(--agy-el-primary-fg);',
+      '  --card: var(--agy-el-card);',
+      '  --card-foreground: var(--agy-el-fg);',
+      '  --popover: var(--agy-el-card-strong);',
+      '  --popover-foreground: var(--agy-el-fg);',
+      '  --sidebar: var(--agy-el-sidebar);',
+      '  --sidebar-background: var(--agy-el-sidebar);',
+      '  --sidebar-foreground: var(--agy-el-fg);',
+      '  --sidebar-border: var(--agy-el-border);',
+      '  --border: var(--agy-el-border);',
+      '  --input: var(--agy-el-card-border);',
+      '  --ring: var(--agy-el-brand);',
+      '  --surface-background: var(--agy-el-bg);',
+      '  --surface-card: var(--agy-el-card);',
+      '  --surface-sidebar: var(--agy-el-sidebar);',
+      '}',
+      ':root[data-agy-element-ui="1"][data-agy-element-mode="dark"] { color-scheme: dark; }',
+      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] { color-scheme: light; }',
+      ':root[data-agy-element-ui="1"] html,',
+      ':root[data-agy-element-ui="1"] body {',
+      '  background-color: var(--agy-el-bg) !important;',
+      '  color: var(--agy-el-fg);',
+      '}',
+      ':root[data-agy-element-ui="1"] body > * {',
+      '  position: relative;',
+      '  z-index: 1;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-transparent="1"],',
+      ':root[data-agy-element-ui="1"] main,',
+      ':root[data-agy-element-ui="1"] [data-testid="conversation-view"],',
+      ':root[data-agy-element-ui="1"] [data-testid="session-chat-view"],',
+      ':root[data-agy-element-ui="1"] [data-testid="mobile-layout"],',
+      ':root[data-agy-element-ui="1"] [data-testid="turn-cards-container"],',
+      ':root[data-agy-element-ui="1"] [data-testid="autoscroll-viewport"],',
+      ':root[data-agy-element-ui="1"] [data-ag-autoscroll="true"] {',
+      '  background-color: transparent !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] aside,',
+      ':root[data-agy-element-ui="1"] nav[aria-label],',
+      ':root[data-agy-element-ui="1"] [data-testid*="sidebar"] {',
+      '  background-color: var(--agy-el-sidebar-glass) !important;',
+      '  border-color: var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(14px);',
+      '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] .surface-composer,',
+      ':root[data-agy-element-ui="1"] #antigravity\\.agentSidePanelInputBox {',
+      '  background-color: var(--agy-el-card-glass) !important;',
+      '  border-color: var(--agy-el-card-border-strong) !important;',
+      '  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(14px);',
+      '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] .surface-composer-card {',
+      '  background-color: var(--agy-el-card-strong-glass) !important;',
+      '  border-color: var(--agy-el-card-border) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-testid="user-message-bubble"],',
+      ':root[data-agy-element-ui="1"] [data-testid="user-message"] > div {',
+      '  background-color: var(--agy-el-card-strong-glass) !important;',
+      '  border: 1px solid var(--agy-el-card-border) !important;',
+      '  backdrop-filter: blur(12px);',
+      '  -webkit-backdrop-filter: blur(12px);',
+      '}',
+      ':root[data-agy-element-ui="1"] pre {',
+      '  background-color: var(--agy-el-code-glass) !important;',
+      '  border: 1px solid var(--agy-el-border-strong) !important;',
+      '  backdrop-filter: blur(10px);',
+      '  -webkit-backdrop-filter: blur(10px);',
+      '}',
+      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] main,',
+      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] .surface-composer,',
+      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] .surface-composer-card,',
+      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="user-message-bubble"],',
+      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="agent-response"],',
+      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="planner-response-text"] {',
+      '  color: var(--agy-el-fg);',
+      '}',
+      '/* Synced Context Usage Ring Accent */',
+      ':root[data-agy-element-ctx="1"] [data-testid="context-usage-indicator"] svg circle:last-of-type {',
+      '  stroke: var(--agy-el-brand) !important;',
+      '  transition: stroke 260ms ease;',
+      '}',
+
+      '/* === Floating Element Trigger Pill === */',
+      '#agy-el-fab {',
+      '  position: fixed;',
+      '  right: calc(14px + env(safe-area-inset-right, 0px));',
+      '  bottom: calc(14px + env(safe-area-inset-bottom, 0px));',
+      '  z-index: 2147482900;',
+      '  display: flex;',
+      '  align-items: center;',
+      '  gap: 6px;',
+      '  padding: 5px 10px 5px 8px;',
+      '  border-radius: 999px;',
+      '  border: 1px solid var(--agy-el-card-border-strong, rgba(148, 163, 184, 0.35));',
+      '  background: var(--agy-el-popover-bg, rgba(24, 26, 34, 0.88));',
+      '  color: var(--agy-el-fg, #e5e7eb);',
+      '  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;',
+      '  font-size: 11px;',
+      '  font-weight: 600;',
+      '  letter-spacing: 0.4px;',
+      '  cursor: pointer;',
+      '  opacity: 0.72;',
+      '  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);',
+      '  backdrop-filter: blur(14px);',
+      '  -webkit-backdrop-filter: blur(14px);',
+      '  transition: opacity 160ms ease, transform 160ms ease, border-color 220ms ease;',
+      '  -webkit-tap-highlight-color: transparent;',
+      '}',
+      '#agy-el-fab:hover, #agy-el-fab[data-open="true"] {',
+      '  opacity: 1;',
+      '  transform: translateY(-1px);',
+      '}',
+      '.agy-el-fab-dot {',
+      '  width: 9px;',
+      '  height: 9px;',
+      '  border-radius: 50%;',
+      '  background: var(--agy-el-spectrum, linear-gradient(135deg, #5a8dee, #e2b767));',
+      '  box-shadow: 0 0 8px var(--agy-el-brand, #e2b767);',
+      '  flex-shrink: 0;',
+      '}',
+
+      '/* === Optional Synced Mini Pet Floating Card === */',
+      '#agy-el-minipet {',
+      '  position: fixed;',
+      '  right: calc(14px + env(safe-area-inset-right, 0px));',
+      '  bottom: calc(52px + env(safe-area-inset-bottom, 0px));',
+      '  z-index: 2147482890;',
+      '  width: 158px;',
+      '  border-radius: 14px;',
+      '  padding: 9px 10px;',
+      '  background: var(--agy-el-popover-bg, rgba(24, 26, 35, 0.92));',
+      '  border: 1px solid var(--agy-el-card-border-strong, rgba(226, 192, 125, 0.35));',
+      '  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);',
+      '  backdrop-filter: blur(16px);',
+      '  -webkit-backdrop-filter: blur(16px);',
+      '  color: var(--agy-el-fg, #e5e7eb);',
+      '  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;',
+      '  display: none;',
+      '  flex-direction: column;',
+      '  gap: 6px;',
+      '  user-select: none;',
+      '  -webkit-user-select: none;',
+      '}',
+      '#agy-el-minipet[data-show="true"] { display: flex; }',
+      '.agy-el-pet-stage {',
+      '  height: 82px;',
+      '  border-radius: 10px;',
+      '  border: 1px solid var(--agy-el-card-border, rgba(255,255,255,0.1));',
+      '  background: radial-gradient(circle at 50% 62%, var(--agy-el-home-glow, rgba(226,192,125,0.14)), transparent 75%);',
+      '  display: flex;',
+      '  align-items: center;',
+      '  justify-content: center;',
+      '  position: relative;',
+      '  overflow: hidden;',
+      '  cursor: pointer;',
+      '}',
+      '.agy-el-pet-sprite {',
+      '  width: 68px;',
+      '  height: 68px;',
+      '  background-repeat: no-repeat;',
+      '  background-size: 408px 68px;',
+      '  background-position: 0 0;',
+      '  animation: agy-el-pet-float 3.2s ease-in-out infinite;',
+      '  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.28));',
+      '}',
+      '@keyframes agy-el-pet-float {',
+      '  0%, 100% { transform: translateY(0px); }',
+      '  50% { transform: translateY(-4px); }',
+      '}',
+      '.agy-el-pet-status {',
+      '  display: flex;',
+      '  align-items: center;',
+      '  justify-content: space-between;',
+      '  font-size: 10.5px;',
+      '  color: var(--agy-el-muted, #9aa0b4);',
+      '}',
+      '.agy-el-pet-bar {',
+      '  height: 4px;',
+      '  border-radius: 999px;',
+      '  background: rgba(148, 163, 184, 0.22);',
+      '  overflow: hidden;',
+      '}',
+      '.agy-el-pet-bar-fill {',
+      '  height: 100%;',
+      '  border-radius: 999px;',
+      '  background: var(--agy-el-spectrum);',
+      '  transition: width 260ms ease;',
+      '}',
+
+      '/* === Theme Switcher Popover === */',
+      '.agy-el-popover {',
+      '  position: fixed;',
+      '  right: calc(14px + env(safe-area-inset-right, 0px));',
+      '  bottom: calc(52px + env(safe-area-inset-bottom, 0px));',
+      '  z-index: 2147483050;',
+      '  width: 296px;',
+      '  max-width: calc(100vw - 24px);',
+      '  max-height: 78vh;',
+      '  overflow-y: auto;',
+      '  -webkit-overflow-scrolling: touch;',
+      '  border-radius: 16px;',
+      '  padding: 13px 14px;',
+      '  background: var(--agy-el-popover-bg, rgba(24, 26, 34, 0.94));',
+      '  border: 1px solid var(--agy-el-card-border-strong, rgba(148, 163, 184, 0.28));',
+      '  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);',
+      '  backdrop-filter: blur(20px);',
+      '  -webkit-backdrop-filter: blur(20px);',
+      '  color: var(--agy-el-fg, #e5e7eb);',
+      '  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Google Sans Text", system-ui, sans-serif;',
+      '  font-size: 12.5px;',
+      '  line-height: 1.4;',
+      '  user-select: none;',
+      '  -webkit-user-select: none;',
+      '}',
+      '.agy-el-popover[data-sheet="true"] {',
+      '  left: 10px;',
+      '  right: 10px;',
+      '  bottom: calc(12px + env(safe-area-inset-bottom, 0px));',
+      '  width: auto;',
+      '  max-width: none;',
+      '  border-radius: 18px;',
+      '  padding: 14px 16px;',
+      '}',
+      '.agy-el-pop-hd {',
+      '  display: flex;',
+      '  align-items: center;',
+      '  justify-content: space-between;',
+      '  margin-bottom: 10px;',
+      '  font-weight: 600;',
+      '  font-size: 13px;',
+      '}',
+      '.agy-el-grid {',
+      '  display: grid;',
+      '  grid-template-columns: repeat(3, 1fr);',
+      '  gap: 6px;',
+      '  margin-bottom: 8px;',
+      '}',
+      '.agy-el-tile-btn {',
+      '  display: flex;',
+      '  flex-direction: column;',
+      '  align-items: flex-start;',
+      '  padding: 8px 8px 7px;',
+      '  border-radius: 10px;',
+      '  border: 1px solid var(--agy-el-border-strong, rgba(148, 163, 184, 0.26));',
+      '  background: rgba(148, 163, 184, 0.08);',
+      '  color: inherit;',
+      '  cursor: pointer;',
+      '  text-align: left;',
+      '  transition: transform 120ms ease, border-color 160ms ease, background-color 160ms ease;',
+      '  position: relative;',
+      '  overflow: hidden;',
+      '}',
+      '.agy-el-tile-btn[data-active="true"] {',
+      '  border-color: var(--tile-accent, #e2b767);',
+      '  background: color-mix(in srgb, var(--tile-accent, #e2b767) 16%, transparent);',
+      '  box-shadow: 0 0 0 1px var(--tile-accent, #e2b767);',
+      '}',
+      '.agy-el-tile-btn:active { transform: scale(0.97); }',
+      '.agy-el-tile-num { font-family: ui-monospace, monospace; font-size: 9px; opacity: 0.68; }',
+      '.agy-el-tile-sym { font-family: ui-monospace, monospace; font-size: 18px; font-weight: 700; line-height: 1.1; margin: 2px 0; }',
+      '.agy-el-tile-name { font-size: 10px; opacity: 0.85; }',
+      '.agy-el-tile-bar { width: 100%; height: 3px; border-radius: 99px; margin-top: 5px; }',
+      '.agy-el-status-box {',
+      '  padding: 7px 9px;',
+      '  border-radius: 9px;',
+      '  background: rgba(148, 163, 184, 0.10);',
+      '  border: 1px solid var(--agy-el-border, rgba(148, 163, 184, 0.16));',
+      '  font-size: 11px;',
+      '  margin-bottom: 9px;',
+      '  display: flex;',
+      '  flex-direction: column;',
+      '  gap: 4px;',
+      '}',
+      '.agy-el-pills {',
+      '  display: flex;',
+      '  gap: 5px;',
+      '  margin: 4px 0 9px;',
+      '}',
+      '.agy-el-pill {',
+      '  flex: 1;',
+      '  padding: 4px 6px;',
+      '  font-size: 11px;',
+      '  border-radius: 7px;',
+      '  border: 1px solid var(--agy-el-border-strong, rgba(148, 163, 184, 0.28));',
+      '  background: transparent;',
+      '  color: inherit;',
+      '  cursor: pointer;',
+      '  text-align: center;',
+      '}',
+      '.agy-el-pill[data-active="true"] {',
+      '  border-color: var(--agy-el-brand, #5a8dee);',
+      '  background: color-mix(in srgb, var(--agy-el-brand, #5a8dee) 20%, transparent);',
+      '  font-weight: 600;',
+      '}',
+      '.agy-el-row {',
+      '  display: flex;',
+      '  align-items: center;',
+      '  justify-content: space-between;',
+      '  padding: 4.5px 0;',
+      '}',
+      '.agy-el-switch {',
+      '  appearance: none;',
+      '  -webkit-appearance: none;',
+      '  width: 34px;',
+      '  height: 20px;',
+      '  border-radius: 999px;',
+      '  background: rgba(148, 163, 184, 0.35);',
+      '  position: relative;',
+      '  cursor: pointer;',
+      '  border: none;',
+      '  flex-shrink: 0;',
+      '  transition: background-color 150ms ease;',
+      '}',
+      '.agy-el-switch::after {',
+      '  content: "";',
+      '  position: absolute;',
+      '  top: 2px;',
+      '  left: 2px;',
+      '  width: 16px;',
+      '  height: 16px;',
+      '  border-radius: 50%;',
+      '  background: #fff;',
+      '  transition: transform 150ms ease;',
+      '  box-shadow: 0 1px 3px rgba(0,0,0,0.3);',
+      '}',
+      '.agy-el-switch:checked { background: var(--agy-el-brand, #5a8dee); }',
+      '.agy-el-switch:checked::after { transform: translateX(14px); }',
+      '.agy-el-range {',
+      '  width: 112px;',
+      '  accent-color: var(--agy-el-brand, #5a8dee);',
+      '}',
+      '.agy-el-foot {',
+      '  margin-top: 8px;',
+      '  padding-top: 7px;',
+      '  border-top: 1px solid var(--agy-el-border, rgba(148, 163, 184, 0.2));',
+      '  display: flex;',
+      '  align-items: center;',
+      '  justify-content: space-between;',
+      '  font-size: 10.5px;',
+      '  opacity: 0.72;',
+      '}',
+      '.agy-el-reset-btn {',
+      '  padding: 4px 9px;',
+      '  border-radius: 7px;',
+      '  border: 1px solid var(--agy-el-border-strong, rgba(148, 163, 184, 0.28));',
+      '  background: rgba(148, 163, 184, 0.12);',
+      '  color: inherit;',
+      '  font-size: 11px;',
+      '  cursor: pointer;',
+      '}',
+      '@media (prefers-reduced-motion: reduce) {',
+      '  .agy-el-pet-sprite { animation: none !important; }',
+      '}',
+    ].join('\n');
+
+    const styleEl = document.createElement('style');
+    styleEl.id = 'agy-el-styles';
+    styleEl.textContent = css;
+    (document.head || document.documentElement).appendChild(styleEl);
+  }
+
+  // ============================================================================
+  // 6. Core Gemini-chan Elements Controller
+  // ============================================================================
+  function createElementsController(settings) {
+    let destroyed = false;
+    let currentScene = detectScene();
+    let activeLoadSeq = 0;
+    let markedTransparentNodes = [];
+    let petPoseIndex = 0;
+    let petLastTapAt = 0;
+
+    // 6.1 Backdrop layers
+    const homeImg = createEl('img', { alt: '', decoding: 'async', 'aria-hidden': 'true' });
+    const chatImg = createEl('img', { alt: '', decoding: 'async', 'aria-hidden': 'true' });
+    const chatColImg = createEl('img', { alt: '', decoding: 'async', 'aria-hidden': 'true' });
+
+    const glowEl = createEl('div', { className: 'agy-el-glow' });
+    const homeLayer = createEl('div', { className: 'agy-el-layer agy-el-layer-home' }, [homeImg]);
+    const chatLayer = createEl('div', { className: 'agy-el-layer agy-el-layer-chat' }, [chatImg]);
+    const chatColLayer = createEl('div', { className: 'agy-el-layer-chatcol' }, [chatColImg]);
+
+    const backdropEl = createEl('div', { id: 'agy-el-backdrop', 'aria-hidden': 'true' }, [
+      glowEl,
+      homeLayer,
+      chatLayer,
+      chatColLayer,
+    ]);
+
+    // 6.2 Mobile portrait Periodic Table micro-HUD
+    const hudNum = createEl('span', { className: 'agy-el-hud-num' });
+    const hudSym = createEl('span', { className: 'agy-el-hud-sym' });
+    const hudMass = createEl('span', { className: 'agy-el-hud-mass' });
+    const hudCfg = createEl('div', { className: 'agy-el-hud-cfg' });
+    const hudSpec = createEl('div', { className: 'agy-el-hud-spec' });
+    const hudSub = createEl('div', { className: 'agy-el-hud-sub' });
+    const mobileHudEl = createEl('div', { id: 'agy-el-mobile-hud', 'aria-hidden': 'true' }, [
+      createEl('div', { className: 'agy-el-hud-tile' }, [hudNum, hudSym, hudMass]),
+      createEl('div', { className: 'agy-el-hud-meta' }, [hudCfg, hudSpec, hudSub]),
+    ]);
+
+    // 6.3 Optional Synced Mini Pet Card
+    const petSpriteEl = createEl('div', { className: 'agy-el-pet-sprite' });
+    const petModeText = createEl('span', { textContent: 'Auto · Idle' });
+    const petCtxText = createEl('span', { textContent: '0%' });
+    const petBarFill = createEl('div', { className: 'agy-el-pet-bar-fill', style: { width: '4%' } });
+    const miniPetEl = createEl('div', { id: 'agy-el-minipet' }, [
+      createEl(
+        'div',
+        {
+          className: 'agy-el-pet-stage',
+          title: '轻点切换 Gemini 酱动作',
+          onClick: () => {
+            petPoseIndex = (petPoseIndex + 1) % 6;
+            petLastTapAt = Date.now();
+            updateMiniPetVisuals();
+          },
+        },
+        [petSpriteEl]
+      ),
+      createEl('div', { className: 'agy-el-pet-status' }, [petModeText, petCtxText]),
+      createEl('div', { className: 'agy-el-pet-bar' }, [petBarFill]),
+    ]);
+
+    // 6.4 Floating Element Pill Trigger
+    const fabDot = createEl('span', { className: 'agy-el-fab-dot' });
+    const fabLabel = createEl('span', { textContent: '06 C' });
+    const fabBtn = createEl(
+      'button',
+      {
+        id: 'agy-el-fab',
+        type: 'button',
+        title: 'Gemini-chan Elements 主题设置',
+        'aria-label': 'Gemini-chan Elements 主题设置',
+      },
+      [fabDot, fabLabel]
+    );
+
+    function mountRoots() {
+      if (!document.body) return;
+      if (!backdropEl.isConnected) document.body.prepend(backdropEl);
+      if (!mobileHudEl.isConnected) document.body.appendChild(mobileHudEl);
+      if (!miniPetEl.isConnected) document.body.appendChild(miniPetEl);
+      if (!fabBtn.isConnected) document.body.appendChild(fabBtn);
+    }
+
+    function clearTransparentTags() {
+      for (let i = 0; i < markedTransparentNodes.length; i++) {
+        try {
+          markedTransparentNodes[i].removeAttribute('data-agy-el-transparent');
+        } catch (_) {}
+      }
+      markedTransparentNodes = [];
+    }
+
+    function tagStageAncestorsTransparent() {
+      clearTransparentTags();
+      if (settings.theme === 'off' || !settings.syncUiPalette) return;
+
+      const anchor =
+        document.querySelector('[data-testid="conversation-view"]') ||
+        document.querySelector('[data-testid="session-chat-view"]') ||
+        document.querySelector('main') ||
+        document.querySelector('.surface-composer');
+      if (!anchor) return;
+
+      let cur = anchor;
+      let steps = 0;
+      while (cur && cur !== document.body && cur !== document.documentElement && steps < 10) {
+        steps++;
+        const tag = (cur.tagName || '').toLowerCase();
+        const role = (cur.getAttribute && cur.getAttribute('role')) || '';
+        const cls = typeof cur.className === 'string' ? cur.className : '';
+        const isProtected =
+          tag === 'aside' ||
+          tag === 'nav' ||
+          role === 'dialog' ||
+          role === 'menu' ||
+          cls.indexOf('surface-composer') !== -1;
+        if (!isProtected) {
+          const rect = cur.getBoundingClientRect();
+          if (rect.width >= window.innerWidth * 0.45 && rect.height >= window.innerHeight * 0.45) {
+            cur.setAttribute('data-agy-el-transparent', '1');
+            markedTransparentNodes.push(cur);
+          }
+        }
+        cur = cur.parentElement;
+      }
+    }
+
+    function syncBackdropRectAndAspect() {
+      const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth || 1280;
+      const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
+      const isPortrait = vpW / Math.max(1, vpH) < 0.85;
+      backdropEl.setAttribute('data-portrait', isPortrait ? 'true' : 'false');
+
+      // Align wallpaper left edge to main stage when a desktop sidebar is docked on the left
+      let stageLeft = 0;
+      if (vpW >= 820) {
+        const mainEl =
+          document.querySelector('[data-testid="conversation-view"]') || document.querySelector('main');
+        if (mainEl) {
+          const r = mainEl.getBoundingClientRect();
+          if (r.left >= 140 && r.left <= vpW * 0.45 && r.width >= vpW * 0.45) {
+            stageLeft = Math.round(r.left);
+          }
+        }
+      }
+      backdropEl.style.left = stageLeft + 'px';
+
+      const activeEl = ELEMENTS[settings.theme];
+      const effectiveScene = getEffectiveScene();
+      const showMobileHud = Boolean(
+        activeEl &&
+          isPortrait &&
+          effectiveScene === 'home' &&
+          settings.wallpaperMode !== 'off'
+      );
+      mobileHudEl.setAttribute('data-show', showMobileHud ? 'true' : 'false');
+    }
+
+    function getEffectiveScene() {
+      if (settings.wallpaperMode === 'off') return 'off';
+      if (settings.wallpaperMode === 'home') return 'home';
+      if (settings.wallpaperMode === 'chat') return 'chat';
+      return currentScene;
+    }
+
+    function applyCssTokens(el) {
+      const root = document.documentElement;
+      const body = document.body;
+      if (!el) {
+        root.removeAttribute('data-agy-element');
+        root.removeAttribute('data-agy-element-mode');
+        root.removeAttribute('data-agy-element-ui');
+        root.removeAttribute('data-agy-element-ctx');
+        if (body && body.getAttribute('data-agy-theme-owner') === 'elements') {
+          body.removeAttribute('data-agy-theme');
+          body.removeAttribute('data-agy-theme-owner');
+        }
+        clearTransparentTags();
+        return;
+      }
+
+      const s = el.seeds;
+      const p = el.palette;
+      const vars = {
+        '--agy-el-bg': s.background,
+        '--agy-el-fg': s.foreground,
+        '--agy-el-primary': s.primary,
+        '--agy-el-primary-fg': s.primaryForeground,
+        '--agy-el-sidebar': s.sidebar,
+        '--agy-el-sidebar-strong': s.sidebarStrong,
+        '--agy-el-card': s.card,
+        '--agy-el-card-strong': s.cardStrong,
+        '--agy-el-home-glow': s.homeGlow,
+        '--agy-el-border': s.border,
+        '--agy-el-border-strong': s.borderStrong,
+        '--agy-el-card-border': s.cardBorder,
+        '--agy-el-card-border-strong': s.cardBorderStrong,
+        '--agy-el-success': s.success,
+        '--agy-el-warning': s.warning,
+        '--agy-el-error': s.error,
+        '--agy-el-brand': p.brand,
+        '--agy-el-accent': p.accent,
+        '--agy-el-secondary': p.secondary,
+        '--agy-el-spectrum': p.spectrum,
+        '--agy-el-rim': p.rim,
+        '--agy-el-card-glass': p.cardGlass,
+        '--agy-el-card-strong-glass': p.cardStrongGlass,
+        '--agy-el-sidebar-glass': p.sidebarGlass,
+        '--agy-el-code-glass': p.codeGlass,
+        '--agy-el-popover-bg': p.popoverBg,
+        '--agy-el-muted': p.mutedInk,
+      };
+      for (const k of Object.keys(vars)) {
+        root.style.setProperty(k, vars[k]);
+      }
+
+      root.setAttribute('data-agy-element', el.key);
+      root.setAttribute('data-agy-element-mode', el.mode);
+      root.setAttribute('data-agy-element-ui', settings.syncUiPalette ? '1' : '0');
+      root.setAttribute('data-agy-element-ctx', settings.syncContextAccent ? '1' : '0');
+      if (body && settings.syncUiPalette) {
+        body.setAttribute('data-agy-theme', el.id);
+        body.setAttribute('data-agy-theme-owner', 'elements');
+      } else if (body && body.getAttribute('data-agy-theme-owner') === 'elements') {
+        body.removeAttribute('data-agy-theme');
+        body.removeAttribute('data-agy-theme-owner');
+      }
+
+      hudNum.textContent = el.num;
+      hudSym.textContent = el.symbol;
+      hudMass.textContent = el.mass;
+      hudCfg.textContent = el.config;
+      hudSub.textContent = el.spectrumLabel;
+    }
+
+    function updateWallpapers() {
+      const el = ELEMENTS[settings.theme];
+      const effectiveScene = getEffectiveScene();
+
+      if (!el || effectiveScene === 'off') {
+        backdropEl.setAttribute('data-hidden', 'true');
+        homeLayer.style.opacity = '0';
+        chatLayer.style.opacity = '0';
+        chatColLayer.style.opacity = '0';
+        mobileHudEl.setAttribute('data-show', 'false');
+        return;
+      }
+
+      backdropEl.setAttribute('data-hidden', 'false');
+      const mul = clamp(Number(settings.wallpaperOpacity) || 1, 0.35, 1.0);
+      const seq = ++activeLoadSeq;
+
+      const wantHome = effectiveScene === 'home';
+      const wantChat = effectiveScene === 'chat';
+
+      if (wantHome) {
+        loadSvgAssetUrl(el.wallpapers.home).then((url) => {
+          if (destroyed || seq !== activeLoadSeq) return;
+          if (homeImg.src !== url) homeImg.src = url;
+          homeLayer.style.opacity = String((el.wallpapers.homeOpacity * mul).toFixed(3));
+        });
+        chatLayer.style.opacity = '0';
+        chatColLayer.style.opacity = '0';
+      } else if (wantChat) {
+        homeLayer.style.opacity = '0';
+        loadSvgAssetUrl(el.wallpapers.chat).then((url) => {
+          if (destroyed || seq !== activeLoadSeq) return;
+          if (chatImg.src !== url) chatImg.src = url;
+          chatLayer.style.opacity = String((el.wallpapers.chatOpacity * mul).toFixed(3));
+        });
+        if (settings.showChatColumnEmblem) {
+          loadSvgAssetUrl(el.wallpapers.chatColumn).then((url) => {
+            if (destroyed || seq !== activeLoadSeq) return;
+            if (chatColImg.src !== url) chatColImg.src = url;
+            chatColLayer.style.opacity = String((el.wallpapers.chatColumnOpacity * mul).toFixed(3));
+          });
+        } else {
+          chatColLayer.style.opacity = '0';
+        }
+      }
+
+      // Warm the opposite scene quietly in the background for instant crossfade
+      if (wantHome) {
+        loadSvgAssetUrl(el.wallpapers.chat);
+        if (settings.showChatColumnEmblem) loadSvgAssetUrl(el.wallpapers.chatColumn);
+      } else if (wantChat) {
+        loadSvgAssetUrl(el.wallpapers.home);
+      }
+
+      syncBackdropRectAndAspect();
+    }
+
+    function updateMiniPetVisuals() {
+      const el = ELEMENTS[settings.theme];
+      const show = Boolean(settings.showMiniPet && el);
+      miniPetEl.setAttribute('data-show', show ? 'true' : 'false');
+      if (!show) return;
+
+      const sheetUrl = getCatgirlSheetUrl();
+      if (petSpriteEl.getAttribute('data-sheet') !== sheetUrl) {
+        petSpriteEl.setAttribute('data-sheet', sheetUrl);
+        petSpriteEl.style.backgroundImage = 'url("' + sheetUrl.replace(/"/g, '') + '")';
+      }
+
+      const busy = detectAgentBusy();
+      const recentTap = Date.now() - petLastTapAt < 4500;
+      const poseNames = ['Idle', 'Happy', 'Thinking', 'Pout', 'Napping', 'Spin'];
+      let pose = petPoseIndex;
+      if (!recentTap) {
+        if (busy) pose = 2; // Thinking / Holding star
+        else if (currentScene === 'home') pose = 0; // Idle
+        else pose = 1; // Vibing / Happy
+      }
+      petSpriteEl.style.backgroundPosition = -pose * 68 + 'px 0px';
+
+      const ctx = readContextPercent();
+      petModeText.textContent = (busy ? 'Working' : 'Auto') + ' · ' + poseNames[pose];
+      petCtxText.textContent = ctx.percent + '%';
+      petBarFill.style.width = Math.max(4, Math.min(100, ctx.percent)) + '%';
+    }
+
+    function updateFabVisuals() {
+      const el = ELEMENTS[settings.theme];
+      fabBtn.style.display = settings.showFloatingTrigger ? 'flex' : 'none';
+      if (el) {
+        fabLabel.textContent = el.num + ' ' + el.symbol;
+      } else {
+        fabLabel.textContent = 'Elements';
+      }
+    }
+
+    function applyAll() {
+      mountRoots();
+      const el = ELEMENTS[settings.theme] || null;
+      applyCssTokens(el);
+      tagStageAncestorsTransparent();
+      updateWallpapers();
+      updateFabVisuals();
+      updateMiniPetVisuals();
+    }
+
+    function refreshScene() {
+      if (destroyed) return;
+      const next = detectScene();
+      if (next !== currentScene) {
+        currentScene = next;
+        updateWallpapers();
+      }
+      tagStageAncestorsTransparent();
+      syncBackdropRectAndAspect();
+      updateMiniPetVisuals();
+    }
+
+    // ============================================================================
+    // 7. Interactive Element Switcher Popover
+    // ============================================================================
+    let popEl = null;
+
+    function closePopover() {
+      if (popEl) {
+        popEl.remove();
+        popEl = null;
+      }
+      fabBtn.removeAttribute('data-open');
+      document.removeEventListener('pointerdown', onOutsideClick, true);
+    }
+
+    function onOutsideClick(ev) {
+      if (!popEl) return;
+      if (popEl.contains(ev.target) || fabBtn.contains(ev.target)) return;
+      closePopover();
+    }
+
+    function makeToggleRow(label, key) {
+      const cb = createEl('input', { type: 'checkbox', className: 'agy-el-switch' });
+      cb.checked = Boolean(settings[key]);
+      cb.addEventListener('change', () => {
+        settings[key] = cb.checked;
+        saveSettings(settings);
+        applyAll();
+      });
+      return createEl('label', { className: 'agy-el-row' }, [
+        createEl('span', { textContent: label }),
+        cb,
+      ]);
+    }
+
+    function openPopover() {
+      if (popEl) {
+        closePopover();
+        return;
+      }
+      fabBtn.setAttribute('data-open', 'true');
+      const ctx = readContextPercent();
+      const effScene = getEffectiveScene();
+      const sceneDesc =
+        effScene === 'home'
+          ? '新对话主页 · 2K 立绘浮空'
+          : effScene === 'chat'
+            ? '对话/编码中 · 轨道退让'
+            : '壁纸已关闭';
+
+      const tileGrid = createEl('div', { className: 'agy-el-grid' });
+      const tileBtns = [];
+      for (let i = 0; i < ELEMENT_ORDER.length; i++) {
+        const key = ELEMENT_ORDER[i];
+        const info = ELEMENTS[key];
+        const btn = createEl(
+          'button',
+          {
+            type: 'button',
+            className: 'agy-el-tile-btn',
+            'data-active': settings.theme === key ? 'true' : 'false',
+            style: { '--tile-accent': info.palette.brand },
+            onClick: () => {
+              settings.theme = key;
+              saveSettings(settings);
+              applyAll();
+              closePopover();
+              openPopover();
+            },
+          },
+          [
+            createEl('span', { className: 'agy-el-tile-num', textContent: info.num + ' · ' + (info.mode === 'light' ? '浅' : '深') }),
+            createEl('span', { className: 'agy-el-tile-sym', textContent: info.symbol }),
+            createEl('span', { className: 'agy-el-tile-name', textContent: info.shortLabel }),
+            createEl('div', { className: 'agy-el-tile-bar', style: { background: info.palette.spectrum } }),
+          ]
+        );
+        tileBtns.push(btn);
+        tileGrid.appendChild(btn);
+      }
+
+      const modeOpts = [
+        { label: '自动退让', value: 'auto' },
+        { label: '常驻立绘', value: 'home' },
+        { label: '仅轨道', value: 'chat' },
+        { label: '关壁纸', value: 'off' },
+      ];
+      const modePills = createEl('div', { className: 'agy-el-pills' });
+      const modeBtns = [];
+      for (let i = 0; i < modeOpts.length; i++) {
+        const opt = modeOpts[i];
+        const b = createEl('button', {
+          type: 'button',
+          className: 'agy-el-pill',
+          textContent: opt.label,
+          'data-active': settings.wallpaperMode === opt.value ? 'true' : 'false',
+          onClick: () => {
+            settings.wallpaperMode = opt.value;
+            saveSettings(settings);
+            for (let j = 0; j < modeBtns.length; j++) {
+              modeBtns[j].setAttribute('data-active', modeBtns[j] === b ? 'true' : 'false');
+            }
+            applyAll();
+          },
+        });
+        modeBtns.push(b);
+        modePills.appendChild(b);
+      }
+
+      const opacityValEl = createEl('span', {
+        textContent: Math.round(settings.wallpaperOpacity * 100) + '%',
+        style: { fontSize: '11px', opacity: '0.78', marginRight: '6px' },
+      });
+      const opacityRange = createEl('input', {
+        type: 'range',
+        className: 'agy-el-range',
+        min: '0.4',
+        max: '1',
+        step: '0.05',
+        value: String(settings.wallpaperOpacity),
+      });
+      opacityRange.addEventListener('input', () => {
+        settings.wallpaperOpacity = clamp(Number.parseFloat(opacityRange.value), 0.4, 1.0);
+        opacityValEl.textContent = Math.round(settings.wallpaperOpacity * 100) + '%';
+        saveSettings(settings);
+        updateWallpapers();
+      });
+
+      const statusBox = createEl('div', { className: 'agy-el-status-box' }, [
+        createEl('div', { textContent: '当前状态: ' + sceneDesc }),
+        createEl('div', {
+          style: { display: 'flex', justifyContent: 'space-between', opacity: '0.82' },
+        }, [
+          createEl('span', { textContent: '上下文光谱 · ' + ctx.detail }),
+          createEl('span', { textContent: ctx.percent + '%' }),
+        ]),
+        createEl('div', { className: 'agy-el-pet-bar' }, [
+          createEl('div', {
+            className: 'agy-el-pet-bar-fill',
+            style: { width: Math.max(4, Math.min(100, ctx.percent)) + '%' },
+          }),
+        ]),
+      ]);
+
+      const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
+      const useSheet = vpW <= 480;
+
+      popEl = createEl(
+        'div',
+        {
+          className: 'agy-el-popover',
+          'data-sheet': useSheet ? 'true' : 'false',
+        },
+        [
+          createEl('div', { className: 'agy-el-pop-hd' }, [
+            createEl('span', { textContent: '✦ Gemini-chan Elements' }),
+            createEl('button', {
+              type: 'button',
+              textContent: '✕',
+              style: {
+                border: 'none',
+                background: 'transparent',
+                color: 'inherit',
+                cursor: 'pointer',
+                opacity: '0.7',
+                fontSize: '13px',
+              },
+              onClick: closePopover,
+            }),
+          ]),
+          tileGrid,
+          statusBox,
+          createEl('div', { textContent: '壁纸显示策略', style: { fontSize: '11.5px', opacity: '0.78' } }),
+          modePills,
+          createEl('div', { className: 'agy-el-row' }, [
+            createEl('span', { textContent: '壁纸透明度' }),
+            createEl('div', { style: { display: 'flex', alignItems: 'center' } }, [opacityValEl, opacityRange]),
+          ]),
+          makeToggleRow('对话原子轨道徽标', 'showChatColumnEmblem'),
+          makeToggleRow('同步全站元素配色', 'syncUiPalette'),
+          makeToggleRow('同步上下文进度光环', 'syncContextAccent'),
+          makeToggleRow('迷你同色猫娘状态卡', 'showMiniPet'),
+          createEl('div', { className: 'agy-el-foot' }, [
+            createEl('span', { textContent: 'Art: @OrangeOrcaDraws' }),
+            createEl('button', {
+              type: 'button',
+              className: 'agy-el-reset-btn',
+              textContent: settings.theme === 'off' ? '已恢复默认' : '恢复原生默认',
+              onClick: () => {
+                settings.theme = 'off';
+                saveSettings(settings);
+                applyAll();
+                closePopover();
+              },
+            }),
+          ]),
+        ]
+      );
+
+      document.body.appendChild(popEl);
+      window.setTimeout(() => {
+        document.addEventListener('pointerdown', onOutsideClick, true);
+      }, 0);
+    }
+
+    fabBtn.addEventListener('click', openPopover);
+
+    // ============================================================================
+    // 8. SPA & Viewport Observers
+    // ============================================================================
+    let scanTimer = null;
+    function scheduleRefresh() {
+      if (destroyed || scanTimer !== null) return;
+      scanTimer = window.setTimeout(() => {
+        scanTimer = null;
+        refreshScene();
+      }, 220);
+    }
+
+    const mo = new MutationObserver(scheduleRefresh);
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+
+    const onResize = () => {
+      if (!destroyed) syncBackdropRectAndAspect();
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onResize, { passive: true });
+    window.addEventListener('popstate', scheduleRefresh);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onResize, { passive: true });
+    }
+    const petTimer = window.setInterval(() => {
+      if (!destroyed && !document.hidden) updateMiniPetVisuals();
+    }, 2200);
+
+    applyAll();
+
+    return {
+      version: '1.0.0',
+      getSettings: () => Object.assign({}, settings),
+      setTheme: (key) => {
+        if (key !== 'off' && !ELEMENTS[key]) return;
+        settings.theme = key;
+        saveSettings(settings);
+        applyAll();
+      },
+      refresh: refreshScene,
+      destroy: () => {
+        if (destroyed) return;
+        destroyed = true;
+        closePopover();
+        mo.disconnect();
+        window.clearInterval(petTimer);
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('orientationchange', onResize);
+        window.removeEventListener('popstate', scheduleRefresh);
+        if (window.visualViewport) {
+          window.visualViewport.removeEventListener('resize', onResize);
+        }
+        applyCssTokens(null);
+        backdropEl.remove();
+        mobileHudEl.remove();
+        miniPetEl.remove();
+        fabBtn.remove();
+        delete window[INSTANCE_KEY];
+      },
+    };
+  }
+
+  function bootstrap() {
+    injectStyles();
+    const settings = loadSettings();
+    window[INSTANCE_KEY] = createElementsController(settings);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+})();

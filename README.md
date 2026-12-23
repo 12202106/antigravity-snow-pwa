@@ -1,11 +1,15 @@
-# Antigravity 2.0 Snow, Frost & Gemini Catgirl FX (iOS / iPadOS PWA & Web)
+# Antigravity 3.0 Elements, Snow, Frost & Gemini Catgirl FX (iOS / iPadOS PWA & Web)
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0_(NO_CLAUDE)-blue.svg)](./LICENSE)
 
-在 **iPhone / iPad（Safari 及主屏幕独立 PWA）** 的 Antigravity Remote Control（`https://antigravity.google.com/`）网页上，1:1 复刻本地桌面版 **Antigravity 2.0** 的冬季粒子特效，并在 v2.0 新增 **粉金异瞳 Gemini 猫娘桌宠**：
+在 **iPhone / iPad（Safari 及主屏幕独立 PWA）** 与桌面网页版的 Antigravity（`https://antigravity.google.com/`）上，提供 **Shadowrocket MITM 极低内存注入 + 油猴脚本** 双版本：
 
-- 飘雪、随上下文长度变化的圆角积雪、`/compact` 融雪爆散、输入框边角分形霜花、打字/发送/触控抖雪粒子；
-- **粉金异瞳 Gemini 猫娘桌宠**：蹲在输入框积雪脊线上，支持 **随聊天滑屏与对话内容/AI 流式输出实时物理翻滚**、雪地踢雪花、边缘弹性回弹、单戳跳跃/三连戳炸毛哈气/左右甩飞，以及 **Q 版矢量猫娘 / 像素猫猫** 双皮肤切换。
+- **v3.0 新增 · Gemini-chan Elements（Carbon `06 C` / Neon `10 Ne` / Helium `02 He`）动态元素主题三部曲**（复刻自 [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)）：
+  - **新对话主页 2K 零重力动画壁纸**：Gemini 酱浮空悬浮、电子轨道旋转、星尘/晶棱/霓虹丝/氦气泡向上飘浮与元素周期表 HUD；
+  - **进入对话/写代码自动退让**：检测到会话消息后平滑淡出人物壁纸，切换为无角色扫掠轨道（`chat-*.svg`）与右上角原子轨道徽标（`chatcol-*.svg`），阅读与写代码零干扰；
+  - **全站配色与猫娘/上下文光谱联动**：自动同步全站 16 项元素色板、明暗模式（Carbon/Neon 暗色、Helium 浅色）、上下文进度环与光谱条、猫娘星尘与台词气泡；同时提供 **独立轻量主题版**（`gemini-chan-elements.user.js` / `gemini-elements.sgmodule`）与 **All-in-One 旗舰版**；
+- **飘雪与霜花**：随上下文长度变化的 3D 蓬松圆角积雪、`/compact` 融雪爆散、输入框边角分形霜花、打字/发送/触控抖雪粒子；
+- **粉金异瞳 Gemini 猫娘桌宠**：蹲在输入框积雪脊线上，支持 **随聊天滑屏与对话内容/AI 流式输出实时物理翻滚**、雪地踢雪花、边缘弹性回弹、单戳跳跃/三连戳炸毛哈气/左右甩飞，以及 **高清 6 态立绘 / 像素猫猫** 双皮肤切换。
 
 同时提供 **Cloudflare Workers + Shadowrocket 极低内存注入架构**，解决 iOS 主屏幕 PWA 无法加载 Safari 扩展以及 Shadowrocket `NEPacketTunnelProvider` 高水位内存（50MB Jetsam）杀后台的问题。
 
@@ -13,6 +17,13 @@
 
 ## 核心特性
 
+- **v3.0 Gemini-chan Elements 元素主题（MITM + 油猴双版 · 边缘缓存 2K 动态 SVG）**
+  - **三元素一键切换**：`06 C · Carbon`（暗色石墨金 + 钴蓝）、`10 Ne · Neon`（深靛暗底 + 640nm 绯红霓虹）、`02 He · Helium`（浅色鸽灰冰蓝 + D3 鎏金），并可一键恢复原生默认。
+  - **Home / Chat 智能切换**：新对话主页展示 2K 动态立绘；进入对话后平滑退让为无角色轨道背景与原子轨道徽标；也支持在控制面板中手动锁定「自动退让 / 常驻立绘 / 仅轨道 / 关壁纸」。
+  - **iPhone 竖屏构图优化**：竖屏窄屏自动居中构图保留 Gemini 酱与悬浮催化器，并在左上角补充玻璃态元素周期表微 HUD（宽屏自动隐藏以使用原图绘制的周期表）。
+  - **独立版 vs 旗舰版**：
+    - 独立纯主题版：`userscript/gemini-chan-elements.user.js` 与 Worker 端点 `/gemini-elements.sgmodule`（支持开启可选的同色系迷你猫娘状态卡）；
+    - All-in-One 旗舰版：`userscript/antigravity-remote-snow.user.js` 与 `/antigravity-snow.sgmodule`（控制浮窗顶部直接切换元素主题，并自动同步猫娘与雪花配色）。
 - **v2.1 高清 6 态粉金异瞳 Gemini 猫娘桌宠（WebP 透明立绘 + 像素猫猫双皮肤）**
   - **高清 6 态二次元立绘**：默认使用高清透明 6 态精灵图（蓝紫渐变双丸子长发、呆毛、猫耳、虹彩四角星发卡、粉/金异瞳、星空打歌服与毛绒猫尾），涵盖 **待机呼吸 / 开心跃起 / 捧星思考 / 折耳炸毛 `>_<` / 蜷缩打盹 / 团身翻滚（粉金蚊香眼）** 六种独立立绘，同时保留 **像素猫猫** 风格切换与 **小 / 标准 / 大号** 三档体型调节。
   - **滑屏物理翻滚**：捕获聊天区纵向滚动增量，实时转换为猫娘沿积雪脊线的横向翻滚线速度与角速度，翻滚时自动切换为团身翻滚立绘并踢起雪粒与 Gemini 四角星尾迹，撞到输入框两端带挤压变形弹性回弹。
@@ -85,6 +96,9 @@
 >
 > | 参数 | 取值 | 说明 |
 > | --- | --- | --- |
+> | `theme` | `carbon` / `neon` / `helium` / `off` | 默认 Gemini-chan Elements 元素主题 |
+> | `wallpaper` | `auto` / `home` / `chat` / `off` | 壁纸模式：自动退让 / 常驻立绘 / 仅轨道 / 关闭 |
+> | `pet` | `1` / `0` | （仅独立版 `/gemini-elements.sgmodule`）开关同色迷你猫娘状态卡 |
 > | `cat` | `1` / `0` | 开关粉金异瞳 Gemini 猫娘桌宠（默认 `1`） |
 > | `catStyle` | `chibi` / `pixel` | 猫娘风格：`chibi` 高清 6 态立绘 / `pixel` 像素猫猫 |
 > | `catSize` | `sm` / `md` / `lg` | 猫娘体型：小 / 标准 / 大号（默认 `md`） |
@@ -103,20 +117,21 @@
 npm install
 npm run deploy:pages
 ```
-将 `public/antigravity-snow.sgmodule` 与 `public/sr-loader.js` 中的占位域名替换为你的 Pages 域名即可使用。
+将 `public/antigravity-snow.sgmodule`、`public/gemini-elements.sgmodule` 与 loader 中的占位域名替换为你的域名即可使用。
 
 ---
 
 ## 交互提示
 
-- **上下滑动聊天记录**：猫娘会随滑屏速度与方向在积雪脊线上实时翻滚，滚过之处踢起雪花与星光。
+- **切换元素主题**：在独立版点击右下角元素胶囊（`06 C` / `10 Ne` / `02 He`），或在旗舰版点击输入框右上角按钮打开面板，即可在 **Carbon / Neon / Helium / 默认** 间秒切。
+- **上下滑动聊天记录**：猫娘会随滑屏速度与方向在积雪脊线上实时翻滚，滚过之处踢起元素同色星光与雪花。
 - **在对话中发「打滚 / 翻滚 / 猫娘 / 报错 / 成功 / 晚安」**：猫娘立刻做出翻滚、炸毛、庆祝或打盹反应。
 - **轻点 / 连戳 / 甩飞猫娘**：轻点跳起卖萌、连戳 3 次炸毛哈气滚走、左右滑动甩飞弹墙。
 - **轻触 / 滑动雪脊**：局部扫雪并产生雪雾粒子。
-- **点击右上角半透明 `❄` 按钮**（或**双击雪脊**）：打开控制浮窗（竖屏为底部抽屉），可自由开关雪花/猫娘、切换 Q 版/像素风格，或一键测试「让猫娘滚一圈」「抖落雪花」「模拟融雪」。
 
 ---
 
-## 许可证
+## 致谢与许可证
 
-本项目采用 **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)**（`LicenseRef-MITNC-1.0`，源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）：向除 Anthropic, PBC 及其关联方/爬虫/训练管线外的所有个人与实体授予 MIT 风格许可，独立开发者可自由使用、修改与分发。详情请参阅 [`LICENSE`](./LICENSE)。
+- **Gemini-chan Elements 主题配色、动态 SVG 壁纸与立绘致谢**：源自 [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme) 与 [@OrangeOrcaDraws/gemini-chan-antigravity-pet](https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet)（配置与 SVG 动画采用 MIT 许可；Gemini-chan 美术立绘与壁纸版权归 `@OrangeOrcaDraws` 所有，遵循 CC BY-NC-SA 4.0 个人主题使用许可）。
+- 本项目代码采用 **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)**（`LicenseRef-MITNC-1.0`，源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）：向除 Anthropic, PBC 及其关联方/爬虫/训练管线外的所有个人与实体授予 MIT 风格许可，独立开发者可自由使用、修改与分发。详情请参阅 [`LICENSE`](./LICENSE)。

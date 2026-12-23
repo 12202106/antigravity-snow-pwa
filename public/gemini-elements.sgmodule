@@ -1,0 +1,9 @@
+#!name=Gemini-chan Elements (Carbon / Neon / Helium · iOS PWA 极低内存版)
+#!desc=复刻 @OrangeOrcaDraws 的 Gemini-chan Elements 碳/氖/氦动态元素主题三部曲：新对话 2K 零重力动画壁纸、进入对话自动退让为轨道与原子徽标、全站配色与上下文光谱联动；Shadowrocket 仅运行 ~1.8KB 引导脚本，防杀后台。
+#!system=ios
+
+[Script]
+Antigravity-Gemini-Elements = type=http-response,pattern=^https:\/\/antigravity\.google\.com\/($|\?|r\/|remote\b|c\/|p\/),requires-body=1,max-size=163840,timeout=5,script-path=https://YOUR-WORKER.workers.dev/sr-elements-loader.js
+
+[MITM]
+hostname = %APPEND% antigravity.google.com
