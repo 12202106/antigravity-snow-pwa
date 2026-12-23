@@ -1,11 +1,12 @@
 {
   "name": "antigravity-snow-pwa",
-  "version": "3.0.0",
+  "version": "3.4.0",
   "license": "LicenseRef-MITNC-1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs",
     "deploy:worker": "node scripts/build.mjs && npx wrangler deploy",
     "deploy:pages": "node scripts/build.mjs && npx wrangler pages deploy public --project-name antigravity-snow-pwa"
   },

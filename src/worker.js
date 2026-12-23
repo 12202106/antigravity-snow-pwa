@@ -18,6 +18,7 @@ import {
   SR_LOADER_TEMPLATE,
   USERSCRIPT_HEADER,
 } from './generated-assets.js';
+import { buildStudioHtml } from './studio-html.js';
 
 let cachedCatgirlBytes = null;
 function getCatgirlBytes() {
@@ -180,6 +181,18 @@ function parseEdgeDefaults(searchParams) {
     out.elementWallpaperMode = wallpaper;
   }
 
+  const particles = searchParams.get('particles');
+  if (
+    particles === 'auto' ||
+    particles === 'snow' ||
+    particles === 'carbon' ||
+    particles === 'neon' ||
+    particles === 'helium' ||
+    particles === 'sakura'
+  ) {
+    out.particleStyle = particles;
+  }
+
   const cap = Number.parseInt(searchParams.get('cap') || '', 10);
   if (Number.isFinite(cap) && cap >= 16000 && cap <= 2000000) out.fallbackMaxTokens = cap;
 
@@ -230,6 +243,7 @@ const SNOW_QUERY_KEYS = [
   'fps',
   'frost',
   'snow',
+  'particles',
   'puffs',
   'cat',
   'catStyle',
@@ -350,15 +364,19 @@ function buildIndexHtml(origin) {
 </head>
 <body>
   <div class="wrap">
-    <h1>✦ Gemini-chan Elements &amp; Antigravity 3.0 (MITM + 油猴)</h1>
+    <h1>✦ Gemini-chan Elements &amp; Antigravity 3.4 (MITM + 油猴)</h1>
     <div style="margin-bottom: 10px;">
       <span class="badge">06 C Carbon 暗金</span>
       <span class="badge">10 Ne Neon 霓虹</span>
       <span class="badge">02 He Helium 浅色</span>
-      <span class="badge">新对话立绘 / 编码自动退让</span>
+      <span class="badge">v3.3 元素/季节粒子</span>
+      <span class="badge">v3.4 /studio 主题工坊</span>
       <span class="badge">Shadowrocket ~1.8KB</span>
     </div>
-    <div class="sub">复刻 @OrangeOrcaDraws 的 Gemini-chan Elements 碳/氖/氦动态主题三部曲，并通过 Cloudflare 边缘缓存代理 2K 动态 SVG 壁纸；同时完整保留 Antigravity 飘雪积雪 + 6 态粉金异瞳 Gemini 猫娘桌宠。</div>
+    <div class="sub">复刻 @OrangeOrcaDraws 的 Gemini-chan Elements 碳/氖/氦动态主题三部曲，并通过 Cloudflare 边缘缓存代理 2K 动态 SVG 壁纸；集成元素/樱花粒子物理引擎、代码块玻璃化护眼美化与 6 态粉金异瞳 Gemini 猫娘桌宠。</div>
+    <div style="margin-bottom: 14px;">
+      <a class="btn" href="${origin}/studio" style="background:linear-gradient(105deg,#3d6cd4,#b84967);">🎨 打开可视化主题工坊 (/studio) · 实时预览并定制专属模块</a>
+    </div>
 
     <div class="card">
       <strong>1. Gemini-chan Elements 独立主题版（轻量无雪花 · 推荐纯主题用户）</strong>
@@ -391,7 +409,7 @@ function buildIndexHtml(origin) {
     </div>
 
     <div class="card">
-      <strong>2. All-in-One v3.0 旗舰版（Elements 元素主题 + 飘雪积雪 + 6 态 Gemini 猫娘）</strong>
+      <strong>2. All-in-One v3.4 旗舰版（Elements 元素主题 + 元素/樱花粒子 + 6 态 Gemini 猫娘）</strong>
       <div style="margin-top: 10px;">
         <a class="btn" href="${srInstallUrl}">Shadowrocket 一键安装旗舰版</a>
         <a class="btn btn-sec" href="${userScriptUrl}">安装油猴脚本 (.user.js)</a>
@@ -399,7 +417,7 @@ function buildIndexHtml(origin) {
       </div>
       <code>${moduleUrl}</code>
       <div style="font-size: 12.5px; opacity: 0.78; margin-top: 8px;">
-        支持全参数预设（例：<code>?theme=neon&amp;depth=1.6&amp;catSize=lg</code>）。已安装旧版模块的用户直接刷新 PWA 即可自动热更新至 v3.0，猫娘星尘、台词气泡、上下文光谱条与雪花明暗自动同步当前元素！
+        支持全参数预设（例：<code>?theme=neon&amp;particles=neon&amp;depth=1.6&amp;catSize=lg</code>）。已安装旧版模块的用户直接刷新 PWA 即可自动热更新至 v3.4！
       </div>
     </div>
 
@@ -440,7 +458,7 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '3.0.0',
+          version: '3.4.0',
           themesUpstreamSha: THEME_UPSTREAM_SHA,
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,
@@ -753,6 +771,16 @@ export default {
       return new Response(`${USERSCRIPT_HEADER}\n${prefix}\n${snowJs}`, {
         headers: {
           'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    if (pathname === '/studio' || pathname === '/studio/') {
+      return new Response(buildStudioHtml(url.origin), {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'public, max-age=300',
           'X-Content-Type-Options': 'nosniff',
         },

@@ -62,8 +62,8 @@ const srElementsLoaderTemplate = makeSrLoaderTemplate(
 const { prefix: srInlinePrefix, suffix: srInlineSuffix } = makeSrInlineWrapper('data-agy-sr-snow');
 const { prefix: srElementsInlinePrefix, suffix: srElementsInlineSuffix } = makeSrInlineWrapper('data-agy-sr-elements');
 
-const moduleLoaderTemplate = `#!name=Antigravity 3.0 Elements + Snow & Gemini Catgirl (iOS PWA · 极低内存版)
-#!desc=通过 Cloudflare Workers 下发压缩引擎（Gemini-chan Elements 碳/氖/氦动态主题 + 飘雪积雪 + 高清 6 态粉金异瞳 Gemini 猫娘），Shadowrocket 仅运行 ~1.8KB 引导脚本并限制 HTML 路由与 160KB 上限，防杀后台；保留原站全部 CSP 与认证头。
+const moduleLoaderTemplate = `#!name=Antigravity 3.4 Elements + Particles & Gemini Catgirl (iOS PWA · 极低内存版)
+#!desc=通过 Cloudflare Workers 下发压缩引擎（Gemini-chan Elements 碳/氖/氦动态主题 + 元素/樱花/冬雪物理粒子 + 高清 6 态粉金异瞳 Gemini 猫娘），Shadowrocket 仅运行 ~1.8KB 引导脚本并限制 HTML 路由与 160KB 上限，防杀后台；保留原站全部 CSP 与认证头。
 #!system=ios
 
 [Script]
@@ -73,8 +73,8 @@ Antigravity-Snow-PWA = type=http-response,pattern=^https:\\/\\/antigravity\\.goo
 hostname = %APPEND% antigravity.google.com
 `;
 
-const moduleInlineTemplate = `#!name=Antigravity 3.0 Elements + Snow & Gemini Catgirl (iOS PWA · 内联压缩备用版)
-#!desc=压缩后的内联注入备用版本（元素主题 + 雪花 + 高清 Gemini 猫娘，仅当 Safari 无法直连 Cloudflare 时使用）；仍限制仅匹配 HTML 导航路由与 160KB 缓冲。
+const moduleInlineTemplate = `#!name=Antigravity 3.4 Elements + Particles & Gemini Catgirl (iOS PWA · 内联压缩备用版)
+#!desc=压缩后的内联注入备用版本（元素主题 + 元素/樱花/冬雪粒子 + 高清 Gemini 猫娘，仅当 Safari 无法直连 Cloudflare 时使用）；仍限制仅匹配 HTML 导航路由与 160KB 缓冲。
 #!system=ios
 
 [Script]

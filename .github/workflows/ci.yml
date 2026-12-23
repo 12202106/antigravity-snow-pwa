@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build bundles
+        run: npm run build
+
+      - name: Syntax check source and built bundles
+        run: |
+          node --check userscript/antigravity-remote-snow.user.js
+          node --check userscript/gemini-chan-elements.user.js
+          node --check src/worker.js
+          node --check src/studio-html.js
+          node --check public/snow.min.js
+          node --check public/elements.min.js
+          node --check public/sr-loader.js
+          node --check public/sr-elements-loader.js
+
+      - name: Run automated test suite
+        env:
+          OFFLINE: '1'
+        run: npm test

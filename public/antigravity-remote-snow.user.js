@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Antigravity Remote Control 2.0 Snow, Frost, Gemini Catgirl & Elements Theme (iOS / iPad / Web)
+// @name         Antigravity Remote Control 3.4 Elements, Particles & Gemini Catgirl FX (iOS / iPad / Web)
 // @namespace    https://antigravity.google.com/
-// @version      3.0.0
-// @description  在 iPhone / iPad 与桌面网页版 Antigravity 上还原 AGY 2.0 飘雪、边角霜花、实时上下文积雪、6 态粉金异瞳 Gemini 猫娘桌宠，并集成 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）动态元素主题三部曲与自动退让壁纸、同色猫娘与上下文光谱联动。
+// @version      3.4.0
+// @description  在 iPhone / iPad 与桌面网页版 Antigravity 上集成 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）动态元素主题三部曲、元素/季节粒子物理引擎（冬雪/碳晶/霓虹/氦泡/樱花）、输入框边角霜花、实时上下文积雪与 6 态粉金异瞳 Gemini 猫娘桌宠。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
 // @run-at       document-idle
@@ -24,6 +24,7 @@
   const DEFAULT_SETTINGS = {
     enabled: true,
     snowEnabled: true,
+    particleStyle: 'auto', // 'auto' | 'snow' | 'carbon' | 'neon' | 'helium' | 'sakura'
     frostEnabled: true,
     puffsEnabled: true,
     catEnabled: true,
@@ -112,6 +113,91 @@
     mistRgb: '148,190,234',
     mistAlpha: 0.13,
   });
+
+  // v3.3 Elemental & Seasonal Particle Palettes
+  const SNOW_CARBON = Object.freeze({
+    ...SNOW_DARK,
+    flakeRgb: '242,217,155',
+    puffRgb: '226,192,125',
+    driftTopRgba: 'rgba(255,248,230,0.98)',
+    driftUpperRgba: 'rgba(240,224,186,0.94)',
+    driftMidRgba: 'rgba(188,200,228,0.90)',
+    driftBottomRgba: 'rgba(118,136,178,0.88)',
+    backDriftTopRgba: 'rgba(226,192,125,0.52)',
+    backDriftBottomRgba: 'rgba(90,141,238,0.44)',
+    rimGlowRgba: 'rgba(242,217,155,0.62)',
+    rimCrispRgba: 'rgba(255,248,225,0.96)',
+    driftStrokeRgba: 'rgba(226,192,125,0.38)',
+    glintRgb: '255,242,204',
+    mistRgb: '226,192,125',
+  });
+
+  const SNOW_NEON = Object.freeze({
+    ...SNOW_DARK,
+    flakeRgb: '255,148,166',
+    puffRgb: '235,124,142',
+    driftTopRgba: 'rgba(255,232,238,0.98)',
+    driftUpperRgba: 'rgba(245,186,204,0.94)',
+    driftMidRgba: 'rgba(196,158,236,0.90)',
+    driftBottomRgba: 'rgba(136,104,198,0.88)',
+    backDriftTopRgba: 'rgba(235,124,142,0.52)',
+    backDriftBottomRgba: 'rgba(155,138,255,0.46)',
+    rimGlowRgba: 'rgba(255,126,152,0.64)',
+    rimCrispRgba: 'rgba(255,236,242,0.96)',
+    driftStrokeRgba: 'rgba(235,124,142,0.42)',
+    glintRgb: '255,214,224',
+    mistRgb: '235,124,142',
+  });
+
+  const SNOW_HELIUM = Object.freeze({
+    ...SNOW_LIGHT,
+    flakeRgb: '59,113,220',
+    puffRgb: '78,158,236',
+    driftTopRgba: 'rgba(255,255,255,0.99)',
+    driftUpperRgba: 'rgba(234,244,255,0.97)',
+    driftMidRgba: 'rgba(198,222,250,0.94)',
+    driftBottomRgba: 'rgba(164,196,238,0.92)',
+    rimGlowRgba: 'rgba(255,246,214,0.84)',
+    rimCrispRgba: 'rgba(255,255,255,0.99)',
+    driftStrokeRgba: 'rgba(59,113,220,0.34)',
+    glintRgb: '255,236,184',
+    mistRgb: '120,176,244',
+  });
+
+  const SNOW_SAKURA = Object.freeze({
+    ...SNOW_DARK,
+    flakeRgb: '255,196,218',
+    puffRgb: '255,182,210',
+    driftTopRgba: 'rgba(255,245,250,0.99)',
+    driftUpperRgba: 'rgba(255,222,236,0.96)',
+    driftMidRgba: 'rgba(248,188,214,0.92)',
+    driftBottomRgba: 'rgba(222,150,186,0.88)',
+    backDriftTopRgba: 'rgba(255,204,224,0.64)',
+    backDriftBottomRgba: 'rgba(224,158,192,0.52)',
+    rimGlowRgba: 'rgba(255,216,234,0.68)',
+    rimCrispRgba: 'rgba(255,248,252,0.98)',
+    driftStrokeRgba: 'rgba(255,186,214,0.40)',
+    glintRgb: '255,236,244',
+    mistRgb: '255,198,222',
+  });
+
+  function resolveEffectiveParticleStyle(settings) {
+    const raw = (settings && settings.particleStyle) || 'auto';
+    if (raw === 'snow' || raw === 'carbon' || raw === 'neon' || raw === 'helium' || raw === 'sakura') {
+      return raw;
+    }
+    const el = settings && settings.elementTheme;
+    if (el === 'carbon' || el === 'neon' || el === 'helium') return el;
+    return 'snow';
+  }
+
+  function resolveSnowPalette(isLight, particleStyle) {
+    if (particleStyle === 'carbon') return SNOW_CARBON;
+    if (particleStyle === 'neon') return SNOW_NEON;
+    if (particleStyle === 'helium') return SNOW_HELIUM;
+    if (particleStyle === 'sakura') return isLight ? { ...SNOW_SAKURA, isLight: true, contactShadowRgba: 'rgba(180,104,142,0.22)' } : SNOW_SAKURA;
+    return isLight ? SNOW_LIGHT : SNOW_DARK;
+  }
 
   // ============================================================================
   // 2. Utilities (Trusted Types safe: zero innerHTML, zero Object.prototype edits)
@@ -855,7 +941,8 @@
         return puffs.length > 0 || mistPuffs.length > 0;
       },
 
-      stepAndDraw(ctx, timeSec, dt, palette, drawFlakes) {
+      stepAndDraw(ctx, timeSec, dt, palette, drawFlakes, particleMode) {
+        const mode = particleMode || 'snow';
         const len = drift.length;
         ctx.clearRect(0, 0, canvasW, canvasH);
         if (canvasW <= 0 || canvasH <= 0 || len <= edgeInset * 2) return;
@@ -887,47 +974,143 @@
               Math.round((16 + 32 * Math.pow(frac, 0.9)) * flakeScale * widthFactor)
             );
             ensureFlakePool(activeCount);
-            const flakeSprite = getSoftFlakeSprite(palette);
+            const isRising = mode === 'carbon' || mode === 'neon' || mode === 'helium';
+            const flakeSprite = mode === 'snow' ? getSoftFlakeSprite(palette) : null;
             ctx.fillStyle = 'rgb(' + palette.flakeRgb + ')';
 
             for (let i = 0; i < activeCount; i++) {
               const f = flakes[i];
               const prevY = f.y;
-              f.y += f.vy * dt;
-              f.x += Math.sin(timeSec * f.sw + f.ph) * 7 * dt;
 
-              const col = Math.round(f.x - ridge.x);
-              if (col > 8 && col < len - 8) {
-                const surfaceY = ridge.y + cornerDrop[col] - drift[col];
-                if (prevY < surfaceY && f.y >= surfaceY) {
-                  let deposited = false;
-                  for (let dx = -7; dx <= 7; dx++) {
-                    const pIdx = col + dx;
-                    if (pIdx >= 0 && pIdx < len) {
-                      const localMax =
-                        baseDrift[pIdx] + bumpCap * clamp01((Math.min(pIdx, len - 1 - pIdx) - edgeInset) / 36);
-                      const nextH = Math.min(localMax, drift[pIdx] + 0.24 * f.r * Math.exp(-(dx * dx) / 14));
-                      if (nextH > drift[pIdx]) {
-                        drift[pIdx] = nextH;
-                        deposited = true;
+              if (isRising) {
+                // Zero-gravity upward drift for Carbon prisms, Neon filaments, and Helium bubbles
+                const speedMul = mode === 'helium' ? 0.62 : mode === 'neon' ? 0.85 : 0.68;
+                f.y -= f.vy * speedMul * dt;
+                f.x += Math.sin(timeSec * f.sw * 1.15 + f.ph) * (mode === 'helium' ? 10 : 6.5) * dt;
+                if (f.y < -6 || f.y > ridge.y + 8) {
+                  f.x = ridge.x + 12 + rng() * Math.max(10, ridge.w - 24);
+                  f.y = ridge.y - 2 - rng() * 14;
+                }
+              } else if (mode === 'sakura') {
+                f.y += f.vy * 0.72 * dt;
+                f.x += (9 + Math.sin(timeSec * f.sw * 1.6 + f.ph) * 14) * dt;
+                if (f.x > canvasW + 8) f.x = -4;
+                if (f.y > ridge.y + 6) {
+                  resetFlake(f, true);
+                }
+              } else {
+                f.y += f.vy * dt;
+                f.x += Math.sin(timeSec * f.sw + f.ph) * 7 * dt;
+
+                const col = Math.round(f.x - ridge.x);
+                if (col > 8 && col < len - 8) {
+                  const surfaceY = ridge.y + cornerDrop[col] - drift[col];
+                  if (prevY < surfaceY && f.y >= surfaceY) {
+                    let deposited = false;
+                    for (let dx = -7; dx <= 7; dx++) {
+                      const pIdx = col + dx;
+                      if (pIdx >= 0 && pIdx < len) {
+                        const localMax =
+                          baseDrift[pIdx] + bumpCap * clamp01((Math.min(pIdx, len - 1 - pIdx) - edgeInset) / 36);
+                        const nextH = Math.min(localMax, drift[pIdx] + 0.24 * f.r * Math.exp(-(dx * dx) / 14));
+                        if (nextH > drift[pIdx]) {
+                          drift[pIdx] = nextH;
+                          deposited = true;
+                        }
                       }
                     }
+                    if (deposited) pathDirty = true;
+                    resetFlake(f, true);
+                    continue;
                   }
-                  if (deposited) pathDirty = true;
+                }
+
+                if (f.y > canvasH + 4) {
                   resetFlake(f, true);
-                  continue;
                 }
               }
 
-              if (f.y > canvasH + 4) {
-                resetFlake(f, true);
-              }
-
               const fadeTop = clamp01(f.y / 22);
-              const fadeBottom = f.y > ridge.y + 4 ? clamp01(1 - (f.y - (ridge.y + 4)) / 18) : 1;
+              const fadeBottom = isRising
+                ? clamp01((ridge.y - f.y + 2) / 16)
+                : f.y > ridge.y + 4
+                  ? clamp01(1 - (f.y - (ridge.y + 4)) / 18)
+                  : 1;
               const alpha = f.a * palette.flakeAlphaScale * fadeTop * fadeBottom;
-              if (alpha > 0.01) {
-                ctx.globalAlpha = clamp01(alpha);
+              if (alpha <= 0.01) continue;
+
+              ctx.globalAlpha = clamp01(alpha);
+              if (mode === 'carbon') {
+                // Faceted glass-diamond prism (champagne gold & ice blue)
+                const sz = 1.6 + f.r * 1.45;
+                const isGold = i % 2 === 0;
+                ctx.save();
+                ctx.translate(f.x, f.y);
+                ctx.rotate(Math.sin(timeSec * 0.9 + f.ph) * 0.32);
+                ctx.beginPath();
+                ctx.moveTo(0, -sz * 1.35);
+                ctx.lineTo(sz * 0.72, 0);
+                ctx.lineTo(0, sz * 1.35);
+                ctx.lineTo(-sz * 0.72, 0);
+                ctx.closePath();
+                ctx.fillStyle = isGold ? 'rgba(242,217,155,0.42)' : 'rgba(184,204,255,0.40)';
+                ctx.fill();
+                ctx.strokeStyle = isGold ? '#FFF2CC' : '#DCE8FF';
+                ctx.lineWidth = 0.75;
+                ctx.stroke();
+                ctx.restore();
+              } else if (mode === 'neon') {
+                // 640nm neon discharge spark & vertical filament
+                const isFil = i % 3 === 0;
+                const colHex = i % 3 === 0 ? '#FF626E' : i % 3 === 1 ? '#B89CF5' : '#FFA86B';
+                if (isFil) {
+                  const h = 4.5 + f.r * 3.8;
+                  ctx.strokeStyle = colHex;
+                  ctx.lineWidth = 1.15;
+                  ctx.lineCap = 'round';
+                  ctx.beginPath();
+                  ctx.moveTo(f.x, f.y - h * 0.5);
+                  ctx.lineTo(f.x, f.y + h * 0.5);
+                  ctx.stroke();
+                } else {
+                  ctx.fillStyle = colHex;
+                  ctx.beginPath();
+                  ctx.arc(f.x, f.y, 0.9 + f.r * 0.78, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              } else if (mode === 'helium') {
+                // Buoyant iridescent helium bubble with specular dot
+                const br = 1.6 + f.r * 1.45;
+                ctx.strokeStyle = i % 3 === 0 ? 'rgba(216,155,50,0.72)' : 'rgba(59,113,220,0.68)';
+                ctx.fillStyle = i % 3 === 0 ? 'rgba(255,244,210,0.34)' : 'rgba(196,226,255,0.36)';
+                ctx.lineWidth = 0.85;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, br, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,0.88)';
+                ctx.beginPath();
+                ctx.arc(f.x - br * 0.32, f.y - br * 0.32, Math.max(0.55, br * 0.24), 0, Math.PI * 2);
+                ctx.fill();
+              } else if (mode === 'sakura') {
+                // Tumbling 3D cherry blossom petal
+                const pr = 2.0 + f.r * 1.35;
+                const rot = timeSec * 1.1 + f.ph;
+                const flip = 0.35 + 0.65 * Math.abs(Math.cos(timeSec * 1.7 + f.ph));
+                ctx.save();
+                ctx.translate(f.x, f.y);
+                ctx.rotate(rot);
+                ctx.scale(1, flip);
+                ctx.fillStyle = i % 3 === 0 ? '#FFF0F6' : i % 3 === 1 ? '#FFC2DA' : '#FFA6C9';
+                ctx.beginPath();
+                ctx.moveTo(0, -pr);
+                ctx.bezierCurveTo(pr * 0.95, -pr * 0.55, pr * 0.85, pr * 0.75, 0, pr);
+                ctx.bezierCurveTo(-pr * 0.85, pr * 0.75, -pr * 0.95, -pr * 0.55, 0, -pr);
+                ctx.fill();
+                ctx.restore();
+              } else {
+                // Authentic winter bokeh snowflake
+                ctx.fillStyle = 'rgb(' + palette.flakeRgb + ')';
                 if (flakeSprite && f.r >= 0.95) {
                   const sz = f.r * 3.1;
                   ctx.drawImage(flakeSprite, f.x - sz * 0.5, f.y - sz * 0.5, sz, sz);
@@ -3300,7 +3483,30 @@
       ':root[data-agy-element-ui="1"] pre {',
       '  background-color: var(--agy-el-code-glass) !important;',
       '  border: 1px solid var(--agy-el-border-strong) !important;',
+      '  border-radius: 12px !important;',
+      '  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16), inset 0 1px 0 var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(12px);',
+      '  -webkit-backdrop-filter: blur(12px);',
+      '  overflow-x: auto;',
+      '  -webkit-overflow-scrolling: touch;',
+      '  overscroll-behavior-x: contain;',
+      '  touch-action: pan-x pan-y;',
       '}',
+      ':root[data-agy-element-ui="1"] :not(pre) > code {',
+      '  background-color: color-mix(in srgb, var(--agy-el-brand) 13%, var(--agy-el-card-glass)) !important;',
+      '  border: 1px solid var(--agy-el-border) !important;',
+      '  border-radius: 5px;',
+      '  padding: 0.1em 0.35em;',
+      '}',
+      ':root[data-agy-element-ui="1"] * {',
+      '  scrollbar-width: thin;',
+      '  scrollbar-color: var(--agy-el-card-border-strong) transparent;',
+      '}',
+      ':root[data-agy-element-ui="1"] ::-webkit-scrollbar { width: 6px; height: 6px; }',
+      ':root[data-agy-element-ui="1"] ::-webkit-scrollbar-track { background: transparent; }',
+      ':root[data-agy-element-ui="1"] ::-webkit-scrollbar-thumb { background: var(--agy-el-card-border-strong); border-radius: 999px; }',
+      ':root[data-agy-element-ui="1"] ::-webkit-scrollbar-thumb:hover { background: var(--agy-el-brand); }',
+      ':root[data-agy-element-ui="1"] ::selection { background: color-mix(in srgb, var(--agy-el-brand) 34%, transparent); }',
       ':root[data-agy-element-ctx="1"] [data-testid="context-usage-indicator"] svg circle:last-of-type {',
       '  stroke: var(--agy-el-brand) !important;',
       '}',
@@ -4139,8 +4345,9 @@
 
       resetCanvasTransform(this.snowCtx, this.dpr);
       if (snowOn) {
-        const pal = this.isLight ? SNOW_LIGHT : SNOW_DARK;
-        this.snowEngine.stepAndDraw(this.snowCtx, timeSec, dt, pal, animateSnow);
+        const pMode = resolveEffectiveParticleStyle(this.settings);
+        const pal = resolveSnowPalette(this.isLight, pMode);
+        this.snowEngine.stepAndDraw(this.snowCtx, timeSec, dt, pal, animateSnow, pMode);
       } else {
         this.snowCtx.clearRect(0, 0, this.lastCanvasW, this.lastCanvasH);
       }
@@ -4488,8 +4695,47 @@
         }),
       ]);
 
+      const particleStyleLabel = createEl('div', {
+        textContent: '粒子特效风格 (自动跟随元素或手动选择)',
+        style: { marginTop: '6px', fontSize: '11.5px', opacity: '0.8' },
+      });
+      const particleStyleRow1 = makePillGroup(
+        [
+          { label: '自动', value: 'auto' },
+          { label: '冬雪', value: 'snow' },
+          { label: '樱花', value: 'sakura' },
+        ],
+        settings.particleStyle || 'auto',
+        (val) => {
+          settings.particleStyle = val;
+          saveSettings(settings);
+          onSettingsChanged();
+          const attRef = activeAttachment;
+          const ancRef = activeAnchor;
+          close();
+          if (attRef && ancRef) open(attRef, ancRef);
+        }
+      );
+      const particleStyleRow2 = makePillGroup(
+        [
+          { label: '碳晶 C', value: 'carbon' },
+          { label: '霓虹 Ne', value: 'neon' },
+          { label: '氦泡 He', value: 'helium' },
+        ],
+        settings.particleStyle || 'auto',
+        (val) => {
+          settings.particleStyle = val;
+          saveSettings(settings);
+          onSettingsChanged();
+          const attRef = activeAttachment;
+          const ancRef = activeAnchor;
+          close();
+          if (attRef && ancRef) open(attRef, ancRef);
+        }
+      );
+
       const depthLabel = createEl('div', {
-        textContent: '积雪厚度与雪量',
+        textContent: '积雪厚度与粒子密度',
         style: { marginTop: '6px', fontSize: '11.5px', opacity: '0.8' },
       });
       const depthPills = makePillGroup(
@@ -4627,7 +4873,10 @@
         catStyleLabel,
         catStylePills,
         catSizePills,
-        makeToggleRow('飘雪与上下文积雪', 'snowEnabled'),
+        makeToggleRow('粒子与上下文积雪', 'snowEnabled'),
+        particleStyleLabel,
+        particleStyleRow1,
+        particleStyleRow2,
         makeToggleRow('输入框边角霜花', 'frostEnabled'),
         makeToggleRow('打字 / 触摸抖雪粒子', 'puffsEnabled'),
         makeToggleRow('60fps 高帧率模式', 'smooth60fps'),
@@ -4844,13 +5093,22 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '3.0.0',
+      version: '3.4.0',
       reconcile: reconcileComposers,
       setElementTheme: (key) => {
         if (key !== 'off' && !ELEMENTS_THEMES[key]) return;
         settings.elementTheme = key;
         saveSettings(settings);
         elementsEngine.apply(settings);
+        attachments.forEach((att) => {
+          att.settings = settings;
+          att.applySettingsVisuals();
+        });
+      },
+      setParticleStyle: (style) => {
+        if (!['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura'].includes(style)) return;
+        settings.particleStyle = style;
+        saveSettings(settings);
         attachments.forEach((att) => {
           att.settings = settings;
           att.applySettingsVisuals();

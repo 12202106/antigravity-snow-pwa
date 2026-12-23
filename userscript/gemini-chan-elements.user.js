@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini-chan Elements Theme (Carbon / Neon / Helium) for Antigravity Web & iOS PWA
 // @namespace    https://antigravity.google.com/
-// @version      1.0.0
+// @version      1.1.0
 // @description  复刻 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）动态元素主题三部曲：新对话 2K 零重力动画壁纸、进入对话/写代码自动退让为无角色轨道与原子徽标、全站配色与上下文光谱条联动，以及可选的同色系迷你猫娘状态卡片。适配桌面端与 iPhone / iPad PWA（支持 Shadowrocket MITM 与油猴）。
 // @author       Antigravity (Ported from OrangeOrcaDraws/gemini-chan-theme)
 // @match        https://antigravity.google.com/*
@@ -645,8 +645,41 @@
       ':root[data-agy-element-ui="1"] pre {',
       '  background-color: var(--agy-el-code-glass) !important;',
       '  border: 1px solid var(--agy-el-border-strong) !important;',
-      '  backdrop-filter: blur(10px);',
-      '  -webkit-backdrop-filter: blur(10px);',
+      '  border-radius: 12px !important;',
+      '  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16), inset 0 1px 0 var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(12px);',
+      '  -webkit-backdrop-filter: blur(12px);',
+      '  overflow-x: auto;',
+      '  -webkit-overflow-scrolling: touch;',
+      '  overscroll-behavior-x: contain;',
+      '  touch-action: pan-x pan-y;',
+      '}',
+      ':root[data-agy-element-ui="1"] :not(pre) > code {',
+      '  background-color: color-mix(in srgb, var(--agy-el-brand) 13%, var(--agy-el-card-glass)) !important;',
+      '  border: 1px solid var(--agy-el-border) !important;',
+      '  border-radius: 5px;',
+      '  padding: 0.1em 0.35em;',
+      '}',
+      ':root[data-agy-element-ui="1"] * {',
+      '  scrollbar-width: thin;',
+      '  scrollbar-color: var(--agy-el-card-border-strong) transparent;',
+      '}',
+      ':root[data-agy-element-ui="1"] ::-webkit-scrollbar {',
+      '  width: 6px;',
+      '  height: 6px;',
+      '}',
+      ':root[data-agy-element-ui="1"] ::-webkit-scrollbar-track {',
+      '  background: transparent;',
+      '}',
+      ':root[data-agy-element-ui="1"] ::-webkit-scrollbar-thumb {',
+      '  background: var(--agy-el-card-border-strong);',
+      '  border-radius: 999px;',
+      '}',
+      ':root[data-agy-element-ui="1"] ::-webkit-scrollbar-thumb:hover {',
+      '  background: var(--agy-el-brand);',
+      '}',
+      ':root[data-agy-element-ui="1"] ::selection {',
+      '  background: color-mix(in srgb, var(--agy-el-brand) 34%, transparent);',
       '}',
       ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] main,',
       ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] .surface-composer,',

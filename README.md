@@ -1,15 +1,15 @@
-# Antigravity 3.0 Elements, Snow, Frost & Gemini Catgirl FX (iOS / iPadOS PWA & Web)
+# Antigravity 3.4 Elements, Particles, Studio & Gemini Catgirl FX (iOS / iPadOS PWA & Web)
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0_(NO_CLAUDE)-blue.svg)](./LICENSE)
 
 在 **iPhone / iPad（Safari 及主屏幕独立 PWA）** 与桌面网页版的 Antigravity（`https://antigravity.google.com/`）上，提供 **Shadowrocket MITM 极低内存注入 + 油猴脚本** 双版本：
 
-- **v3.0 新增 · Gemini-chan Elements（Carbon `06 C` / Neon `10 Ne` / Helium `02 He`）动态元素主题三部曲**（复刻自 [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)）：
-  - **新对话主页 2K 零重力动画壁纸**：Gemini 酱浮空悬浮、电子轨道旋转、星尘/晶棱/霓虹丝/氦气泡向上飘浮与元素周期表 HUD；
-  - **进入对话/写代码自动退让**：检测到会话消息后平滑淡出人物壁纸，切换为无角色扫掠轨道（`chat-*.svg`）与右上角原子轨道徽标（`chatcol-*.svg`），阅读与写代码零干扰；
-  - **全站配色与猫娘/上下文光谱联动**：自动同步全站 16 项元素色板、明暗模式（Carbon/Neon 暗色、Helium 浅色）、上下文进度环与光谱条、猫娘星尘与台词气泡；同时提供 **独立轻量主题版**（`gemini-chan-elements.user.js` / `gemini-elements.sgmodule`）与 **All-in-One 旗舰版**；
-- **飘雪与霜花**：随上下文长度变化的 3D 蓬松圆角积雪、`/compact` 融雪爆散、输入框边角分形霜花、打字/发送/触控抖雪粒子；
-- **粉金异瞳 Gemini 猫娘桌宠**：蹲在输入框积雪脊线上，支持 **随聊天滑屏与对话内容/AI 流式输出实时物理翻滚**、雪地踢雪花、边缘弹性回弹、单戳跳跃/三连戳炸毛哈气/左右甩飞，以及 **高清 6 态立绘 / 像素猫猫** 双皮肤切换。
+- **v3.0–v3.4 · Gemini-chan Elements（Carbon `06 C` / Neon `10 Ne` / Helium `02 He`）动态元素主题与工坊**（复刻自 [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)）：
+  - **新对话主页 2K 零重力动画壁纸 & 进入对话自动退让**：新对话浮空立绘，写代码时自动退让为无角色扫掠轨道与原子徽标；
+  - **v3.1 代码块玻璃质感 & 护眼滚动条 + 自动化测试 CI**：代码块圆角玻璃磨砂、iOS 横滑防误触手势、元素色细滚动条，以及 `npm test` + GitHub Actions CI；
+  - **v3.3 元素/季节粒子物理引擎**：输入框顶栏粒子支持 **自动跟随当前元素** 或手动切换 **冬雪 / Carbon 晶棱 / Neon 640nm 霓虹火花 / Helium 上浮氦气泡 / 春日樱花花瓣**；
+  - **v3.4 Worker 可视化主题工坊（`/studio`）**：浏览器内实时切换桌面/iPhone 竖屏、Home/Chat 视图与粒子风格，一键生成带参 Shadowrocket 模块链接；
+- **全站配色与猫娘/上下文光谱联动**：自动同步全站 16 项元素色板、明暗模式、上下文进度环与光谱条、猫娘星尘与台词气泡；同时提供 **独立轻量主题版**（`gemini-chan-elements.user.js` / `gemini-elements.sgmodule`）与 **All-in-One 旗舰版**。
 
 同时提供 **Cloudflare Workers + Shadowrocket 极低内存注入架构**，解决 iOS 主屏幕 PWA 无法加载 Safari 扩展以及 Shadowrocket `NEPacketTunnelProvider` 高水位内存（50MB Jetsam）杀后台的问题。
 
@@ -98,6 +98,7 @@
 > | --- | --- | --- |
 > | `theme` | `carbon` / `neon` / `helium` / `off` | 默认 Gemini-chan Elements 元素主题 |
 > | `wallpaper` | `auto` / `home` / `chat` / `off` | 壁纸模式：自动退让 / 常驻立绘 / 仅轨道 / 关闭 |
+> | `particles` | `auto` / `snow` / `carbon` / `neon` / `helium` / `sakura` | 粒子风格：自动跟随元素 / 冬雪 / 碳晶 / 霓虹 / 氦泡 / 樱花 |
 > | `pet` | `1` / `0` | （仅独立版 `/gemini-elements.sgmodule`）开关同色迷你猫娘状态卡 |
 > | `cat` | `1` / `0` | 开关粉金异瞳 Gemini 猫娘桌宠（默认 `1`） |
 > | `catStyle` | `chibi` / `pixel` | 猫娘风格：`chibi` 高清 6 态立绘 / `pixel` 像素猫猫 |
