@@ -30,6 +30,295 @@ function runSrLoader(code, response) {
   return result;
 }
 
+function createMockDomSandbox() {
+  const storage = new Map();
+  const timers = new Set();
+  const intervals = new Set();
+
+  function makeClassList() {
+    const set = new Set();
+    return {
+      add(...cs) {
+        cs.forEach((c) => set.add(c));
+      },
+      remove(...cs) {
+        cs.forEach((c) => set.delete(c));
+      },
+      toggle(c, force) {
+        if (force === undefined) {
+          if (set.has(c)) set.delete(c);
+          else set.add(c);
+        } else if (force) set.add(c);
+        else set.delete(c);
+      },
+      contains(c) {
+        return set.has(c);
+      },
+    };
+  }
+
+  function makeStyle() {
+    const props = new Map();
+    return new Proxy(
+      {
+        setProperty(k, v) {
+          props.set(String(k), String(v));
+        },
+        removeProperty(k) {
+          props.delete(String(k));
+        },
+        getPropertyValue(k) {
+          return props.get(String(k)) || '';
+        },
+      },
+      {
+        get(target, prop) {
+          if (prop in target) return target[prop];
+          return props.get(String(prop)) || '';
+        },
+        set(target, prop, val) {
+          props.set(String(prop), String(val));
+          return true;
+        },
+      }
+    );
+  }
+
+  function makeElement(tagName) {
+    const attrs = new Map();
+    const children = [];
+    const el = {
+      tagName: String(tagName || 'div').toUpperCase(),
+      nodeType: 1,
+      id: '',
+      className: '',
+      textContent: '',
+      value: '',
+      checked: false,
+      disabled: false,
+      style: makeStyle(),
+      classList: makeClassList(),
+      children,
+      childNodes: children,
+      parentNode: null,
+      parentElement: null,
+      dataset: {},
+      get isConnected() {
+        return Boolean(this.parentNode);
+      },
+      setAttribute(k, v) {
+        attrs.set(String(k), String(v));
+        if (k === 'id') this.id = String(v);
+      },
+      getAttribute(k) {
+        return attrs.has(String(k)) ? attrs.get(String(k)) : null;
+      },
+      removeAttribute(k) {
+        attrs.delete(String(k));
+      },
+      hasAttribute(k) {
+        return attrs.has(String(k));
+      },
+      appendChild(child) {
+        if (child && typeof child === 'object') {
+          child.parentNode = this;
+          child.parentElement = this;
+        }
+        children.push(child);
+        return child;
+      },
+      append(...nodes) {
+        for (const n of nodes) this.appendChild(n);
+      },
+      prepend(...nodes) {
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const n = nodes[i];
+          if (n && typeof n === 'object') {
+            n.parentNode = this;
+            n.parentElement = this;
+          }
+          children.unshift(n);
+        }
+      },
+      contains(target) {
+        if (target === this) return true;
+        for (const ch of children) {
+          if (ch === target || (ch && typeof ch.contains === 'function' && ch.contains(target))) return true;
+        }
+        return false;
+      },
+      insertBefore(child, ref) {
+        if (child && typeof child === 'object') {
+          child.parentNode = this;
+          child.parentElement = this;
+        }
+        const idx = children.indexOf(ref);
+        if (idx === -1) children.push(child);
+        else children.splice(idx, 0, child);
+        return child;
+      },
+      remove() {
+        if (this.parentNode && Array.isArray(this.parentNode.children)) {
+          const i = this.parentNode.children.indexOf(this);
+          if (i !== -1) this.parentNode.children.splice(i, 1);
+        }
+        this.parentNode = null;
+        this.parentElement = null;
+      },
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent() {
+        return true;
+      },
+      querySelector() {
+        return null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+      closest() {
+        return null;
+      },
+      matches() {
+        return false;
+      },
+      getBoundingClientRect() {
+        return { left: 0, top: 0, right: 320, bottom: 240, width: 320, height: 240 };
+      },
+      getContext() {
+        return {
+          setTransform() {},
+          clearRect() {},
+          save() {},
+          restore() {},
+          beginPath() {},
+          closePath() {},
+          moveTo() {},
+          lineTo() {},
+          bezierCurveTo() {},
+          quadraticCurveTo() {},
+          arc() {},
+          ellipse() {},
+          rect() {},
+          clip() {},
+          fill() {},
+          stroke() {},
+          fillRect() {},
+          strokeRect() {},
+          setLineDash() {},
+          createRadialGradient() {
+            return { addColorStop() {} };
+          },
+          createLinearGradient() {
+            return { addColorStop() {} };
+          },
+          translate() {},
+          rotate() {},
+          scale() {},
+        };
+      },
+    };
+    return el;
+  }
+
+  const head = makeElement('head');
+  const body = makeElement('body');
+  const documentElement = makeElement('html');
+  documentElement.appendChild(head);
+  documentElement.appendChild(body);
+
+  const document = {
+    readyState: 'complete',
+    documentElement,
+    head,
+    body,
+    visibilityState: 'visible',
+    hidden: false,
+    createElement: (tag) => makeElement(tag),
+    createTextNode: (txt) => ({ nodeType: 3, textContent: String(txt) }),
+    getElementById: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+    removeEventListener() {},
+  };
+
+  const localStorage = {
+    getItem: (k) => (storage.has(String(k)) ? storage.get(String(k)) : null),
+    setItem: (k, v) => storage.set(String(k), String(v)),
+    removeItem: (k) => storage.delete(String(k)),
+  };
+
+  class MockMutationObserver {
+    observe() {}
+    disconnect() {}
+  }
+
+  class MockResizeObserver {
+    observe() {}
+    disconnect() {}
+  }
+
+  const win = {
+    document,
+    localStorage,
+    location: { href: 'https://antigravity.google.com/', pathname: '/', search: '', hash: '' },
+    navigator: { userAgent: 'Mozilla/5.0', clipboard: { writeText: async () => {} } },
+    innerWidth: 1280,
+    innerHeight: 800,
+    devicePixelRatio: 1,
+    visualViewport: { width: 1280, height: 800, offsetTop: 0, addEventListener() {}, removeEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: () => ({
+      backgroundColor: 'rgb(20, 22, 28)',
+      color: 'rgb(235, 240, 248)',
+      borderTopLeftRadius: '16px',
+    }),
+    addEventListener() {},
+    removeEventListener() {},
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame() {},
+    setTimeout(fn) {
+      const id = timers.size + 1;
+      timers.add(id);
+      return id;
+    },
+    clearTimeout(id) {
+      timers.delete(id);
+    },
+    setInterval(fn) {
+      const id = intervals.size + 1;
+      intervals.add(id);
+      return id;
+    },
+    clearInterval(id) {
+      intervals.delete(id);
+    },
+    fetch: async () => ({ ok: false, status: 404, text: async () => '' }),
+    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
+    Blob: class MockBlob {},
+    MutationObserver: MockMutationObserver,
+    ResizeObserver: MockResizeObserver,
+    CustomEvent: class MockCustomEvent {
+      constructor(type, init) {
+        this.type = type;
+        this.detail = init ? init.detail : undefined;
+      }
+    },
+    HTMLElement: function HTMLElement() {},
+    HTMLCanvasElement: function HTMLCanvasElement() {},
+    Element: function Element() {},
+    Node: { ELEMENT_NODE: 1 },
+    performance: { now: () => 0 },
+    console,
+  };
+  win.window = win;
+  win.self = win;
+  win.globalThis = win;
+
+  return { ctx: vm.createContext(win), win, storage };
+}
+
 let passed = 0;
 async function test(name, fn) {
   await fn();
@@ -37,7 +326,7 @@ async function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-console.log('Running antigravity-snow-pwa v3.4 automated verification suite...\n');
+console.log('Running antigravity-snow-pwa v4.0 automated verification suite...\n');
 
 // 1. Build artifact & Shadowrocket RAM budget checks
 await test('Build artifacts exist and Shadowrocket loaders stay under 2.2 KB', () => {
@@ -72,11 +361,11 @@ await test('Zero innerHTML / eval / new Function in both userscripts', () => {
   }
 });
 
-// 3. Worker Health, Index & Studio routes
-await test('Worker /health, /, and /studio routes respond cleanly', async () => {
+// 3. Worker Health, Index & Studio v4.0 routes
+await test('Worker /health, /, and /studio v4.0 JSON Lab routes respond cleanly', async () => {
   const health = await (await get('/health')).json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, '3.4.0');
+  assert.equal(health.version, '4.0.0');
   assert.ok(health.sizes.srLoaderBytes < 2200);
   assert.ok(health.sizes.srElementsLoaderBytes < 2200);
 
@@ -91,6 +380,9 @@ await test('Worker /health, /, and /studio routes respond cleanly', async () => 
   const studioHtml = await studioRes.text();
   assert.ok(studioHtml.includes('shadowrocket://install?module='));
   assert.ok(studioHtml.includes('/themes/home-'));
+  assert.ok(studioHtml.includes('agentJsonInput'));
+  assert.ok(studioHtml.includes('previewJsonBtn'));
+  assert.ok(studioHtml.includes('optAutoApply'));
 
   // Validate inline script inside /studio compiles cleanly
   const scriptMatch = studioHtml.match(/<script>([\s\S]*?)<\/script>/);
@@ -108,22 +400,23 @@ await test('Worker CORS OPTIONS preflight and 405 Method Not Allowed', async () 
   assert.equal(postRes.status, 405);
 });
 
-// 5. Standalone Elements MITM & Userscript routes + ETag 304
-await test('Standalone Elements module, loader, minified bundle, ETag 304, and userscript', async () => {
-  const mod = await (await get('/gemini-elements.sgmodule?theme=neon&pet=1&bad=drop')).text();
-  assert.ok(mod.includes('sr-elements-loader.js?theme=neon&pet=1'));
+// 5. Standalone Elements v2.0 MITM & Userscript routes + ?autoApply=0 + ETag 304
+await test('Standalone Elements module, autoApply edge param, loader, ETag 304, and userscript', async () => {
+  const mod = await (await get('/gemini-elements.sgmodule?theme=neon&pet=1&autoApply=0&bad=drop')).text();
+  assert.ok(mod.includes('sr-elements-loader.js?theme=neon&pet=1&autoApply=0'));
   assert.equal(mod.includes('bad=drop'), false);
   assert.ok(mod.includes('max-size=163840'));
 
-  const minRes = await get('/elements.min.js?theme=neon&pet=1');
+  const minRes = await get('/elements.min.js?theme=neon&pet=1&autoApply=0');
   assert.equal(minRes.status, 200);
   const etag = minRes.headers.get('ETag');
   const minText = await minRes.text();
   assert.ok(minText.includes('__AGY_THEME_ASSET_BASE__'));
   assert.ok(minText.includes('"theme":"neon"'));
   assert.ok(minText.includes('"showMiniPet":true'));
+  assert.ok(minText.includes('"agentAutoApply":false'));
 
-  const notMod = await get('/elements.min.js?theme=neon&pet=1', { 'If-None-Match': etag });
+  const notMod = await get('/elements.min.js?theme=neon&pet=1&autoApply=0', { 'If-None-Match': etag });
   assert.equal(notMod.status, 304);
 
   const us = await (await get('/gemini-chan-elements.user.js')).text();
@@ -131,16 +424,17 @@ await test('Standalone Elements module, loader, minified bundle, ETag 304, and u
   assert.ok(us.includes('__AGY_THEME_ASSET_BASE__'));
 });
 
-// 6. All-in-One v3.4 Snow + Elemental Particles + Catgirl routes
-await test('All-in-One v3.4 module, particles edge param, catgirl WebP & userscript', async () => {
-  const mod = await (await get('/antigravity-snow.sgmodule?theme=carbon&particles=sakura')).text();
-  assert.ok(mod.includes('sr-loader.js?particles=sakura&theme=carbon'));
+// 6. All-in-One v4.0 Snow + Elemental Particles + Agent /theme autoApply + Catgirl routes
+await test('All-in-One v4.0 module, particles & autoApply edge params, catgirl WebP & userscript', async () => {
+  const mod = await (await get('/antigravity-snow.sgmodule?theme=carbon&particles=sakura&autoApply=0')).text();
+  assert.ok(mod.includes('sr-loader.js?particles=sakura&theme=carbon&autoApply=0'));
 
-  const snowRes = await get('/snow.min.js?theme=carbon&particles=sakura');
+  const snowRes = await get('/snow.min.js?theme=carbon&particles=sakura&autoApply=0');
   assert.equal(snowRes.status, 200);
   const snowText = await snowRes.text();
   assert.ok(snowText.includes('"elementTheme":"carbon"'));
   assert.ok(snowText.includes('"particleStyle":"sakura"'));
+  assert.ok(snowText.includes('"agentAutoApply":false'));
 
   const webpRes = await get('/catgirl-sheet.webp');
   assert.equal(webpRes.status, 200);
@@ -160,8 +454,8 @@ await test('/themes/* rejects path traversal and non-allowlisted filenames with 
 
 // 8. Shadowrocket MITM CSP nonce injection, duplicate guard, and non-HTML bypass
 await test('Shadowrocket MITM loaders preserve CSP nonce, prevent duplicates, and skip gRPC/JSON', async () => {
-  const elLoader = await (await get('/sr-elements-loader.js?theme=helium')).text();
-  const snowLoader = await (await get('/sr-loader.js?theme=neon&particles=neon')).text();
+  const elLoader = await (await get('/sr-elements-loader.js?theme=helium&autoApply=0')).text();
+  const snowLoader = await (await get('/sr-loader.js?theme=neon&particles=neon&autoApply=0')).text();
 
   const htmlWithHeaderNonce = {
     headers: {
@@ -173,7 +467,7 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, prevent duplicates, an
 
   const outEl = runSrLoader(elLoader, htmlWithHeaderNonce);
   assert.ok(outEl.body.includes('data-agy-sr-elements="1" nonce="HEADER_NONCE_42"'));
-  assert.ok(outEl.body.includes('/elements.min.js?theme=helium'));
+  assert.ok(outEl.body.includes('/elements.min.js?theme=helium&autoApply=0'));
   assert.equal(JSON.stringify(runSrLoader(elLoader, { ...htmlWithHeaderNonce, body: outEl.body })), '{}');
 
   const htmlWithInlineNonce = {
@@ -182,7 +476,7 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, prevent duplicates, an
   };
   const outSnow = runSrLoader(snowLoader, htmlWithInlineNonce);
   assert.ok(outSnow.body.includes('data-agy-sr-snow="1" nonce="INLINE_NONCE_99"'));
-  assert.ok(outSnow.body.includes('/snow.min.js?particles=neon&theme=neon'));
+  assert.ok(outSnow.body.includes('/snow.min.js?particles=neon&theme=neon&autoApply=0'));
 
   // Non-HTML gRPC and JSON must pass through untouched
   assert.equal(
@@ -195,7 +489,131 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, prevent duplicates, an
   );
 });
 
-// 9. Optional live upstream SVG proxy test (enabled unless OFFLINE=1)
+// 9. v4.0 Agent /theme schema parser & XSS color sanitization in both userscripts
+await test('v4.0 Agent /theme parser validates JSON, blocks CSS/XSS color payloads, and persists custom library', () => {
+  const targets = [
+    {
+      rel: 'userscript/gemini-chan-elements.user.js',
+      key: '__AGY_GEMINI_ELEMENTS_V1__',
+      expectedVersion: '2.0.0',
+    },
+    {
+      rel: 'userscript/antigravity-remote-snow.user.js',
+      key: '__AGY_REMOTE_SNOW_FX_V1__',
+      expectedVersion: '4.0.0',
+    },
+  ];
+
+  const validJson = JSON.stringify({
+    $agyTheme: 1,
+    id: 'Kyoto Matcha!',
+    label: 'Kyoto Matcha',
+    mode: 'light',
+    particles: 'sakura',
+    seeds: {
+      background: '#f3f7ee',
+      foreground: '#1f2d22',
+      primary: '#4d7c43',
+      sidebar: '#e8f0e1',
+      card: '#ffffff',
+    },
+    palette: {
+      brand: '#4d7c43',
+      accent: '#84a955',
+      secondary: '#d97706',
+      spectrum: ['#4d7c43', '#84a955', '#e5a93c'],
+    },
+    wallpaper: {
+      preset: 'none',
+      bgEffect: 'sakura',
+      chatEffect: 'orbitals',
+      opacity: 0.88,
+    },
+    elementCard: {
+      num: '32',
+      symbol: 'Mt',
+      name: 'MATCHA',
+    },
+  });
+
+  const fencedJson = '```json\n' + validJson + '\n```';
+
+  const maliciousJson = JSON.stringify({
+    $agyTheme: 1,
+    id: 'xss-probe',
+    label: 'XSS Probe\nLine2',
+    mode: 'dark',
+    particles: 'javascript:alert(1)',
+    seeds: {
+      background: 'red; background:url(javascript:alert(1))',
+      foreground: 'expression(alert(1))',
+      primary: 'url(https://evil.example/x.svg)',
+      card: 'rgb(18, 22, 32)',
+    },
+    palette: {
+      brand: '#22d3ee',
+      accent: 'rgba(167, 139, 250, 0.9)',
+      spectrum: ['red; --hack:1', '#22d3ee'],
+    },
+    wallpaper: {
+      preset: '../../etc/passwd',
+      bgEffect: 'exec_shell',
+      chatEffect: 'invalid_fx',
+      opacity: 99,
+    },
+  });
+
+  for (const t of targets) {
+    const { ctx, win, storage } = createMockDomSandbox();
+    const code = fs.readFileSync(path.join(rootDir, t.rel), 'utf8');
+    vm.runInContext(code, ctx, { filename: t.rel });
+
+    const api = win[t.key];
+    assert.ok(api, `${t.rel} should expose window.${t.key}`);
+    assert.equal(api.version, t.expectedVersion);
+
+    // Non-theme JSON must be rejected
+    assert.equal(api.parseAgentTheme('{"hello":"world","count":42}'), null);
+    assert.equal(api.parseAgentTheme('not json at all'), null);
+
+    // Valid & fenced JSON should normalize cleanly
+    const parsed = api.parseAgentTheme(fencedJson);
+    assert.ok(parsed, `${t.rel} should parse fenced $agyTheme JSON`);
+    assert.equal(parsed.key, 'custom:kyoto-matcha');
+    assert.equal(parsed.mode, 'light');
+    assert.equal(parsed.particles, 'sakura');
+    assert.equal(parsed.seeds.background, '#f3f7ee');
+    assert.equal(parsed.wallpapers.bgEffect, 'sakura');
+    assert.equal(parsed.wallpapers.chatEffect, 'orbitals');
+    assert.ok(parsed.palette.cardGlass.startsWith('rgba('));
+
+    // Malicious CSS/XSS payloads must be stripped and replaced with safe defaults
+    const safe = api.parseAgentTheme(maliciousJson);
+    assert.ok(safe, `${t.rel} should sanitize malicious $agyTheme JSON safely`);
+    assert.equal(safe.seeds.background.includes('url('), false);
+    assert.equal(safe.seeds.background.includes(';'), false);
+    assert.equal(safe.seeds.foreground.includes('expression'), false);
+    assert.equal(safe.seeds.primary.includes('http'), false);
+    assert.equal(safe.seeds.card, 'rgb(18, 22, 32)');
+    assert.equal(safe.palette.brand, '#22d3ee');
+    assert.equal(safe.palette.spectrum.includes('--hack'), false);
+    assert.equal(safe.wallpapers.preset, 'none');
+    assert.equal(safe.wallpapers.bgEffect, 'aurora');
+    assert.equal(safe.wallpapers.chatEffect, 'orbitals');
+    assert.equal(safe.wallpapers.homeOpacity, 1);
+    assert.equal(safe.particles, 'auto');
+    assert.equal(safe.label.includes('\n'), false);
+
+    // Applying custom theme persists into shared localStorage library
+    assert.equal(api.applyAgentThemeJson(validJson), true);
+    assert.equal(api.listCustomThemes().length, 1);
+    assert.ok(storage.get('agy_custom_agent_themes_v1'));
+
+    api.destroy();
+  }
+});
+
+// 10. Optional live upstream SVG proxy test (enabled unless OFFLINE=1)
 if (process.env.OFFLINE !== '1') {
   await test('All 9 upstream /themes/*.svg assets proxy with CORS and valid SVG', async () => {
     const names = [

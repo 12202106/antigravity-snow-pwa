@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Antigravity Remote Control 3.4 Elements, Particles & Gemini Catgirl FX (iOS / iPad / Web)
+// @name         Antigravity Remote Control 4.0 Elements, Agent /theme, Particles & Gemini Catgirl FX
 // @namespace    https://antigravity.google.com/
-// @version      3.4.0
-// @description  在 iPhone / iPad 与桌面网页版 Antigravity 上集成 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）动态元素主题三部曲、元素/季节粒子物理引擎（冬雪/碳晶/霓虹/氦泡/樱花）、输入框边角霜花、实时上下文积雪与 6 态粉金异瞳 Gemini 猫娘桌宠。
+// @version      4.0.0
+// @description  在 iPhone / iPad 与桌面网页版 Antigravity 上实现 v4.0 Agent /theme 实时编辑与自动投用（6 种程序化动态壁纸 + 自定义主题库 + 代码块一键投用/撤销），并集成 @OrangeOrcaDraws 的 Carbon/Neon/Helium 动态元素主题、元素/樱花/冬雪物理粒子与 6 态粉金异瞳 Gemini 猫娘桌宠。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
 // @run-at       document-idle
@@ -20,6 +20,7 @@
   // 1. Constants & Authentic AGY 2.0 Palettes (from Mc2QKe Holiday Frost/Snow)
   // ============================================================================
   const STORAGE_KEY = 'agy_remote_snow_fx_settings_v1';
+  const CUSTOM_THEMES_STORAGE_KEY = 'agy_custom_agent_themes_v1';
 
   const DEFAULT_SETTINGS = {
     enabled: true,
@@ -32,10 +33,11 @@
     catStyle: 'chibi', // 'chibi' (高清 6 态粉金异瞳猫娘立绘) | 'pixel' (像素双子星猫猫)
     catSize: 'md', // 'sm' | 'md' | 'lg'
     catBubbles: true,
-    elementTheme: 'off', // 'off' | 'carbon' | 'neon' | 'helium'
+    elementTheme: 'off', // 'off' | 'carbon' | 'neon' | 'helium' | 'custom:<id>'
     elementWallpaperMode: 'auto', // 'auto' | 'home' | 'chat' | 'off'
     elementChatColumnEmblem: true,
     elementSyncUi: true,
+    agentAutoApply: true,
     smooth60fps: false, // false = authentic AGY 2.0 battery-friendly cadence (~14fps idle, 60fps during puffs/rolls)
     depthScale: 1.0, // 1.0 (authentic), 1.6 (deep), 2.2 (blizzard)
     fallbackMaxTokens: 128000, // effective compaction threshold for CLI/hidden-indicator fallback
@@ -188,6 +190,10 @@
     }
     const el = settings && settings.elementTheme;
     if (el === 'carbon' || el === 'neon' || el === 'helium') return el;
+    const activeCfg = typeof getElementThemeConfig === 'function' ? getElementThemeConfig(settings) : null;
+    if (activeCfg && activeCfg.particles && activeCfg.particles !== 'auto') {
+      return activeCfg.particles;
+    }
     return 'snow';
   }
 
@@ -2751,10 +2757,588 @@
   const ELEMENT_KEYS = ['carbon', 'neon', 'helium'];
   const elSvgBlobCache = new Map();
   const elSvgPending = new Map();
+  const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+  const RGB_COLOR_RE = /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/;
+  const VALID_BG_EFFECTS = new Set(['none', 'orbitals', 'aurora', 'starfield', 'rain', 'sakura', 'bubbles']);
+  const VALID_PRESETS = new Set(['none', 'carbon', 'neon', 'helium']);
+  const VALID_PARTICLES = new Set(['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura']);
+
+  function safeThemeColor(v, fallback) {
+    if (typeof v !== 'string') return fallback;
+    const t = v.trim();
+    return HEX_COLOR_RE.test(t) || RGB_COLOR_RE.test(t) ? t : fallback;
+  }
+
+  function themeColorToRgba(color, alpha) {
+    const a = clamp01(Number(alpha)).toFixed(3);
+    if (typeof color !== 'string') return 'rgba(30,32,40,' + a + ')';
+    const t = color.trim();
+    if (t.startsWith('#')) {
+      const hex = t.slice(1);
+      let r = 30;
+      let g = 32;
+      let b = 40;
+      if (hex.length === 3 || hex.length === 4) {
+        r = Number.parseInt(hex[0] + hex[0], 16);
+        g = Number.parseInt(hex[1] + hex[1], 16);
+        b = Number.parseInt(hex[2] + hex[2], 16);
+      } else if (hex.length === 6 || hex.length === 8) {
+        r = Number.parseInt(hex.slice(0, 2), 16);
+        g = Number.parseInt(hex.slice(2, 4), 16);
+        b = Number.parseInt(hex.slice(4, 6), 16);
+      }
+      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+        return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+      }
+    }
+    const m = t.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/);
+    if (m) return 'rgba(' + m[1] + ',' + m[2] + ',' + m[3] + ',' + a + ')';
+    return 'rgba(30,32,40,' + a + ')';
+  }
+
+  function safeShortThemeText(v, maxLen, fallback) {
+    if (typeof v !== 'string') return fallback;
+    const cleaned = v.replace(/[\r\n\t]+/g, ' ').trim().slice(0, maxLen);
+    return cleaned || fallback;
+  }
+
+  function slugifyAgentThemeId(v) {
+    const base = String(v || 'agent-theme')
+      .toLowerCase()
+      .replace(/^custom:/, '')
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 28);
+    return base || 'agent-theme';
+  }
+
+  function parseAndNormalizeAgentTheme(rawText) {
+    if (typeof rawText !== 'string' || rawText.length < 24 || rawText.length > 24000) return null;
+    if (rawText.indexOf('{') === -1) return null;
+    if (rawText.indexOf('$agyTheme') === -1 && rawText.indexOf('"seeds"') === -1) return null;
+
+    let cleaned = rawText.trim();
+    const fence = cleaned.match(/^```[a-zA-Z0-9_-]*\s*([\s\S]*?)```$/);
+    if (fence && fence[1]) cleaned = fence[1].trim();
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace === -1 || lastBrace <= firstBrace) return null;
+
+    let obj = null;
+    try {
+      obj = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    } catch (_) {
+      return null;
+    }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+
+    const hasMarker = obj.$agyTheme === 1 || obj.$agyTheme === '1' || obj.$agyTheme === true;
+    const hasCoreSeeds = obj.seeds && typeof obj.seeds === 'object' && (obj.mode === 'dark' || obj.mode === 'light');
+    if (!hasMarker && !hasCoreSeeds) return null;
+
+    const mode = obj.mode === 'light' ? 'light' : 'dark';
+    const basePreset = mode === 'light' ? ELEMENTS_THEMES.helium : ELEMENTS_THEMES.carbon;
+    const rawSeeds = obj.seeds && typeof obj.seeds === 'object' ? obj.seeds : {};
+    const rawPal = obj.palette && typeof obj.palette === 'object' ? obj.palette : {};
+    const rawWp = obj.wallpaper && typeof obj.wallpaper === 'object' ? obj.wallpaper : {};
+    const rawCard = obj.elementCard && typeof obj.elementCard === 'object' ? obj.elementCard : {};
+
+    const bg = safeThemeColor(rawSeeds.background, basePreset.seeds.background);
+    const fg = safeThemeColor(rawSeeds.foreground, basePreset.seeds.foreground);
+    const primary = safeThemeColor(rawSeeds.primary, basePreset.seeds.primary);
+    const primaryFg = safeThemeColor(rawSeeds.primaryForeground, '#FFFFFF');
+    const sidebar = safeThemeColor(rawSeeds.sidebar, bg);
+    const card = safeThemeColor(rawSeeds.card, basePreset.seeds.card);
+    const brand = safeThemeColor(rawPal.brand, primary);
+    const accent = safeThemeColor(rawPal.accent, primary);
+
+    let stops = Array.isArray(rawPal.spectrum)
+      ? rawPal.spectrum.map((c) => safeThemeColor(c, '')).filter(Boolean).slice(0, 5)
+      : [];
+    if (stops.length < 2) stops = [accent, brand, primary];
+    const spectrumCss = 'linear-gradient(105deg, ' + stops.join(', ') + ')';
+
+    const preset = VALID_PRESETS.has(rawWp.preset) ? rawWp.preset : 'none';
+    const bgEffect = VALID_BG_EFFECTS.has(rawWp.bgEffect)
+      ? rawWp.bgEffect
+      : preset === 'none'
+        ? 'aurora'
+        : 'none';
+    const chatEffect = VALID_BG_EFFECTS.has(rawWp.chatEffect)
+      ? rawWp.chatEffect
+      : bgEffect === 'none'
+        ? 'none'
+        : 'orbitals';
+    const wpOpacity = Math.max(0.35, Math.min(1.0, Number.isFinite(Number(rawWp.opacity)) ? Number(rawWp.opacity) : 0.92));
+    const particles = VALID_PARTICLES.has(obj.particles) ? obj.particles : 'auto';
+
+    const slug = slugifyAgentThemeId(obj.id || obj.label);
+    const key = 'custom:' + slug;
+    const label = safeShortThemeText(obj.label || obj.name, 28, slug);
+    const sym = safeShortThemeText(rawCard.symbol, 4, label.slice(0, 2).toUpperCase());
+    const num = safeShortThemeText(rawCard.num, 4, 'AI');
+    const name = safeShortThemeText(rawCard.name, 16, label.toUpperCase());
+    const mass = safeShortThemeText(rawCard.mass, 10, 'v4.0');
+    const config = safeShortThemeText(rawCard.config, 32, 'AGENT · ' + bgEffect.toUpperCase());
+    const spectrumLabel = safeShortThemeText(rawCard.spectrumLabel, 34, 'CUSTOM THEME · ' + mode.toUpperCase());
+    const presetWp = preset !== 'none' && ELEMENTS_THEMES[preset] ? ELEMENTS_THEMES[preset].wallpapers : null;
+
+    return {
+      key,
+      id: 'agy-custom-' + slug,
+      isCustom: true,
+      label,
+      shortLabel: label,
+      num,
+      symbol: sym,
+      name,
+      mass,
+      config,
+      spectrumLabel,
+      mode,
+      particles,
+      seeds: {
+        background: bg,
+        foreground: fg,
+        primary,
+        primaryForeground: primaryFg,
+        sidebar,
+        card,
+        homeGlow: safeThemeColor(rawSeeds.homeGlow, themeColorToRgba(brand, 0.16)),
+        border: safeThemeColor(rawSeeds.border, themeColorToRgba(fg, mode === 'light' ? 0.22 : 0.14)),
+        cardBorder: safeThemeColor(rawSeeds.cardBorder, themeColorToRgba(brand, 0.26)),
+        sidebarStrong: safeThemeColor(rawSeeds.sidebarStrong, sidebar),
+        cardStrong: safeThemeColor(rawSeeds.cardStrong, card),
+        borderStrong: safeThemeColor(rawSeeds.borderStrong, themeColorToRgba(fg, mode === 'light' ? 0.34 : 0.24)),
+        cardBorderStrong: safeThemeColor(rawSeeds.cardBorderStrong, themeColorToRgba(brand, 0.44)),
+      },
+      palette: {
+        brand,
+        accent,
+        spectrum: spectrumCss,
+        spectrumStops: stops,
+        cardGlass: themeColorToRgba(card, mode === 'light' ? 0.85 : 0.84),
+        cardStrongGlass: themeColorToRgba(safeThemeColor(rawSeeds.cardStrong, card), mode === 'light' ? 0.92 : 0.90),
+        sidebarGlass: themeColorToRgba(sidebar, 0.90),
+        codeGlass: themeColorToRgba(bg, mode === 'light' ? 0.90 : 0.88),
+        popoverBg: themeColorToRgba(sidebar, 0.95),
+        sparkleColors: stops.slice(0, 4),
+        bubbleBg: themeColorToRgba(card, 0.94),
+        bubbleBorder: themeColorToRgba(brand, 0.56),
+        bubbleInk: fg,
+      },
+      wallpapers: {
+        preset,
+        bgEffect,
+        chatEffect,
+        home: presetWp ? presetWp.home : '',
+        chat: presetWp ? presetWp.chat : '',
+        chatColumn: presetWp ? presetWp.chatColumn : '',
+        homeOpacity: wpOpacity,
+        chatOpacity: Math.min(0.95, wpOpacity),
+        chatColumnOpacity: 0.9,
+      },
+      rawJson: JSON.stringify(
+        {
+          $agyTheme: 1,
+          id: slug,
+          label,
+          mode,
+          elementCard: { num, symbol: sym, name, mass, config, spectrumLabel },
+          seeds: {
+            background: bg,
+            foreground: fg,
+            primary,
+            primaryForeground: primaryFg,
+            sidebar,
+            card,
+            homeGlow: safeThemeColor(rawSeeds.homeGlow, themeColorToRgba(brand, 0.16)),
+            border: safeThemeColor(rawSeeds.border, themeColorToRgba(fg, mode === 'light' ? 0.22 : 0.14)),
+            cardBorder: safeThemeColor(rawSeeds.cardBorder, themeColorToRgba(brand, 0.26)),
+            cardBorderStrong: safeThemeColor(rawSeeds.cardBorderStrong, themeColorToRgba(brand, 0.44)),
+          },
+          palette: { brand, accent, spectrum: stops },
+          wallpaper: { preset, bgEffect, chatEffect, opacity: wpOpacity },
+          particles,
+        },
+        null,
+        2
+      ),
+    };
+  }
+
+  let sharedCustomThemes = {};
+  function loadCustomThemesFromStorage() {
+    const out = {};
+    try {
+      const raw = window.localStorage.getItem(CUSTOM_THEMES_STORAGE_KEY);
+      if (!raw) return out;
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return out;
+      for (let i = 0; i < arr.length; i++) {
+        const t = parseAndNormalizeAgentTheme(typeof arr[i] === 'string' ? arr[i] : JSON.stringify(arr[i]));
+        if (t) out[t.key] = t;
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function saveCustomThemesToStorage(map) {
+    try {
+      const list = Object.keys(map)
+        .slice(-16)
+        .map((k) => JSON.parse(map[k].rawJson));
+      window.localStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
 
   function getElementThemeConfig(settings) {
     if (!settings || !settings.enabled) return null;
-    return ELEMENTS_THEMES[settings.elementTheme] || null;
+    const k = settings.elementTheme;
+    if (!k || k === 'off') return null;
+    if (ELEMENTS_THEMES[k]) return ELEMENTS_THEMES[k];
+    if (sharedCustomThemes[k]) return sharedCustomThemes[k];
+    return null;
+  }
+
+  function buildAgentThemePromptText(activeThemeObj, isEdit) {
+    if (isEdit && activeThemeObj) {
+      const baseJson = activeThemeObj.rawJson || JSON.stringify(
+        {
+          $agyTheme: 1,
+          id: activeThemeObj.key + '-remix',
+          label: (activeThemeObj.shortLabel || activeThemeObj.key) + ' Remix',
+          mode: activeThemeObj.mode,
+          elementCard: {
+            num: activeThemeObj.num,
+            symbol: activeThemeObj.symbol,
+            name: (activeThemeObj.shortLabel || 'CUSTOM').toUpperCase(),
+            mass: activeThemeObj.mass,
+            config: activeThemeObj.config,
+            spectrumLabel: activeThemeObj.spectrumLabel,
+          },
+          seeds: activeThemeObj.seeds,
+          palette: {
+            brand: activeThemeObj.palette.brand,
+            accent: activeThemeObj.palette.accent,
+            spectrum: activeThemeObj.palette.sparkleColors || [activeThemeObj.palette.accent, activeThemeObj.palette.brand],
+          },
+          wallpaper: {
+            preset: ELEMENTS_THEMES[activeThemeObj.key] ? activeThemeObj.key : 'none',
+            bgEffect: 'aurora',
+            chatEffect: 'orbitals',
+            opacity: 0.92,
+          },
+          particles: 'auto',
+        },
+        null,
+        2
+      );
+      return (
+        '请帮我微调当前 Antigravity 主题（保持 JSON 代码块里 "$agyTheme": 1 格式，修改后我的客户端会自动投用）。\n' +
+        '我想要调整的方向：【在这里输入你的想法，例如：背景再偏深紫一点，极光改青金色，粒子换樱花】\n\n' +
+        '当前主题 JSON：\n```json\n' +
+        baseJson +
+        '\n```'
+      );
+    }
+    return (
+      '请为我设计一套 Antigravity 动态主题，风格是：【在这里输入风格，例如：赛博雨夜 / 京都抹茶浅色 / 深海极光】。\n' +
+      '请直接输出一个 ```json 代码块（包含 "$agyTheme": 1），我的插件检测到后会自动渲染并投用：\n' +
+      '```json\n' +
+      '{\n' +
+      '  "$agyTheme": 1,\n' +
+      '  "id": "deep-aurora",\n' +
+      '  "label": "深海极光",\n' +
+      '  "mode": "dark",\n' +
+      '  "elementCard": { "num": "79", "symbol": "Au", "name": "AURORA", "config": "POLAR · 557.7 nm", "spectrumLabel": "EMISSION · 428–630 nm" },\n' +
+      '  "seeds": { "background": "#0E1525", "foreground": "#D6E2F5", "primary": "#2DD4BF", "sidebar": "#10182B", "card": "#162238", "cardBorder": "#2DD4BF33", "cardBorderStrong": "#2DD4BF55" },\n' +
+      '  "palette": { "brand": "#2DD4BF", "accent": "#38BDF8", "spectrum": ["#2DD4BF", "#38BDF8", "#818CF8", "#C084FC"] },\n' +
+      '  "wallpaper": { "preset": "none", "bgEffect": "aurora", "chatEffect": "orbitals", "opacity": 0.92 },\n' +
+      '  "particles": "auto"\n' +
+      '}\n' +
+      '```\n' +
+      '说明：bgEffect / chatEffect 支持 none | orbitals | aurora | starfield | rain | sakura | bubbles；preset 可选 none | carbon | neon | helium；particles 可选 auto | snow | carbon | neon | helium | sakura。'
+    );
+  }
+
+  function insertThemePromptIntoComposer(text) {
+    const editor =
+      document.querySelector('[data-testid="agent-input-box"]') ||
+      document.querySelector('[data-testid="composer-editor"] [contenteditable="true"]') ||
+      document.querySelector('[contenteditable="true"][role="textbox"]') ||
+      document.querySelector('textarea');
+    if (editor) {
+      try {
+        editor.focus();
+        if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
+          editor.value = text;
+          editor.dispatchEvent(new Event('input', { bubbles: true }));
+          return 'inserted';
+        }
+        if (document.execCommand && document.execCommand('insertText', false, text)) {
+          return 'inserted';
+        }
+      } catch (_) {}
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+        return 'copied';
+      }
+    } catch (_) {}
+    return 'failed';
+  }
+
+  function createProceduralCanvasEngine(canvasEl) {
+    let rafId = 0;
+    let timerId = null;
+    let running = false;
+    let activeEffect = 'none';
+    let activeTheme = null;
+    let isChatScene = false;
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+    let ctx = null;
+
+    const seeds = Array.from({ length: 48 }, (_, i) => ({
+      x: ((i * 73.13) % 100) / 100,
+      y: ((i * 41.77) % 100) / 100,
+      r: 1.2 + ((i * 19) % 10) * 0.35,
+      sp: 0.15 + ((i * 31) % 10) * 0.045,
+      ph: i * 1.13,
+    }));
+
+    function syncSize() {
+      if (!canvasEl || !canvasEl.parentElement) return;
+      const rect = canvasEl.parentElement.getBoundingClientRect();
+      const nw = Math.max(1, Math.round(rect.width || window.innerWidth));
+      const nh = Math.max(1, Math.round(rect.height || window.innerHeight));
+      const ndpr = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+      if (nw !== w || nh !== h || ndpr !== dpr || !ctx) {
+        w = nw;
+        h = nh;
+        dpr = ndpr;
+        canvasEl.width = Math.round(w * dpr);
+        canvasEl.height = Math.round(h * dpr);
+        ctx = canvasEl.getContext('2d');
+      }
+    }
+
+    function drawFrame(ts) {
+      if (!ctx || !activeTheme || activeEffect === 'none') return;
+      syncSize();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const t = ts / 1000;
+      const stops =
+        (activeTheme.palette && (activeTheme.palette.spectrumStops || activeTheme.palette.sparkleColors)) || [
+          '#5A8DEE',
+          '#E2B767',
+        ];
+      const intensity = isChatScene ? 0.36 : 0.92;
+      ctx.save();
+      ctx.globalAlpha = clamp01(intensity);
+
+      if (activeEffect === 'aurora') {
+        for (let band = 0; band < 3; band++) {
+          const col = stops[band % stops.length];
+          const baseY = h * (0.18 + band * 0.16);
+          const grad = ctx.createLinearGradient(0, baseY - 120, 0, baseY + 180);
+          grad.addColorStop(0, themeColorToRgba(col, 0));
+          grad.addColorStop(0.45, themeColorToRgba(col, isChatScene ? 0.16 : 0.28));
+          grad.addColorStop(1, themeColorToRgba(col, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, baseY + 180);
+          for (let x = 0; x <= w; x += Math.max(24, Math.round(w / 24))) {
+            const wave =
+              Math.sin(x * 0.0032 + t * (0.42 + band * 0.14) + band * 1.9) * 44 +
+              Math.cos(x * 0.006 - t * 0.25 + band) * 20;
+            ctx.lineTo(x, baseY + wave);
+          }
+          ctx.lineTo(w, baseY + 180);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (activeEffect === 'orbitals') {
+        const cx = w * 0.68;
+        const cy = h * 0.38;
+        const baseR = Math.min(w, h) * 0.34;
+        const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, baseR * 0.9);
+        rg.addColorStop(0, themeColorToRgba(stops[0], 0.24));
+        rg.addColorStop(0.5, themeColorToRgba(stops[1 % stops.length], 0.08));
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let k = 0; k < 3; k++) {
+          const rx = baseR * (0.58 + k * 0.28);
+          const ry = rx * (0.34 + k * 0.04);
+          const rot = -0.35 + k * 0.45 + Math.sin(t * 0.18 + k) * 0.04;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.strokeStyle = themeColorToRgba(stops[k % stops.length], 0.36);
+          ctx.lineWidth = k === 1 ? 1.4 : 1.0;
+          if (k === 1) ctx.setLineDash([6, 10]);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const ang = t * (0.48 - k * 0.1) * (k % 2 === 0 ? 1 : -1) + k * 2.1;
+          ctx.fillStyle = stops[k % stops.length];
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * rx, Math.sin(ang) * ry, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (activeEffect === 'starfield') {
+        for (let i = 0; i < seeds.length; i++) {
+          const s = seeds[i];
+          const py = (((s.y - t * s.sp * 0.04) % 1) + 1) % 1 * h;
+          const px = s.x * w + Math.sin(t * 0.5 + s.ph) * 10;
+          const blink = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.4 + s.ph), 3);
+          const sz = s.r * (1.2 + blink * 1.4);
+          ctx.globalAlpha = clamp01(intensity * blink);
+          ctx.fillStyle = stops[i % stops.length];
+          ctx.beginPath();
+          ctx.moveTo(px, py - sz);
+          ctx.lineTo(px + sz * 0.28, py - sz * 0.28);
+          ctx.lineTo(px + sz, py);
+          ctx.lineTo(px + sz * 0.28, py + sz * 0.28);
+          ctx.lineTo(px, py + sz);
+          ctx.lineTo(px - sz * 0.28, py + sz * 0.28);
+          ctx.lineTo(px - sz, py);
+          ctx.lineTo(px - sz * 0.28, py - sz * 0.28);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (activeEffect === 'rain') {
+        ctx.lineCap = 'round';
+        for (let i = 0; i < seeds.length; i++) {
+          const s = seeds[i];
+          const py = ((s.y + t * s.sp * 0.55) % 1.15 - 0.1) * h;
+          const px = ((s.x + t * s.sp * 0.08) % 1.1 - 0.05) * w;
+          const len = 18 + s.r * 10;
+          ctx.strokeStyle = themeColorToRgba(stops[i % stops.length], 0.42);
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + len * 0.16, py + len);
+          ctx.stroke();
+        }
+      } else if (activeEffect === 'sakura') {
+        for (let i = 0; i < 34; i++) {
+          const s = seeds[i];
+          const py = ((s.y + t * s.sp * 0.11) % 1.1 - 0.05) * h;
+          const px = ((s.x + t * s.sp * 0.07) % 1.1 - 0.05) * w + Math.sin(t * 1.2 + s.ph) * 16;
+          const pr = 3.2 + s.r * 1.4;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(t * 0.9 + s.ph);
+          ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(t * 1.5 + s.ph)));
+          ctx.fillStyle = themeColorToRgba(stops[i % stops.length], 0.65);
+          ctx.beginPath();
+          ctx.moveTo(0, -pr);
+          ctx.bezierCurveTo(pr, -pr * 0.5, pr * 0.85, pr * 0.75, 0, pr);
+          ctx.bezierCurveTo(-pr * 0.85, pr * 0.75, -pr, -pr * 0.5, 0, -pr);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (activeEffect === 'bubbles') {
+        for (let i = 0; i < 30; i++) {
+          const s = seeds[i];
+          const py = (((s.y - t * s.sp * 0.08) % 1.1) + 1.1) % 1.1 * h - 20;
+          const px = s.x * w + Math.sin(t * 0.9 + s.ph) * 14;
+          const br = 5 + s.r * 4.5;
+          const col = stops[i % stops.length];
+          ctx.fillStyle = themeColorToRgba(col, 0.14);
+          ctx.strokeStyle = themeColorToRgba(col, 0.44);
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(px, py, br, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.beginPath();
+          ctx.arc(px - br * 0.32, py - br * 0.32, Math.max(1.2, br * 0.2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    function schedule() {
+      if (!running || document.hidden) return;
+      if (timerId !== null || rafId !== 0) return;
+      timerId = window.setTimeout(() => {
+        timerId = null;
+        if (!running || document.hidden) return;
+        rafId = window.requestAnimationFrame((ts) => {
+          rafId = 0;
+          drawFrame(ts);
+          schedule();
+        });
+      }, 42);
+    }
+
+    function stop() {
+      running = false;
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    const onVis = () => {
+      if (document.hidden) {
+        if (timerId !== null) {
+          window.clearTimeout(timerId);
+          timerId = null;
+        }
+      } else if (running) {
+        schedule();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+
+    return {
+      configure(themeObj, effectName, chatMode, reducedMotion) {
+        activeTheme = themeObj;
+        activeEffect = effectName || 'none';
+        isChatScene = Boolean(chatMode);
+        if (!activeTheme || activeEffect === 'none') {
+          stop();
+          canvasEl.style.display = 'none';
+          if (ctx) ctx.clearRect(0, 0, w, h);
+          return;
+        }
+        canvasEl.style.display = 'block';
+        syncSize();
+        drawFrame(performance.now());
+        if (reducedMotion) {
+          stop();
+        } else {
+          running = true;
+          schedule();
+        }
+      },
+      resize() {
+        syncSize();
+        if (activeTheme && activeEffect !== 'none') drawFrame(performance.now());
+      },
+      destroy() {
+        stop();
+        document.removeEventListener('visibilitychange', onVis);
+      },
+    };
   }
 
   function loadElementSvgBlobUrl(filename) {
@@ -2793,15 +3377,96 @@
     return p;
   }
 
-  function createElementsThemeEngine(settings) {
+  function createElementsThemeEngine(settings, onExternalThemeChange) {
     let destroyed = false;
     let loadSeq = 0;
     let currentScene = 'home';
     let transparentNodes = [];
+    let toastEl = null;
+    let toastTimer = null;
+    const seenAutoApplySigs = new Set();
+    const pendingTimers = new Map();
+    let initialAgentScanDone = false;
+
+    sharedCustomThemes = loadCustomThemesFromStorage();
+
+    function showToast(message, undoHandler) {
+      if (toastEl) {
+        toastEl.remove();
+        toastEl = null;
+      }
+      if (toastTimer) {
+        window.clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+      const items = [createEl('span', { textContent: message })];
+      if (typeof undoHandler === 'function') {
+        items.push(
+          createEl('button', {
+            type: 'button',
+            className: 'agy-el-abtn primary',
+            textContent: '撤销',
+            onClick: () => {
+              undoHandler();
+              if (toastEl) {
+                toastEl.remove();
+                toastEl = null;
+              }
+            },
+          })
+        );
+      }
+      items.push(
+        createEl('button', {
+          type: 'button',
+          className: 'agy-el-abtn',
+          textContent: '✕',
+          onClick: () => {
+            if (toastEl) {
+              toastEl.remove();
+              toastEl = null;
+            }
+          },
+        })
+      );
+      toastEl = createEl('div', { className: 'agy-el-toast' }, items);
+      if (document.body) document.body.appendChild(toastEl);
+      toastTimer = window.setTimeout(() => {
+        if (toastEl) {
+          toastEl.remove();
+          toastEl = null;
+        }
+        toastTimer = null;
+      }, 6500);
+    }
+
+    function applyCustomTheme(themeObj, isAuto) {
+      if (!themeObj || !themeObj.key) return;
+      const prevKey = settings.elementTheme;
+      sharedCustomThemes[themeObj.key] = themeObj;
+      saveCustomThemesToStorage(sharedCustomThemes);
+      settings.elementTheme = themeObj.key;
+      saveSettings(settings);
+      apply(settings);
+      if (typeof onExternalThemeChange === 'function') onExternalThemeChange();
+      showToast(
+        (isAuto ? '✦ 已自动投用 Agent 主题「' : '✦ 已应用主题「') + themeObj.label + '」',
+        prevKey !== themeObj.key
+          ? () => {
+              settings.elementTheme = prevKey;
+              saveSettings(settings);
+              apply(settings);
+              if (typeof onExternalThemeChange === 'function') onExternalThemeChange();
+            }
+          : null
+      );
+    }
 
     const homeImg = createEl('img', { alt: '', decoding: 'async', 'aria-hidden': 'true' });
     const chatImg = createEl('img', { alt: '', decoding: 'async', 'aria-hidden': 'true' });
     const chatColImg = createEl('img', { alt: '', decoding: 'async', 'aria-hidden': 'true' });
+    const procCanvas = createEl('canvas', { className: 'agy-el-proc-canvas', 'aria-hidden': 'true' });
+    const procRenderer = createProceduralCanvasEngine(procCanvas);
 
     const glowEl = createEl('div', { className: 'agy-el-glow' });
     const homeLayer = createEl('div', { className: 'agy-el-layer agy-el-layer-home' }, [homeImg]);
@@ -2811,6 +3476,7 @@
       glowEl,
       homeLayer,
       chatLayer,
+      procCanvas,
       chatColLayer,
     ]);
 
@@ -2835,6 +3501,14 @@
         if (r.width > 4 && r.height > 4) return 'chat';
       }
       return 'home';
+    }
+
+    function detectBusyNow() {
+      return Boolean(
+        document.querySelector(
+          '[data-testid="input-cancel-button"], [data-testid="stop-button"], [data-testid="status-loading-spinner"], [data-testid="status-task-running"]'
+        )
+      );
     }
 
     function getEffectiveScene() {
@@ -2905,9 +3579,115 @@
         }
       }
       backdropEl.style.left = stageLeft + 'px';
+      mobileHudEl.style.left = stageLeft + 14 + 'px';
 
       const eff = getEffectiveScene();
-      mobileHudEl.setAttribute('data-show', activeEl && isPortrait && eff === 'home' ? 'true' : 'false');
+      const hasHomeArt = Boolean(activeEl && activeEl.wallpapers && activeEl.wallpapers.home);
+      mobileHudEl.setAttribute(
+        'data-show',
+        activeEl && eff === 'home' && (isPortrait || !hasHomeArt) ? 'true' : 'false'
+      );
+      procRenderer.resize();
+    }
+
+    function mountThemeBar(preEl, themeObj, sig) {
+      if (!preEl || !preEl.parentElement) return;
+      const prev = preEl.previousElementSibling;
+      if (prev && prev.getAttribute('data-agy-theme-bar') === sig) return;
+      if (prev && prev.hasAttribute('data-agy-theme-bar')) prev.remove();
+
+      const swatches = [
+        themeObj.seeds.background,
+        themeObj.seeds.card,
+        themeObj.seeds.primary,
+        themeObj.palette.brand,
+      ].map((c) => createEl('span', { className: 'agy-el-swatch', style: { background: c } }));
+
+      const isSaved = Boolean(sharedCustomThemes[themeObj.key]);
+      const saveBtn = createEl('button', {
+        type: 'button',
+        className: 'agy-el-abtn',
+        textContent: isSaved ? '★ 已收藏' : '☆ 收藏',
+        onClick: () => {
+          sharedCustomThemes[themeObj.key] = themeObj;
+          saveCustomThemesToStorage(sharedCustomThemes);
+          saveBtn.textContent = '★ 已收藏';
+          showToast('★ 已收藏主题「' + themeObj.label + '」到自定义主题库');
+        },
+      });
+
+      const bar = createEl('div', { className: 'agy-el-agent-bar', 'data-agy-theme-bar': sig }, [
+        createEl('div', { className: 'agy-el-agent-meta' }, [
+          createEl('span', { className: 'agy-el-swatches' }, swatches),
+          createEl('span', {
+            textContent:
+              '✦ ' +
+              themeObj.label +
+              ' · ' +
+              (themeObj.mode === 'light' ? '浅' : '深') +
+              (themeObj.wallpapers.bgEffect !== 'none' ? ' · ' + themeObj.wallpapers.bgEffect : ''),
+          }),
+        ]),
+        createEl('div', { className: 'agy-el-agent-btns' }, [
+          createEl('button', {
+            type: 'button',
+            className: 'agy-el-abtn primary',
+            textContent: '✦ 一键投用',
+            onClick: () => applyCustomTheme(themeObj, false),
+          }),
+          saveBtn,
+          createEl('button', {
+            type: 'button',
+            className: 'agy-el-abtn',
+            textContent: '复制 JSON',
+            onClick: () => {
+              try {
+                navigator.clipboard && navigator.clipboard.writeText(themeObj.rawJson);
+                showToast('📋 已复制主题 JSON');
+              } catch (_) {}
+            },
+          }),
+        ]),
+      ]);
+      preEl.parentElement.insertBefore(bar, preEl);
+    }
+
+    function scanAgentThemeBlocks(isInitial) {
+      if (destroyed) return;
+      const codeNodes = document.querySelectorAll(
+        '[data-testid="agent-response"] pre code, [data-testid="planner-response-text"] pre code, main pre code'
+      );
+      const busy = detectBusyNow();
+      for (let i = 0; i < codeNodes.length; i++) {
+        const codeEl = codeNodes[i];
+        const raw = codeEl.textContent || '';
+        if (raw.indexOf('$agyTheme') === -1 && raw.indexOf('"seeds"') === -1) continue;
+        const parsed = parseAndNormalizeAgentTheme(raw);
+        if (!parsed) continue;
+
+        const sig = parsed.key + ':' + parsed.rawJson.length + ':' + parsed.palette.brand;
+        const preEl = codeEl.closest('pre');
+        if (preEl) mountThemeBar(preEl, parsed, sig);
+
+        if (isInitial) {
+          seenAutoApplySigs.add(sig);
+          continue;
+        }
+        if (settings.enabled && settings.agentAutoApply && !seenAutoApplySigs.has(sig) && !busy) {
+          if (!pendingTimers.has(sig)) {
+            const tid = window.setTimeout(() => {
+              pendingTimers.delete(sig);
+              if (destroyed || seenAutoApplySigs.has(sig)) return;
+              const latest = parseAndNormalizeAgentTheme(codeEl.textContent || '');
+              if (!latest) return;
+              seenAutoApplySigs.add(sig);
+              applyCustomTheme(latest, true);
+            }, 380);
+            pendingTimers.set(sig, tid);
+          }
+        }
+      }
+      if (isInitial) initialAgentScanDone = true;
     }
 
     function apply(nextSettings) {
@@ -2928,6 +3708,7 @@
         clearTransparent();
         backdropEl.setAttribute('data-hidden', 'true');
         mobileHudEl.setAttribute('data-show', 'false');
+        procRenderer.configure(null, 'none', false, true);
         return;
       }
 
@@ -2988,38 +3769,52 @@
         chatLayer.style.opacity = '0';
         chatColLayer.style.opacity = '0';
         mobileHudEl.setAttribute('data-show', 'false');
+        procRenderer.configure(null, 'none', false, true);
         return;
       }
 
       backdropEl.setAttribute('data-hidden', 'false');
       const seq = ++loadSeq;
-      if (eff === 'home') {
-        loadElementSvgBlobUrl(activeEl.wallpapers.home).then((url) => {
-          if (destroyed || seq !== loadSeq) return;
-          if (homeImg.src !== url) homeImg.src = url;
-          homeLayer.style.opacity = String(activeEl.wallpapers.homeOpacity);
-        });
+      const wp = activeEl.wallpapers || {};
+      const wantHome = eff === 'home';
+      const procEffect = wantHome ? wp.bgEffect || 'none' : wp.chatEffect || 'none';
+      procRenderer.configure(activeEl, procEffect, !wantHome, isReducedMotionPreferred(settings));
+
+      if (wantHome) {
+        if (wp.home) {
+          loadElementSvgBlobUrl(wp.home).then((url) => {
+            if (destroyed || seq !== loadSeq) return;
+            if (homeImg.src !== url) homeImg.src = url;
+            homeLayer.style.opacity = String(wp.homeOpacity || 0.92);
+          });
+        } else {
+          homeLayer.style.opacity = '0';
+        }
         chatLayer.style.opacity = '0';
         chatColLayer.style.opacity = '0';
-        loadElementSvgBlobUrl(activeEl.wallpapers.chat);
-        if (settings.elementChatColumnEmblem) loadElementSvgBlobUrl(activeEl.wallpapers.chatColumn);
+        if (wp.chat) loadElementSvgBlobUrl(wp.chat);
+        if (settings.elementChatColumnEmblem && wp.chatColumn) loadElementSvgBlobUrl(wp.chatColumn);
       } else {
         homeLayer.style.opacity = '0';
-        loadElementSvgBlobUrl(activeEl.wallpapers.chat).then((url) => {
-          if (destroyed || seq !== loadSeq) return;
-          if (chatImg.src !== url) chatImg.src = url;
-          chatLayer.style.opacity = String(activeEl.wallpapers.chatOpacity);
-        });
-        if (settings.elementChatColumnEmblem) {
-          loadElementSvgBlobUrl(activeEl.wallpapers.chatColumn).then((url) => {
+        if (wp.chat) {
+          loadElementSvgBlobUrl(wp.chat).then((url) => {
+            if (destroyed || seq !== loadSeq) return;
+            if (chatImg.src !== url) chatImg.src = url;
+            chatLayer.style.opacity = String(wp.chatOpacity || 0.95);
+          });
+        } else {
+          chatLayer.style.opacity = '0';
+        }
+        if (settings.elementChatColumnEmblem && wp.chatColumn) {
+          loadElementSvgBlobUrl(wp.chatColumn).then((url) => {
             if (destroyed || seq !== loadSeq) return;
             if (chatColImg.src !== url) chatColImg.src = url;
-            chatColLayer.style.opacity = String(activeEl.wallpapers.chatColumnOpacity);
+            chatColLayer.style.opacity = String(wp.chatColumnOpacity || 0.92);
           });
         } else {
           chatColLayer.style.opacity = '0';
         }
-        loadElementSvgBlobUrl(activeEl.wallpapers.home);
+        if (wp.home) loadElementSvgBlobUrl(wp.home);
       }
 
       syncStageGeometry(activeEl);
@@ -3027,6 +3822,7 @@
 
     function refreshScene() {
       if (destroyed) return;
+      scanAgentThemeBlocks(!initialAgentScanDone);
       const activeEl = getElementThemeConfig(settings);
       if (!activeEl) return;
       const next = detectSceneNow();
@@ -3050,9 +3846,20 @@
       apply,
       refreshScene,
       getEffectiveScene,
+      showToast,
+      applyCustomTheme,
+      deleteCustomTheme: (key) => {
+        delete sharedCustomThemes[key];
+        saveCustomThemesToStorage(sharedCustomThemes);
+      },
       destroy: () => {
         if (destroyed) return;
         destroyed = true;
+        if (toastEl) toastEl.remove();
+        if (toastTimer) window.clearTimeout(toastTimer);
+        pendingTimers.forEach((tid) => window.clearTimeout(tid));
+        pendingTimers.clear();
+        procRenderer.destroy();
         window.removeEventListener('resize', onResize);
         window.removeEventListener('orientationchange', onResize);
         if (window.visualViewport) window.visualViewport.removeEventListener('resize', onResize);
@@ -3567,6 +4374,46 @@
       '  height: 2.5px;',
       '  border-radius: 99px;',
       '  margin-top: 3px;',
+      '}',
+      '.agy-el-proc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }',
+      '.agy-el-agent-bar {',
+      '  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;',
+      '  padding: 7px 11px; margin: 0 0 6px; border-radius: 10px;',
+      '  background: var(--agy-el-popover-bg, rgba(24, 26, 35, 0.92));',
+      '  border: 1px solid var(--agy-el-card-border-strong, rgba(226, 192, 125, 0.4));',
+      '  color: var(--agy-el-fg, #e5e7eb); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;',
+      '  font-size: 12px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);',
+      '}',
+      '.agy-el-agent-meta { display: flex; align-items: center; gap: 6px; font-weight: 600; }',
+      '.agy-el-swatches { display: inline-flex; gap: 3px; }',
+      '.agy-el-swatch { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); }',
+      '.agy-el-agent-btns { display: flex; gap: 5px; flex-wrap: wrap; }',
+      '.agy-el-abtn {',
+      '  padding: 4px 9px; border-radius: 7px; border: 1px solid var(--agy-el-border-strong, rgba(148,163,184,0.32));',
+      '  background: rgba(148,163,184,0.14); color: inherit; font-size: 11px; font-weight: 600; cursor: pointer;',
+      '}',
+      '.agy-el-abtn.primary { background: var(--agy-el-primary, #3d6cd4); border-color: transparent; color: var(--agy-el-primary-fg, #fff); }',
+      '.agy-el-toast {',
+      '  position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);',
+      '  z-index: 2147483100; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 24px);',
+      '  padding: 8px 13px; border-radius: 999px; background: var(--agy-el-popover-bg, rgba(24, 26, 35, 0.96));',
+      '  border: 1px solid var(--agy-el-card-border-strong, rgba(226, 192, 125, 0.5)); box-shadow: 0 10px 30px rgba(0,0,0,0.4);',
+      '  color: var(--agy-el-fg, #e5e7eb); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;',
+      '  font-size: 12px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);',
+      '}',
+      '.agy-el-custom-list { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 7px; }',
+      '.agy-el-custom-chip {',
+      '  display: inline-flex; align-items: center; gap: 5px; padding: 3.5px 7px; border-radius: 8px;',
+      '  border: 1px solid rgba(148,163,184,0.28); background: rgba(148,163,184,0.09); color: inherit; font-size: 10.5px; cursor: pointer;',
+      '}',
+      '.agy-el-custom-chip[data-active="true"] {',
+      '  border-color: var(--agy-el-brand, #e2b767); background: color-mix(in srgb, var(--agy-el-brand, #e2b767) 20%, transparent); font-weight: 600;',
+      '}',
+      '.agy-el-chip-del { border: none; background: transparent; color: inherit; opacity: 0.6; cursor: pointer; padding: 0 2px; font-size: 11px; }',
+      '.agy-el-prompt-row { display: flex; gap: 5px; margin: 4px 0 8px; }',
+      '.agy-el-prompt-btn {',
+      '  flex: 1; padding: 5px 7px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.32);',
+      '  background: color-mix(in srgb, var(--agy-el-brand, #5a8dee) 14%, transparent); color: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; text-align: center;',
       '}',
     ].join('\n');
 
@@ -4588,7 +5435,7 @@
   // ============================================================================
   // 8. Settings Popover (iPad touch-friendly, zero innerHTML)
   // ============================================================================
-  function createSettingsPopover(settings, onSettingsChanged) {
+  function createSettingsPopover(settings, onSettingsChanged, elementsEngine) {
     let popEl = null;
     let activeAttachment = null;
     let activeAnchor = null;
@@ -4823,6 +5670,102 @@
         );
       }
 
+      const activeThemeCfg = getElementThemeConfig(settings);
+      const customThemeKeys = Object.keys(sharedCustomThemes);
+      const customThemeNodes = [];
+      if (customThemeKeys.length > 0) {
+        customThemeNodes.push(
+          createEl('div', {
+            textContent: 'Agent 自定义主题库 (' + customThemeKeys.length + ')',
+            style: { fontSize: '11px', opacity: '0.78', marginTop: '2px' },
+          })
+        );
+        const listEl = createEl('div', { className: 'agy-el-custom-list' });
+        for (let i = 0; i < customThemeKeys.length; i++) {
+          const ck = customThemeKeys[i];
+          const ct = sharedCustomThemes[ck];
+          listEl.appendChild(
+            createEl(
+              'div',
+              {
+                className: 'agy-el-custom-chip',
+                'data-active': settings.elementTheme === ck ? 'true' : 'false',
+                onClick: () => {
+                  settings.elementTheme = ck;
+                  saveSettings(settings);
+                  onSettingsChanged();
+                  const attRef = activeAttachment;
+                  const ancRef = activeAnchor;
+                  close();
+                  if (attRef && ancRef) open(attRef, ancRef);
+                },
+              },
+              [
+                createEl('span', { className: 'agy-el-swatch', style: { background: ct.palette.brand } }),
+                createEl('span', { textContent: ct.label }),
+                createEl('button', {
+                  type: 'button',
+                  className: 'agy-el-chip-del',
+                  textContent: '×',
+                  title: '删除此自定义主题',
+                  onClick: (ev) => {
+                    ev.stopPropagation();
+                    if (elementsEngine && elementsEngine.deleteCustomTheme) {
+                      elementsEngine.deleteCustomTheme(ck);
+                    }
+                    if (settings.elementTheme === ck) {
+                      settings.elementTheme = 'off';
+                      saveSettings(settings);
+                      onSettingsChanged();
+                    }
+                    const attRef = activeAttachment;
+                    const ancRef = activeAnchor;
+                    close();
+                    if (attRef && ancRef) open(attRef, ancRef);
+                  },
+                }),
+              ]
+            )
+          );
+        }
+        customThemeNodes.push(listEl);
+      }
+
+      const agentPromptRow = createEl('div', { className: 'agy-el-prompt-row' }, [
+        createEl('button', {
+          type: 'button',
+          className: 'agy-el-prompt-btn',
+          textContent: '✨ 让 Agent 生成主题',
+          onClick: () => {
+            const res = insertThemePromptIntoComposer(buildAgentThemePromptText(activeThemeCfg, false));
+            close();
+            if (elementsEngine && elementsEngine.showToast) {
+              elementsEngine.showToast(
+                res === 'inserted'
+                  ? '✨ 已填入 /theme 提示词，补充风格后直接发送即可自动投用！'
+                  : '📋 已复制 /theme 提示词，粘贴到对话框发送即可！'
+              );
+            }
+          },
+        }),
+        createEl('button', {
+          type: 'button',
+          className: 'agy-el-prompt-btn',
+          textContent: '🎨 微调当前主题',
+          onClick: () => {
+            const res = insertThemePromptIntoComposer(buildAgentThemePromptText(activeThemeCfg, true));
+            close();
+            if (elementsEngine && elementsEngine.showToast) {
+              elementsEngine.showToast(
+                res === 'inserted'
+                  ? '🎨 已附带当前主题 JSON，写明修改需求发送即可！'
+                  : '📋 已复制微调提示词与当前主题 JSON！'
+              );
+            }
+          },
+        }),
+      ]);
+
       const wallpaperModePills =
         settings.elementTheme && settings.elementTheme !== 'off'
           ? makePillGroup(
@@ -4843,7 +5786,7 @@
 
       const children = [
         createEl('div', { className: 'agy-us-pop-header' }, [
-          createEl('span', { textContent: '✦ AGY 3.0 元素主题 · 雪花 · 猫娘' }),
+          createEl('span', { textContent: '✦ AGY 4.0 Agent /theme · 粒子 · 猫娘' }),
           createEl('button', {
             type: 'button',
             textContent: '✕',
@@ -4862,11 +5805,14 @@
         statBox,
         elementLabel,
         elTilesWrap,
+        ...customThemeNodes,
+        agentPromptRow,
       ];
       if (wallpaperModePills) children.push(wallpaperModePills);
 
       children.push(
         makeToggleRow('启用全部特效', 'enabled'),
+        makeToggleRow('Agent 生成主题自动投用', 'agentAutoApply'),
         makeToggleRow('Gemini 猫娘桌宠', 'catEnabled'),
         makeToggleRow('随滑屏与对话滚动', 'catScrollRoll'),
         makeToggleRow('猫娘台词气泡', 'catBubbles'),
@@ -5034,16 +5980,25 @@
 
     const settings = loadSettings();
     const attachments = new Map(); // outerEl -> ComposerSnowAttachment
-    const elementsEngine = createElementsThemeEngine(settings);
-    elementsEngine.apply(settings);
 
-    const popover = createSettingsPopover(settings, () => {
-      elementsEngine.apply(settings);
+    function syncAllAttachments() {
       attachments.forEach((att) => {
         att.settings = settings;
         att.applySettingsVisuals();
       });
-    });
+    }
+
+    const elementsEngine = createElementsThemeEngine(settings, syncAllAttachments);
+    elementsEngine.apply(settings);
+
+    const popover = createSettingsPopover(
+      settings,
+      () => {
+        elementsEngine.apply(settings);
+        syncAllAttachments();
+      },
+      elementsEngine
+    );
 
     function reconcileComposers() {
       elementsEngine.refreshScene();
@@ -5093,26 +6048,28 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '3.4.0',
+      version: '4.0.0',
       reconcile: reconcileComposers,
+      parseAgentTheme: parseAndNormalizeAgentTheme,
+      listCustomThemes: () => Object.values(sharedCustomThemes),
+      applyAgentThemeJson: (raw) => {
+        const parsed = parseAndNormalizeAgentTheme(typeof raw === 'string' ? raw : JSON.stringify(raw));
+        if (!parsed) return false;
+        elementsEngine.applyCustomTheme(parsed, false);
+        return true;
+      },
       setElementTheme: (key) => {
-        if (key !== 'off' && !ELEMENTS_THEMES[key]) return;
+        if (key !== 'off' && !ELEMENTS_THEMES[key] && !sharedCustomThemes[key]) return;
         settings.elementTheme = key;
         saveSettings(settings);
         elementsEngine.apply(settings);
-        attachments.forEach((att) => {
-          att.settings = settings;
-          att.applySettingsVisuals();
-        });
+        syncAllAttachments();
       },
       setParticleStyle: (style) => {
         if (!['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura'].includes(style)) return;
         settings.particleStyle = style;
         saveSettings(settings);
-        attachments.forEach((att) => {
-          att.settings = settings;
-          att.applySettingsVisuals();
-        });
+        syncAllAttachments();
       },
       getAttachments: () => Array.from(attachments.values()),
       destroy: () => {

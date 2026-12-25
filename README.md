@@ -1,15 +1,20 @@
-# Antigravity 3.4 Elements, Particles, Studio & Gemini Catgirl FX (iOS / iPadOS PWA & Web)
+# Antigravity 4.0 Agent `/theme`, Elements, Particles, Studio & Gemini Catgirl FX (iOS / iPadOS PWA & Web)
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0_(NO_CLAUDE)-blue.svg)](./LICENSE)
 
 在 **iPhone / iPad（Safari 及主屏幕独立 PWA）** 与桌面网页版的 Antigravity（`https://antigravity.google.com/`）上，提供 **Shadowrocket MITM 极低内存注入 + 油猴脚本** 双版本：
 
+- **v4.0 · Agent `/theme` 对话实时编主题 + 自动投用 + 程序化动态壁纸引擎**（复刻 Antigravity 2.0 `/theme` 体验）：
+  - **严格白名单 `$agyTheme` 协议（零原始 CSS/JS 注入）**：在面板一键点「✨ 让 Agent 生成主题」或「🎨 微调当前主题」，Agent 回复包含 `$agyTheme` 的 JSON 代码块后，页面自动注入 **「✦ 一键投用 / ☆ 收藏 / 复制 JSON」** 操作条；
+  - **流式生成结束自动投用 + 撤销 Toast**：默认开启 `agentAutoApply`（可通过 `?autoApply=0` 或控制面板关闭），待 Agent 流式输出完成后自动应用新主题并弹出可一键撤销的提示条；
+  - **6 种程序化 Canvas 2D 动态壁纸**：支持 `aurora`（极光）、`orbitals`（原子轨道）、`starfield`（星野）、`rain`（赛博霓虹雨）、`sakura`（樱吹雪）、`bubbles`（氦气泡），同样支持新对话全屏展示与进入对话后自动退让；
+  - **跨脚本共享自定义主题库**：`localStorage` 持久化保存最多 16 套自定义主题，独立版与旗舰版自动互通，并在 `/studio` 内置 **Agent `/theme` JSON 实验室** 实时预览。
 - **v3.0–v3.4 · Gemini-chan Elements（Carbon `06 C` / Neon `10 Ne` / Helium `02 He`）动态元素主题与工坊**（复刻自 [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)）：
   - **新对话主页 2K 零重力动画壁纸 & 进入对话自动退让**：新对话浮空立绘，写代码时自动退让为无角色扫掠轨道与原子徽标；
   - **v3.1 代码块玻璃质感 & 护眼滚动条 + 自动化测试 CI**：代码块圆角玻璃磨砂、iOS 横滑防误触手势、元素色细滚动条，以及 `npm test` + GitHub Actions CI；
-  - **v3.3 元素/季节粒子物理引擎**：输入框顶栏粒子支持 **自动跟随当前元素** 或手动切换 **冬雪 / Carbon 晶棱 / Neon 640nm 霓虹火花 / Helium 上浮氦气泡 / 春日樱花花瓣**；
-  - **v3.4 Worker 可视化主题工坊（`/studio`）**：浏览器内实时切换桌面/iPhone 竖屏、Home/Chat 视图与粒子风格，一键生成带参 Shadowrocket 模块链接；
-- **全站配色与猫娘/上下文光谱联动**：自动同步全站 16 项元素色板、明暗模式、上下文进度环与光谱条、猫娘星尘与台词气泡；同时提供 **独立轻量主题版**（`gemini-chan-elements.user.js` / `gemini-elements.sgmodule`）与 **All-in-One 旗舰版**。
+  - **v3.3 元素/季节粒子物理引擎**：输入框顶栏粒子支持 **自动跟随当前元素（含自定义主题）** 或手动切换 **冬雪 / Carbon 晶棱 / Neon 640nm 霓虹火花 / Helium 上浮氦气泡 / 春日樱花花瓣**；
+  - **v3.4 / v4.0 Worker 可视化主题工坊（`/studio`）**：浏览器内实时切换桌面/iPhone 竖屏、Home/Chat 视图、粒子风格与 Agent `/theme` JSON 实时沙盒，一键生成带参 Shadowrocket 模块链接；
+- **全站配色与猫娘/上下文光谱联动**：自动同步全站 16 项元素色板、明暗模式、上下文进度环与光谱条、猫娘星尘与台词气泡；同时提供 **独立轻量主题版**（`gemini-chan-elements.user.js` v2.0 / `gemini-elements.sgmodule`）与 **All-in-One 旗舰版**（v4.0）。
 
 同时提供 **Cloudflare Workers + Shadowrocket 极低内存注入架构**，解决 iOS 主屏幕 PWA 无法加载 Safari 扩展以及 Shadowrocket `NEPacketTunnelProvider` 高水位内存（50MB Jetsam）杀后台的问题。
 
@@ -17,6 +22,10 @@
 
 ## 核心特性
 
+- **v4.0 Agent `/theme` 对话实时编主题 & 沙盒安全协议**
+  - **一键提示词助手**：在面板中点击 **「✨ 让 Agent 生成主题」** 或 **「🎨 微调当前主题」** 自动向输入框填入标准 `$agyTheme` 协议提示词，让 Agent 按自然语言（如「京都抹茶浅色护眼」「赛博霓虹雨夜」）生成或微调当前色板与动效。
+  - **严格白名单校验（Trusted Types 安全）**：仅接受固定字段（`$agyTheme` / `id` / `label` / `mode` / `particles` / `seeds` / `palette` / `wallpaper` / `elementCard`），所有颜色均经严格正则校验过滤，零原始 CSS/JS/HTML 注入。
+  - **自定义主题库 + 程序化壁纸**：收藏的主题保存在本地 `agy_custom_agent_themes_v1`，可在面板中一键切换或删除，自动联动全站配色、输入框粒子风格、猫娘光晕与 6 种 Canvas 2D 动态壁纸。
 - **v3.0 Gemini-chan Elements 元素主题（MITM + 油猴双版 · 边缘缓存 2K 动态 SVG）**
   - **三元素一键切换**：`06 C · Carbon`（暗色石墨金 + 钴蓝）、`10 Ne · Neon`（深靛暗底 + 640nm 绯红霓虹）、`02 He · Helium`（浅色鸽灰冰蓝 + D3 鎏金），并可一键恢复原生默认。
   - **Home / Chat 智能切换**：新对话主页展示 2K 动态立绘；进入对话后平滑退让为无角色轨道背景与原子轨道徽标；也支持在控制面板中手动锁定「自动退让 / 常驻立绘 / 仅轨道 / 关壁纸」。
@@ -99,6 +108,7 @@
 > | `theme` | `carbon` / `neon` / `helium` / `off` | 默认 Gemini-chan Elements 元素主题 |
 > | `wallpaper` | `auto` / `home` / `chat` / `off` | 壁纸模式：自动退让 / 常驻立绘 / 仅轨道 / 关闭 |
 > | `particles` | `auto` / `snow` / `carbon` / `neon` / `helium` / `sakura` | 粒子风格：自动跟随元素 / 冬雪 / 碳晶 / 霓虹 / 氦泡 / 樱花 |
+> | `autoApply` | `1` / `0` | v4.0 Agent `/theme` JSON 代码块流式结束后是否自动投用（默认 `1`） |
 > | `pet` | `1` / `0` | （仅独立版 `/gemini-elements.sgmodule`）开关同色迷你猫娘状态卡 |
 > | `cat` | `1` / `0` | 开关粉金异瞳 Gemini 猫娘桌宠（默认 `1`） |
 > | `catStyle` | `chibi` / `pixel` | 猫娘风格：`chibi` 高清 6 态立绘 / `pixel` 像素猫猫 |
@@ -122,9 +132,54 @@ npm run deploy:pages
 
 ---
 
+## v4.0 Agent `/theme` 协议（`$agyTheme`）
+
+当 Agent 在对话中输出包含 `"$agyTheme": 1` 的 JSON 代码块时，脚本会通过严格白名单校验自动挂载 **「✦ 一键投用 / ☆ 收藏 / 复制 JSON」** 操作条；开启自动投用时，待流式生成结束即自动切换并弹出撤销 Toast：
+
+```json
+{
+  "$agyTheme": 1,
+  "id": "deep-aurora",
+  "label": "Deep Aurora",
+  "mode": "dark",
+  "particles": "snow",
+  "seeds": {
+    "background": "#070c18",
+    "foreground": "#f1f5f9",
+    "primary": "#7dd3fc",
+    "sidebar": "#0b1120",
+    "card": "#0f172a"
+  },
+  "palette": {
+    "brand": "#7dd3fc",
+    "accent": "#a78bfa",
+    "secondary": "#38bdf8",
+    "spectrum": ["#7dd3fc", "#a78bfa", "#34d399"]
+  },
+  "wallpaper": {
+    "preset": "none",
+    "bgEffect": "aurora",
+    "chatEffect": "orbitals",
+    "opacity": 0.92
+  },
+  "elementCard": {
+    "num": "79",
+    "symbol": "Au",
+    "name": "AURORA"
+  }
+}
+```
+
+- `wallpaper.bgEffect` / `chatEffect` 支持：`none` / `aurora`（极光） / `orbitals`（原子轨道） / `starfield`（星野） / `rain`（霓虹雨） / `sakura`（樱吹雪） / `bubbles`（氦气泡）
+- `wallpaper.preset` 支持：`none` / `carbon` / `neon` / `helium`
+- `particles` 支持：`auto` / `snow` / `carbon` / `neon` / `helium` / `sakura`
+
+---
+
 ## 交互提示
 
-- **切换元素主题**：在独立版点击右下角元素胶囊（`06 C` / `10 Ne` / `02 He`），或在旗舰版点击输入框右上角按钮打开面板，即可在 **Carbon / Neon / Helium / 默认** 间秒切。
+- **让 Agent 实时编主题**：在控制面板点击 **「✨ 让 Agent 生成主题」** 或 **「🎨 微调当前主题」**，按提示输入风格描述发送给 Agent，回复完成即自动投用并可一键撤销或收藏。
+- **切换元素主题**：在独立版点击右下角元素胶囊（`06 C` / `10 Ne` / `02 He`），或在旗舰版点击输入框右上角按钮打开面板，即可在 **Carbon / Neon / Helium / 自定义主题 / 默认** 间秒切。
 - **上下滑动聊天记录**：猫娘会随滑屏速度与方向在积雪脊线上实时翻滚，滚过之处踢起元素同色星光与雪花。
 - **在对话中发「打滚 / 翻滚 / 猫娘 / 报错 / 成功 / 晚安」**：猫娘立刻做出翻滚、炸毛、庆祝或打盹反应。
 - **轻点 / 连戳 / 甩飞猫娘**：轻点跳起卖萌、连戳 3 次炸毛哈气滚走、左右滑动甩飞弹墙。

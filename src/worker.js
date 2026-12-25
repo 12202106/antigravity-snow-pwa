@@ -193,6 +193,10 @@ function parseEdgeDefaults(searchParams) {
     out.particleStyle = particles;
   }
 
+  const autoApply = searchParams.get('autoApply');
+  if (autoApply === '0' || autoApply === 'false') out.agentAutoApply = false;
+  else if (autoApply === '1' || autoApply === 'true') out.agentAutoApply = true;
+
   const cap = Number.parseInt(searchParams.get('cap') || '', 10);
   if (Number.isFinite(cap) && cap >= 16000 && cap <= 2000000) out.fallbackMaxTokens = cap;
 
@@ -225,6 +229,10 @@ function parseElementsEdgeDefaults(searchParams) {
   if (ui === '0' || ui === 'false') out.syncUiPalette = false;
   else if (ui === '1' || ui === 'true') out.syncUiPalette = true;
 
+  const autoApply = searchParams.get('autoApply');
+  if (autoApply === '0' || autoApply === 'false') out.agentAutoApply = false;
+  else if (autoApply === '1' || autoApply === 'true') out.agentAutoApply = true;
+
   return Object.keys(out).length > 0 ? out : null;
 }
 
@@ -252,10 +260,11 @@ const SNOW_QUERY_KEYS = [
   'catBubbles',
   'theme',
   'wallpaper',
+  'autoApply',
   'cap',
 ];
 
-const ELEMENTS_QUERY_KEYS = ['theme', 'wallpaper', 'opacity', 'pet', 'emblem', 'ui'];
+const ELEMENTS_QUERY_KEYS = ['theme', 'wallpaper', 'opacity', 'pet', 'emblem', 'ui', 'autoApply'];
 
 function buildIndexHtml(origin) {
   const elementsModuleUrl = `${origin}/gemini-elements.sgmodule`;
@@ -364,22 +373,21 @@ function buildIndexHtml(origin) {
 </head>
 <body>
   <div class="wrap">
-    <h1>✦ Gemini-chan Elements &amp; Antigravity 3.4 (MITM + 油猴)</h1>
+    <h1>✦ Antigravity 4.0 · Agent /theme + Elements + 粒子猫娘</h1>
     <div style="margin-bottom: 10px;">
-      <span class="badge">06 C Carbon 暗金</span>
-      <span class="badge">10 Ne Neon 霓虹</span>
-      <span class="badge">02 He Helium 浅色</span>
-      <span class="badge">v3.3 元素/季节粒子</span>
-      <span class="badge">v3.4 /studio 主题工坊</span>
+      <span class="badge">v4.0 Agent /theme 自动投用</span>
+      <span class="badge">6 种程序化动态壁纸</span>
+      <span class="badge">06 C / 10 Ne / 02 He</span>
+      <span class="badge">自定义主题收藏库</span>
       <span class="badge">Shadowrocket ~1.8KB</span>
     </div>
-    <div class="sub">复刻 @OrangeOrcaDraws 的 Gemini-chan Elements 碳/氖/氦动态主题三部曲，并通过 Cloudflare 边缘缓存代理 2K 动态 SVG 壁纸；集成元素/樱花粒子物理引擎、代码块玻璃化护眼美化与 6 态粉金异瞳 Gemini 猫娘桌宠。</div>
+    <div class="sub">像桌面版 Antigravity 2.0 <code>/theme</code> 一样，让聊天里的 AI Agent 实时生成/修改主题并自动投用（含极光/轨道/星海/霓虹雨/樱花/气泡程序化动态壁纸与一键撤销），同时完整复刻 @OrangeOrcaDraws 的 Carbon/Neon/Helium 元素主题与 6 态 Gemini 猫娘桌宠。</div>
     <div style="margin-bottom: 14px;">
-      <a class="btn" href="${origin}/studio" style="background:linear-gradient(105deg,#3d6cd4,#b84967);">🎨 打开可视化主题工坊 (/studio) · 实时预览并定制专属模块</a>
+      <a class="btn" href="${origin}/studio" style="background:linear-gradient(105deg,#3d6cd4,#b84967);">🎨 打开可视化主题工坊 (/studio) · 试玩 Agent JSON 预览与定制模块</a>
     </div>
 
     <div class="card">
-      <strong>1. Gemini-chan Elements 独立主题版（轻量无雪花 · 推荐纯主题用户）</strong>
+      <strong>1. Gemini-chan Elements + Agent /theme 独立版（轻量无雪花 · 推荐纯主题用户）</strong>
       <div class="tiles">
         <a class="tile" href="shadowrocket://install?module=${encodeURIComponent(elementsCarbonUrl)}">
           <span class="tile-sym">06 C</span>
@@ -404,12 +412,12 @@ function buildIndexHtml(origin) {
       </div>
       <code>${elementsModuleUrl}</code>
       <div style="font-size: 12px; opacity: 0.76; margin-top: 8px;">
-        支持边缘参数预设：<code>?theme=neon&amp;pet=1</code>（默认开启同色迷你猫娘状态卡）· 内联备用：<a href="${elementsInlineUrl}" style="color:#93c5fd;">gemini-elements-inline.sgmodule</a>
+        支持边缘参数预设：<code>?theme=neon&amp;pet=1&amp;autoApply=1</code> · 内联备用：<a href="${elementsInlineUrl}" style="color:#93c5fd;">gemini-elements-inline.sgmodule</a>
       </div>
     </div>
 
     <div class="card">
-      <strong>2. All-in-One v3.4 旗舰版（Elements 元素主题 + 元素/樱花粒子 + 6 态 Gemini 猫娘）</strong>
+      <strong>2. All-in-One v4.0 旗舰版（Agent /theme + 元素主题 + 元素/樱花粒子 + 6 态 Gemini 猫娘）</strong>
       <div style="margin-top: 10px;">
         <a class="btn" href="${srInstallUrl}">Shadowrocket 一键安装旗舰版</a>
         <a class="btn btn-sec" href="${userScriptUrl}">安装油猴脚本 (.user.js)</a>
@@ -417,7 +425,7 @@ function buildIndexHtml(origin) {
       </div>
       <code>${moduleUrl}</code>
       <div style="font-size: 12.5px; opacity: 0.78; margin-top: 8px;">
-        支持全参数预设（例：<code>?theme=neon&amp;particles=neon&amp;depth=1.6&amp;catSize=lg</code>）。已安装旧版模块的用户直接刷新 PWA 即可自动热更新至 v3.4！
+        支持全参数预设（例：<code>?theme=neon&amp;particles=neon&amp;autoApply=1&amp;catSize=lg</code>）。已安装旧版模块的用户直接刷新 PWA 即可自动热更新至 v4.0！
       </div>
     </div>
 
@@ -425,8 +433,8 @@ function buildIndexHtml(origin) {
       <strong>3. 防 Jetsam 杀后台与边缘加速架构</strong>
       <ul>
         <li><strong>Shadowrocket 仅 ~1.8KB</strong>：仅在 HTML 导航路由注入极简 nonce 引导脚本，限制 <code>max-size=163840</code>，跳过全部 <code>/_/</code> RPC 流。</li>
+        <li><strong>Agent 主题严格白名单沙箱</strong>：只解析合法十六进制/RGBA 色值、透明度与枚举动效名，零原始 CSS/JS/HTML 注入。</li>
         <li><strong>Cloudflare 边缘缓存 2K 动态 SVG</strong>：<code>/themes/*.svg</code> 边缘代理并缓存 7 天（带 CORS + ETag），由 WebKit 独立进程按需拉取，不占代理内存。</li>
-        <li><strong>零 CSP 剥离</strong>：严格复用原站 CSP <code>nonce</code> 与 <code>TrustedTypes</code>，零 <code>innerHTML</code> / 零 <code>eval</code>。</li>
       </ul>
       <div style="margin-top: 10px; font-size: 12.5px; opacity: 0.8;">
         <div>极简引导脚本：<code>${loaderUrl}</code></div>
@@ -458,7 +466,7 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '3.4.0',
+          version: '4.0.0',
           themesUpstreamSha: THEME_UPSTREAM_SHA,
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,

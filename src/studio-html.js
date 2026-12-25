@@ -387,7 +387,7 @@ export function buildStudioHtml(origin) {
 <body>
   <div class="shell">
     <div class="topbar">
-      <h1>✦ Gemini-chan Elements Studio <span style="font-size:12px;opacity:.65;font-weight:500;">v3.4 可视化主题工坊</span></h1>
+      <h1>✦ Gemini-chan Elements Studio <span style="font-size:12px;opacity:.65;font-weight:500;">v4.0 Agent /theme 主题工坊</span></h1>
       <a href="/">← 返回安装首页</a>
     </div>
 
@@ -409,19 +409,21 @@ export function buildStudioHtml(origin) {
               <div style="font-size:11px;font-weight:700;opacity:.75;margin-bottom:4px;">Antigravity</div>
               <div class="pv-nav-item active">+ New Chat</div>
               <div class="pv-nav-item">antigravity-snow-pwa</div>
-              <div class="pv-nav-item">Gemini-chan Elements</div>
+              <div class="pv-nav-item">Agent /theme Studio</div>
               <div class="pv-nav-item">Cloudflare Workers</div>
             </div>
             <div class="pv-main">
               <img class="pv-bg-img" id="pvBgImg" data-scene="home" alt="" />
+              <canvas id="pvProcCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;"></canvas>
               <img class="pv-col-img" id="pvColImg" alt="" style="opacity:0;" />
               <div class="pv-home-greeting" id="pvGreeting">Good to see you. What's next?</div>
               <div class="pv-chat-body" id="pvChatBody">
-                <div class="pv-bubble">帮我写一段 Python，列出 Carbon / Neon / Helium 的特征谱线</div>
-                <pre class="pv-code">ELEMENTS = {
-  "He": {"z": 2,  "nm": 587.6, "band": "D3 Gold"},
-  "C":  {"z": 6,  "nm": 426.7, "band": "Crystal"},
-  "Ne": {"z": 10, "nm": 640.2, "band": "Crimson"},
+                <div class="pv-bubble">帮我设计一套深海极光动态主题，输出 $agyTheme JSON</div>
+                <pre class="pv-code">{
+  "$agyTheme": 1,
+  "label": "Deep Aurora",
+  "mode": "dark",
+  "wallpaper": { "bgEffect": "aurora" }
 }</pre>
               </div>
               <div class="pv-minipet" id="pvMiniPet">
@@ -440,6 +442,23 @@ export function buildStudioHtml(origin) {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:13px;">🤖 v4.0 Agent <code>/theme</code> JSON 实验室（粘贴任意 AI 输出的主题 JSON 实时试看）</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="pill" id="sampleAurora" style="flex:0 0 auto;padding:4px 8px;">极光样例</button>
+              <button type="button" class="pill" id="sampleRain" style="flex:0 0 auto;padding:4px 8px;">赛博雨夜</button>
+              <button type="button" class="pill" id="sampleMatcha" style="flex:0 0 auto;padding:4px 8px;">京都抹茶</button>
+              <button type="button" class="pill" id="copyPromptBtn" style="flex:0 0 auto;padding:4px 8px;border-color:var(--brand);">复制 /theme 提示词</button>
+            </div>
+          </div>
+          <textarea id="agentJsonInput" rows="5" style="width:100%;border-radius:10px;background:#0e1017;color:#cbd5e1;border:1px solid var(--border);padding:9px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;resize:vertical;"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
+            <span id="jsonStatus" style="font-size:11.5px;color:var(--muted);">点击上方样例或粘贴 Agent 输出的 $agyTheme JSON 点击预览</span>
+            <button type="button" class="btn btn-primary" id="previewJsonBtn" style="flex:0 0 auto;padding:6px 12px;font-size:12px;">✦ 实时预览 JSON</button>
           </div>
         </div>
       </div>
@@ -471,13 +490,14 @@ export function buildStudioHtml(origin) {
           </button>
         </div>
 
-        <div class="section-title">3. 壁纸策略</div>
+        <div class="section-title">3. 壁纸策略 &amp; Agent 自动投用</div>
         <div class="pill-row" id="wallpaperPills">
           <button type="button" class="pill" data-val="auto" data-active="true">自动退让</button>
           <button type="button" class="pill" data-val="home" data-active="false">常驻立绘</button>
           <button type="button" class="pill" data-val="chat" data-active="false">仅轨道</button>
           <button type="button" class="pill" data-val="off" data-active="false">关壁纸</button>
         </div>
+        <label class="toggle-row"><span>Agent 生成主题自动投用 (v4.0)</span><input type="checkbox" id="optAutoApply" checked /></label>
 
         <div id="allinoneOpts">
           <div class="section-title">4. 输入框粒子风格 (v3.3)</div>
@@ -526,26 +546,54 @@ export function buildStudioHtml(origin) {
           label: '06 C · Carbon', bg: '#1B1C20', fg: '#C6C8CE', sidebar: 'rgba(28,29,34,0.90)',
           card: 'rgba(33,35,41,0.84)', cardStrong: 'rgba(38,40,48,0.90)', code: 'rgba(22,23,28,0.88)',
           border: '#C8D0E01A', borderStrong: '#C8D0E02E', cardBorder: '#E2C07D26', cardBorderStrong: '#E2C07D44',
-          brand: '#E2B767', spectrum: 'linear-gradient(105deg,#5a8dee,#8ea8e8 36%,#e2b767 74%,#f2d599)'
+          brand: '#E2B767', spectrum: 'linear-gradient(105deg,#5a8dee,#8ea8e8 36%,#e2b767 74%,#f2d599)',
+          stops: ['#5A8DEE', '#E2B767', '#F2D599'], bgEffect: 'none'
         },
         neon: {
           label: '10 Ne · Neon', bg: '#1A1C25', fg: '#C6C8D2', sidebar: 'rgba(27,29,39,0.90)',
           card: 'rgba(32,35,48,0.84)', cardStrong: 'rgba(38,41,56,0.90)', code: 'rgba(22,24,34,0.88)',
           border: '#B89CF51C', borderStrong: '#B89CF533', cardBorder: '#EB7C8E2A', cardBorderStrong: '#EB7C8E4C',
-          brand: '#FF626E', spectrum: 'linear-gradient(105deg,#9b8aff,#e47eb8 38%,#ff626e 72%,#ffa86b)'
+          brand: '#FF626E', spectrum: 'linear-gradient(105deg,#9b8aff,#e47eb8 38%,#ff626e 72%,#ffa86b)',
+          stops: ['#9B8AFF', '#FF626E', '#FFA86B'], bgEffect: 'none'
         },
         helium: {
           label: '02 He · Helium', bg: '#C4CDDB', fg: '#262D40', sidebar: 'rgba(198,207,221,0.90)',
           card: 'rgba(216,223,233,0.86)', cardStrong: 'rgba(222,228,238,0.92)', code: 'rgba(228,234,243,0.92)',
           border: '#355FA83A', borderStrong: '#355FA856', cardBorder: '#355FA850', cardBorderStrong: '#355FA86C',
-          brand: '#3B71DC', spectrum: 'linear-gradient(105deg,#42b4e6,#3b71dc 42%,#8e9bf0 70%,#e4b457)'
+          brand: '#3B71DC', spectrum: 'linear-gradient(105deg,#42b4e6,#3b71dc 42%,#8e9bf0 70%,#e4b457)',
+          stops: ['#42B4E6', '#3B71DC', '#E4B457'], bgEffect: 'none'
         },
         off: {
           label: 'Default', bg: '#14161d', fg: '#e2e6f0', sidebar: 'rgba(22,24,32,0.92)',
           card: 'rgba(28,31,40,0.90)', cardStrong: 'rgba(34,37,48,0.94)', code: 'rgba(16,18,24,0.92)',
           border: 'rgba(148,163,184,0.2)', borderStrong: 'rgba(148,163,184,0.32)', cardBorder: 'rgba(148,163,184,0.24)',
           cardBorderStrong: 'rgba(96,165,250,0.45)', brand: '#60a5fa',
-          spectrum: 'linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6)'
+          spectrum: 'linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6)',
+          stops: ['#60A5FA', '#A78BFA'], bgEffect: 'none'
+        }
+      };
+
+      const SAMPLES = {
+        aurora: {
+          $agyTheme: 1, id: 'deep-aurora', label: '深海极光', mode: 'dark',
+          seeds: { background: '#0E1525', foreground: '#D6E2F5', primary: '#2DD4BF', sidebar: '#10182B', card: '#162238', cardBorder: '#2DD4BF33', cardBorderStrong: '#2DD4BF55' },
+          palette: { brand: '#2DD4BF', accent: '#38BDF8', spectrum: ['#2DD4BF', '#38BDF8', '#818CF8', '#C084FC'] },
+          wallpaper: { preset: 'none', bgEffect: 'aurora', chatEffect: 'orbitals', opacity: 0.92 },
+          particles: 'carbon'
+        },
+        rain: {
+          $agyTheme: 1, id: 'cyber-rain', label: '赛博雨夜', mode: 'dark',
+          seeds: { background: '#11121F', foreground: '#E0D9FF', primary: '#F43F5E', sidebar: '#141526', card: '#1B1C33', cardBorder: '#F43F5E38', cardBorderStrong: '#38BDF866' },
+          palette: { brand: '#F43F5E', accent: '#38BDF8', spectrum: ['#38BDF8', '#A855F7', '#F43F5E'] },
+          wallpaper: { preset: 'none', bgEffect: 'rain', chatEffect: 'orbitals', opacity: 0.9 },
+          particles: 'neon'
+        },
+        matcha: {
+          $agyTheme: 1, id: 'kyoto-matcha', label: '京都抹茶', mode: 'light',
+          seeds: { background: '#DCE5D7', foreground: '#233326', primary: '#4D8B55', sidebar: '#D2DEC9', card: '#E8EFE4', cardBorder: '#4D8B5544', cardBorderStrong: '#4D8B5570' },
+          palette: { brand: '#4D8B55', accent: '#E08DAC', spectrum: ['#7CB67E', '#4D8B55', '#E08DAC'] },
+          wallpaper: { preset: 'none', bgEffect: 'sakura', chatEffect: 'orbitals', opacity: 0.95 },
+          particles: 'sakura'
         }
       };
 
@@ -554,8 +602,10 @@ export function buildStudioHtml(origin) {
         scene: 'home',
         device: 'desktop',
         theme: 'carbon',
+        customPreview: null,
         wallpaper: 'auto',
         particles: 'auto',
+        autoApply: true,
         snow: true,
         frost: true,
         cat: true,
@@ -567,17 +617,20 @@ export function buildStudioHtml(origin) {
       const pvFrame = $('pvFrame');
       const pvBgImg = $('pvBgImg');
       const pvColImg = $('pvColImg');
+      const pvProcCanvas = $('pvProcCanvas');
       const pvGreeting = $('pvGreeting');
       const pvChatBody = $('pvChatBody');
       const pvMiniPet = $('pvMiniPet');
       const pvPetImg = $('pvPetImg');
       pvPetImg.src = ORIGIN + '/catgirl-sheet.webp';
+      $('agentJsonInput').value = JSON.stringify(SAMPLES.aurora, null, 2);
 
       function bindGroup(containerId, key) {
         const box = $(containerId);
         box.addEventListener('click', (ev) => {
           const btn = ev.target.closest('button[data-val]');
           if (!btn) return;
+          if (key === 'theme') state.customPreview = null;
           state[key] = btn.getAttribute('data-val');
           box.querySelectorAll('button[data-val]').forEach((b) => {
             b.setAttribute('data-active', b === btn ? 'true' : 'false');
@@ -593,11 +646,59 @@ export function buildStudioHtml(origin) {
       bindGroup('wallpaperPills', 'wallpaper');
       bindGroup('particlePills', 'particles');
 
+      $('optAutoApply').addEventListener('change', (e) => { state.autoApply = e.target.checked; syncAll(); });
       $('optSnow').addEventListener('change', (e) => { state.snow = e.target.checked; syncAll(); });
       $('optFrost').addEventListener('change', (e) => { state.frost = e.target.checked; syncAll(); });
       $('optCat').addEventListener('change', (e) => { state.cat = e.target.checked; syncAll(); });
       $('optFps').addEventListener('change', (e) => { state.fps = e.target.checked; syncAll(); });
       $('optMiniPet').addEventListener('change', (e) => { state.miniPet = e.target.checked; syncAll(); });
+
+      function applyJsonPreview(rawText) {
+        try {
+          const obj = JSON.parse(rawText);
+          const s = obj.seeds || {};
+          const p = obj.palette || {};
+          const w = obj.wallpaper || {};
+          const stops = Array.isArray(p.spectrum) && p.spectrum.length >= 2 ? p.spectrum : [p.accent || '#38BDF8', p.brand || s.primary || '#2DD4BF'];
+          state.customPreview = {
+            label: 'AI · ' + (obj.label || obj.id || 'Custom'),
+            bg: s.background || '#121826',
+            fg: s.foreground || '#D6E2F5',
+            sidebar: s.sidebar || s.background || '#121826',
+            card: s.card || '#1A2438',
+            cardStrong: s.cardStrong || s.card || '#1F2B42',
+            code: s.background || '#0E1420',
+            border: s.border || 'rgba(148,163,184,0.22)',
+            borderStrong: s.borderStrong || 'rgba(148,163,184,0.34)',
+            cardBorder: s.cardBorder || 'rgba(96,165,250,0.3)',
+            cardBorderStrong: s.cardBorderStrong || 'rgba(96,165,250,0.52)',
+            brand: p.brand || s.primary || '#2DD4BF',
+            spectrum: 'linear-gradient(105deg,' + stops.join(',') + ')',
+            stops: stops,
+            preset: w.preset || 'none',
+            bgEffect: w.bgEffect || 'aurora',
+            chatEffect: w.chatEffect || 'orbitals'
+          };
+          $('jsonStatus').textContent = '✓ 已解析并预览自定义主题「' + state.customPreview.label + '」';
+          syncAll();
+        } catch (err) {
+          $('jsonStatus').textContent = '✕ JSON 解析失败：' + err.message;
+        }
+      }
+
+      $('previewJsonBtn').addEventListener('click', () => applyJsonPreview($('agentJsonInput').value));
+      $('sampleAurora').addEventListener('click', () => { $('agentJsonInput').value = JSON.stringify(SAMPLES.aurora, null, 2); applyJsonPreview($('agentJsonInput').value); });
+      $('sampleRain').addEventListener('click', () => { $('agentJsonInput').value = JSON.stringify(SAMPLES.rain, null, 2); applyJsonPreview($('agentJsonInput').value); });
+      $('sampleMatcha').addEventListener('click', () => { $('agentJsonInput').value = JSON.stringify(SAMPLES.matcha, null, 2); applyJsonPreview($('agentJsonInput').value); });
+      $('copyPromptBtn').addEventListener('click', () => {
+        const fence = String.fromCharCode(96, 96, 96);
+        const prompt = '请为我设计一套 Antigravity 动态主题，输出一个包含 "$agyTheme": 1 的 ' + fence + 'json 代码块（支持 bgEffect: aurora | orbitals | starfield | rain | sakura | bubbles）：\\n' + fence + 'json\\n' + $('agentJsonInput').value + '\\n' + fence;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(prompt).then(() => {
+            $('jsonStatus').textContent = '📋 已复制 /theme 提示词，直接发给 Antigravity Agent 即可自动投用！';
+          });
+        }
+      });
 
       function buildModuleUrl() {
         const q = new URLSearchParams();
@@ -605,12 +706,14 @@ export function buildStudioHtml(origin) {
           if (state.theme !== 'carbon') q.set('theme', state.theme);
           if (state.wallpaper !== 'auto') q.set('wallpaper', state.wallpaper);
           if (state.miniPet) q.set('pet', '1');
+          if (!state.autoApply) q.set('autoApply', '0');
           const qs = q.toString();
           return ORIGIN + '/gemini-elements.sgmodule' + (qs ? '?' + qs : '');
         }
         if (state.theme !== 'off') q.set('theme', state.theme);
         if (state.wallpaper !== 'auto') q.set('wallpaper', state.wallpaper);
         if (state.particles !== 'auto') q.set('particles', state.particles);
+        if (!state.autoApply) q.set('autoApply', '0');
         if (!state.snow) q.set('snow', '0');
         if (!state.frost) q.set('frost', '0');
         if (!state.cat) q.set('cat', '0');
@@ -620,7 +723,7 @@ export function buildStudioHtml(origin) {
       }
 
       function syncAll() {
-        const t = THEMES[state.theme] || THEMES.carbon;
+        const t = state.customPreview || THEMES[state.theme] || THEMES.carbon;
         pvFrame.setAttribute('data-device', state.device);
         const setVar = (k, v) => pvFrame.style.setProperty(k, v);
         setVar('--pv-bg', t.bg);
@@ -642,21 +745,27 @@ export function buildStudioHtml(origin) {
         pvChatBody.style.display = state.scene === 'chat' ? 'flex' : 'none';
         $('pvBadge').textContent = t.label;
 
-        if (state.theme === 'off' || effScene === 'off') {
+        const svgThemeKey = state.customPreview ? (t.preset !== 'none' ? t.preset : 'off') : state.theme;
+        if (svgThemeKey === 'off' || effScene === 'off') {
           pvBgImg.style.opacity = '0';
           pvColImg.style.opacity = '0';
         } else if (effScene === 'home') {
           pvBgImg.setAttribute('data-scene', 'home');
-          pvBgImg.src = ORIGIN + '/themes/home-' + state.theme + '.svg';
-          pvBgImg.style.opacity = state.theme === 'helium' ? '1' : '0.92';
+          pvBgImg.src = ORIGIN + '/themes/home-' + svgThemeKey + '.svg';
+          pvBgImg.style.opacity = svgThemeKey === 'helium' ? '1' : '0.92';
           pvColImg.style.opacity = '0';
         } else {
           pvBgImg.setAttribute('data-scene', 'chat');
-          pvBgImg.src = ORIGIN + '/themes/chat-' + state.theme + '.svg';
+          pvBgImg.src = ORIGIN + '/themes/chat-' + svgThemeKey + '.svg';
           pvBgImg.style.opacity = '0.95';
-          pvColImg.src = ORIGIN + '/themes/chatcol-' + state.theme + '.svg';
+          pvColImg.src = ORIGIN + '/themes/chatcol-' + svgThemeKey + '.svg';
           pvColImg.style.opacity = '0.92';
         }
+
+        const activeProc = state.customPreview && effScene !== 'off'
+          ? (effScene === 'home' ? state.customPreview.bgEffect : state.customPreview.chatEffect)
+          : 'none';
+        pvProcCanvas.style.display = activeProc && activeProc !== 'none' ? 'block' : 'none';
 
         $('allinoneOpts').style.display = state.edition === 'allinone' ? 'block' : 'none';
         $('elementsOpts').style.display = state.edition === 'elements' ? 'block' : 'none';
@@ -679,24 +788,65 @@ export function buildStudioHtml(origin) {
         }
       });
 
-      // Live lightweight composer particle preview canvas
       const canvas = $('pvCanvas');
       const ctx = canvas.getContext('2d');
+      const pCtx = pvProcCanvas.getContext('2d');
       const pts = Array.from({ length: 28 }, (_, i) => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: 1.3 + Math.random() * 2.2,
-        vy: 0.14 + Math.random() * 0.24,
-        ph: i * 0.9,
+        x: Math.random(), y: Math.random(), r: 1.3 + Math.random() * 2.2, vy: 0.14 + Math.random() * 0.24, ph: i * 0.9
       }));
 
-      function drawParticles(ts) {
+      function drawLoop(ts) {
+        const tSec = ts / 1000;
+        // 1. Procedural wallpaper preview for custom Agent JSON
+        if (state.customPreview && pvProcCanvas.style.display === 'block') {
+          const pw = pvProcCanvas.clientWidth || 500;
+          const ph = pvProcCanvas.clientHeight || 500;
+          if (pvProcCanvas.width !== pw || pvProcCanvas.height !== ph) { pvProcCanvas.width = pw; pvProcCanvas.height = ph; }
+          pCtx.clearRect(0, 0, pw, ph);
+          const effScene = state.wallpaper === 'auto' ? state.scene : state.wallpaper;
+          const eff = effScene === 'home' ? state.customPreview.bgEffect : state.customPreview.chatEffect;
+          const stops = state.customPreview.stops || ['#2DD4BF', '#38BDF8'];
+          pCtx.save();
+          pCtx.globalAlpha = effScene === 'chat' ? 0.35 : 0.85;
+          if (eff === 'aurora') {
+            for (let b = 0; b < 3; b++) {
+              const g = pCtx.createLinearGradient(0, ph * (0.15 + b * 0.14), 0, ph * (0.45 + b * 0.14));
+              g.addColorStop(0, 'transparent');
+              g.addColorStop(0.5, stops[b % stops.length] + '55');
+              g.addColorStop(1, 'transparent');
+              pCtx.fillStyle = g;
+              pCtx.beginPath();
+              pCtx.moveTo(0, ph);
+              for (let x = 0; x <= pw; x += 24) {
+                pCtx.lineTo(x, ph * (0.24 + b * 0.14) + Math.sin(x * 0.008 + tSec * (0.6 + b * 0.2) + b) * 32);
+              }
+              pCtx.lineTo(pw, ph);
+              pCtx.closePath();
+              pCtx.fill();
+            }
+          } else if (eff === 'rain') {
+            pCtx.lineWidth = 1.2;
+            for (let i = 0; i < pts.length; i++) {
+              const rx = ((pts[i].x + tSec * 0.08) % 1) * pw;
+              const ry = ((pts[i].y + tSec * 0.5) % 1) * ph;
+              pCtx.strokeStyle = stops[i % stops.length];
+              pCtx.beginPath(); pCtx.moveTo(rx, ry); pCtx.lineTo(rx + 4, ry + 22); pCtx.stroke();
+            }
+          } else {
+            for (let k = 0; k < 2; k++) {
+              pCtx.strokeStyle = stops[k % stops.length];
+              pCtx.beginPath();
+              pCtx.ellipse(pw * 0.65, ph * 0.38, 120 + k * 55, 42 + k * 20, -0.35 + k * 0.5, 0, Math.PI * 2);
+              pCtx.stroke();
+            }
+          }
+          pCtx.restore();
+        }
+
+        // 2. Composer particle preview
         const w = canvas.clientWidth || 400;
         const h = canvas.clientHeight || 76;
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-        }
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         ctx.clearRect(0, 0, w, h);
 
         if (state.edition === 'allinone' && state.snow) {
@@ -704,7 +854,6 @@ export function buildStudioHtml(origin) {
             ? (['carbon', 'neon', 'helium'].includes(state.theme) ? state.theme : 'snow')
             : state.particles;
           const rising = mode === 'carbon' || mode === 'neon' || mode === 'helium';
-          const tSec = ts / 1000;
           for (let i = 0; i < pts.length; i++) {
             const p = pts[i];
             if (rising) {
@@ -716,45 +865,31 @@ export function buildStudioHtml(origin) {
             }
             const px = (p.x * w + Math.sin(tSec * 1.4 + p.ph) * 8 + w) % w;
             const py = p.y * h;
-            const a = Math.sin(p.y * Math.PI) * 0.85;
-            ctx.globalAlpha = Math.max(0.05, a);
+            ctx.globalAlpha = Math.max(0.05, Math.sin(p.y * Math.PI) * 0.85);
             if (mode === 'carbon') {
               ctx.fillStyle = i % 2 === 0 ? '#F2D99B' : '#B8CCFF';
-              ctx.beginPath();
-              ctx.moveTo(px, py - p.r * 1.6);
-              ctx.lineTo(px + p.r, py);
-              ctx.lineTo(px, py + p.r * 1.6);
-              ctx.lineTo(px - p.r, py);
-              ctx.closePath();
-              ctx.fill();
+              ctx.beginPath(); ctx.moveTo(px, py - p.r * 1.6); ctx.lineTo(px + p.r, py); ctx.lineTo(px, py + p.r * 1.6); ctx.lineTo(px - p.r, py); ctx.closePath(); ctx.fill();
             } else if (mode === 'neon') {
               ctx.fillStyle = i % 3 === 0 ? '#FF626E' : i % 3 === 1 ? '#B89CF5' : '#FFA86B';
               ctx.fillRect(px, py - p.r * 1.4, 1.4, p.r * 2.8);
             } else if (mode === 'helium') {
               ctx.strokeStyle = i % 3 === 0 ? '#D89B32' : '#3B71DC';
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.arc(px, py, p.r * 1.3, 0, Math.PI * 2);
-              ctx.stroke();
+              ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, p.r * 1.3, 0, Math.PI * 2); ctx.stroke();
             } else if (mode === 'sakura') {
               ctx.fillStyle = i % 2 === 0 ? '#FFC2DA' : '#FFF0F6';
-              ctx.beginPath();
-              ctx.ellipse(px, py, p.r * 1.4, p.r * 0.8, tSec + p.ph, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.beginPath(); ctx.ellipse(px, py, p.r * 1.4, p.r * 0.8, tSec + p.ph, 0, Math.PI * 2); ctx.fill();
             } else {
               ctx.fillStyle = state.theme === 'helium' ? '#7EAEE2' : '#FFFFFF';
-              ctx.beginPath();
-              ctx.arc(px, py, p.r, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();
             }
           }
           ctx.globalAlpha = 1;
         }
-        requestAnimationFrame(drawParticles);
+        requestAnimationFrame(drawLoop);
       }
 
       syncAll();
-      requestAnimationFrame(drawParticles);
+      requestAnimationFrame(drawLoop);
     })();
   </script>
 </body>

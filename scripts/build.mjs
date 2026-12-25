@@ -62,8 +62,8 @@ const srElementsLoaderTemplate = makeSrLoaderTemplate(
 const { prefix: srInlinePrefix, suffix: srInlineSuffix } = makeSrInlineWrapper('data-agy-sr-snow');
 const { prefix: srElementsInlinePrefix, suffix: srElementsInlineSuffix } = makeSrInlineWrapper('data-agy-sr-elements');
 
-const moduleLoaderTemplate = `#!name=Antigravity 3.4 Elements + Particles & Gemini Catgirl (iOS PWA · 极低内存版)
-#!desc=通过 Cloudflare Workers 下发压缩引擎（Gemini-chan Elements 碳/氖/氦动态主题 + 元素/樱花/冬雪物理粒子 + 高清 6 态粉金异瞳 Gemini 猫娘），Shadowrocket 仅运行 ~1.8KB 引导脚本并限制 HTML 路由与 160KB 上限，防杀后台；保留原站全部 CSP 与认证头。
+const moduleLoaderTemplate = `#!name=Antigravity 4.0 Agent /theme, Elements, Particles & Catgirl (iOS PWA · 极低内存版)
+#!desc=通过 Cloudflare Workers 下发压缩引擎（v4.0 Agent /theme 对话实时生成并自动投用自定义主题 + 6 种程序化动态壁纸 + Gemini-chan Elements 碳/氖/氦主题 + 元素/樱花/冬雪物理粒子 + 高清 6 态粉金异瞳 Gemini 猫娘），Shadowrocket 仅运行 ~1.8KB 引导脚本并限制 HTML 路由与 160KB 上限，防杀后台；保留原站全部 CSP 与认证头。
 #!system=ios
 
 [Script]
@@ -73,8 +73,8 @@ Antigravity-Snow-PWA = type=http-response,pattern=^https:\\/\\/antigravity\\.goo
 hostname = %APPEND% antigravity.google.com
 `;
 
-const moduleInlineTemplate = `#!name=Antigravity 3.4 Elements + Particles & Gemini Catgirl (iOS PWA · 内联压缩备用版)
-#!desc=压缩后的内联注入备用版本（元素主题 + 元素/樱花/冬雪粒子 + 高清 Gemini 猫娘，仅当 Safari 无法直连 Cloudflare 时使用）；仍限制仅匹配 HTML 导航路由与 160KB 缓冲。
+const moduleInlineTemplate = `#!name=Antigravity 4.0 Agent /theme, Elements, Particles & Catgirl (iOS PWA · 内联压缩备用版)
+#!desc=压缩后的内联注入备用版本（v4.0 Agent /theme 自动投用 + 元素主题 + 元素/樱花/冬雪粒子 + 高清 Gemini 猫娘，仅当 Safari 无法直连 Cloudflare 时使用）；仍限制仅匹配 HTML 导航路由与 160KB 缓冲。
 #!system=ios
 
 [Script]
@@ -84,8 +84,8 @@ Antigravity-Snow-PWA-Inline = type=http-response,pattern=^https:\\/\\/antigravit
 hostname = %APPEND% antigravity.google.com
 `;
 
-const elementsModuleLoaderTemplate = `#!name=Gemini-chan Elements (Carbon / Neon / Helium · iOS PWA 极低内存版)
-#!desc=复刻 @OrangeOrcaDraws 的 Gemini-chan Elements 碳/氖/氦动态元素主题三部曲：新对话 2K 零重力动画壁纸、进入对话自动退让为轨道与原子徽标、全站配色与上下文光谱联动；Shadowrocket 仅运行 ~1.8KB 引导脚本，防杀后台。
+const elementsModuleLoaderTemplate = `#!name=Gemini-chan Elements 2.0 + Agent /theme (iOS PWA 极低内存版)
+#!desc=复刻 @OrangeOrcaDraws 的 Gemini-chan Elements 碳/氖/氦动态元素主题三部曲，并新增 v4.0 Agent /theme 对话自动生成并投用主题与 6 种程序化动态壁纸；Shadowrocket 仅运行 ~1.8KB 引导脚本，防杀后台。
 #!system=ios
 
 [Script]
@@ -95,8 +95,8 @@ Antigravity-Gemini-Elements = type=http-response,pattern=^https:\\/\\/antigravit
 hostname = %APPEND% antigravity.google.com
 `;
 
-const elementsModuleInlineTemplate = `#!name=Gemini-chan Elements (Carbon / Neon / Helium · 内联压缩备用版)
-#!desc=Gemini-chan Elements 独立主题内联备用版（仅当 Safari 无法直连 Cloudflare 时使用），保留原站全部 CSP 与认证头。
+const elementsModuleInlineTemplate = `#!name=Gemini-chan Elements 2.0 + Agent /theme (内联压缩备用版)
+#!desc=Gemini-chan Elements 独立主题 + Agent /theme 内联备用版（仅当 Safari 无法直连 Cloudflare 时使用），保留原站全部 CSP 与认证头。
 #!system=ios
 
 [Script]
@@ -109,7 +109,7 @@ hostname = %APPEND% antigravity.google.com
 const srInlineMinJs = srInlinePrefix + JSON.stringify(snowBundle.minJs) + srInlineSuffix;
 const srElementsInlineMinJs = srElementsInlinePrefix + JSON.stringify(elementsBundle.minJs) + srElementsInlineSuffix;
 
-// Public artifacts (All-in-One v3.0)
+// Public artifacts (All-in-One v4.0)
 fs.writeFileSync(path.join(publicDir, 'antigravity-remote-snow.user.js'), snowBundle.fullSource, 'utf8');
 fs.writeFileSync(path.join(publicDir, 'snow.min.js'), snowBundle.minJs, 'utf8');
 fs.writeFileSync(path.join(publicDir, 'catgirl-sheet.webp'), catgirlWebpBuf);
@@ -125,7 +125,7 @@ fs.writeFileSync(
   'utf8'
 );
 
-// Public artifacts (Standalone Gemini-chan Elements)
+// Public artifacts (Standalone Gemini-chan Elements v2.0)
 fs.writeFileSync(path.join(publicDir, 'gemini-chan-elements.user.js'), elementsBundle.fullSource, 'utf8');
 fs.writeFileSync(path.join(publicDir, 'elements.min.js'), elementsBundle.minJs, 'utf8');
 fs.writeFileSync(
@@ -165,7 +165,7 @@ fs.writeFileSync(path.join(srcDir, 'generated-assets.js'), generatedAssetsModule
 console.log('Deduplicated build complete:');
 console.log(' - sr-loader.js (Shadowrocket RAM):', Buffer.byteLength(srLoaderTemplate), 'bytes');
 console.log(' - sr-elements-loader.js (Shadowrocket RAM):', Buffer.byteLength(srElementsLoaderTemplate), 'bytes');
-console.log(' - snow.min.js (All-in-One v3.0):', Buffer.byteLength(snowBundle.minJs), 'bytes');
-console.log(' - elements.min.js (Standalone Elements):', Buffer.byteLength(elementsBundle.minJs), 'bytes');
+console.log(' - snow.min.js (All-in-One v4.0):', Buffer.byteLength(snowBundle.minJs), 'bytes');
+console.log(' - elements.min.js (Standalone Elements v2.0):', Buffer.byteLength(elementsBundle.minJs), 'bytes');
 console.log(' - catgirl-sheet.webp:', catgirlWebpBuf.length, 'bytes');
 console.log(' - src/generated-assets.js:', Buffer.byteLength(generatedAssetsModule), 'bytes');
