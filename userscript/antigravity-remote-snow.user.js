@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Antigravity Remote Control 4.1 Elements, Christmas, Agent /theme & Gemini Catgirl FX
 // @namespace    https://antigravity.google.com/
-// @version      4.1.0-beta.3
+// @version      4.1.0-beta.4
 // @description  在 iPhone / iPad 与桌面网页版 Antigravity 上实现全站跨明暗主题适配（Carbon / Neon / Helium / 圣诞夜 + Agent /theme 实时自动投用 + 全站背景/侧栏/右侧文件栏/工具栏/Automations/Plugins/RemoteControl 适配）、分模式粒子引擎、精简分页菜单、中英双语切换与高清 6 态 Gemini 猫娘桌宠。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
@@ -4025,20 +4025,30 @@
 
     function syncThemeColorMeta(colorStr) {
       try {
-        let meta = document.querySelector('meta[name="theme-color"]');
+        const metas = document.querySelectorAll('meta[name="theme-color"]');
         if (!colorStr) {
-          if (meta && origThemeColorMeta !== null) {
-            meta.setAttribute('content', origThemeColorMeta);
+          for (let i = 0; i < metas.length; i++) {
+            const m = metas[i];
+            if (m.hasAttribute('data-agy-created-tc')) {
+              m.remove();
+            } else if (m.hasAttribute('data-agy-orig-tc')) {
+              m.setAttribute('content', m.getAttribute('data-agy-orig-tc') || '');
+              m.removeAttribute('data-agy-orig-tc');
+            }
           }
           return;
         }
-        if (!meta) {
-          meta = createEl('meta', { name: 'theme-color', content: colorStr });
+        if (!metas.length) {
+          const meta = createEl('meta', { name: 'theme-color', content: colorStr, 'data-agy-created-tc': '1' });
           if (document.head) document.head.appendChild(meta);
-          origThemeColorMeta = '';
         } else {
-          if (origThemeColorMeta === null) origThemeColorMeta = meta.getAttribute('content') || '';
-          meta.setAttribute('content', colorStr);
+          for (let i = 0; i < metas.length; i++) {
+            const m = metas[i];
+            if (!m.hasAttribute('data-agy-orig-tc')) {
+              m.setAttribute('data-agy-orig-tc', m.getAttribute('content') || '');
+            }
+            m.setAttribute('content', colorStr);
+          }
         }
       } catch (_) {}
     }
@@ -4118,7 +4128,7 @@
 
       // Full-App Surface & Cross-Mode Contrast Harmonizer:
       // Adapts background, left sidebar, right file/artifact panel, top toolbar,
-      // Automations / Plugins / Remote Control / Projects pages & cross-mode text contrast!
+      // sticky list/project bars, Automations / Plugins / Remote Control / Projects pages & cross-mode text contrast!
       if (!document.body || typeof document.body.querySelectorAll !== 'function') return;
       const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth || 1280;
       const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
@@ -4195,6 +4205,23 @@
           const isInChatStream = Boolean(
             el.closest && el.closest('[data-testid="turn-cards-container"], [data-testid="agent-response"]')
           );
+          const isStickyOrListBar =
+            !isModal &&
+            !isToolbar &&
+            !isInsideTopBar &&
+            !isSidePanel &&
+            !isFullCanvas &&
+            !isInChatStream &&
+            tag !== 'input' &&
+            tag !== 'textarea' &&
+            tag !== 'select' &&
+            r.width >= vpW * 0.5 &&
+            r.height >= 24 &&
+            r.height <= 68 &&
+            (cs.position === 'sticky' ||
+              bgInfo.a >= 0.72 ||
+              role === 'listitem' ||
+              /project|section-header|group-header|sticky/i.test(testId + ' ' + cls));
           const isInteractiveControl =
             tag === 'input' ||
             tag === 'textarea' ||
@@ -4220,6 +4247,9 @@
             touched = true;
           } else if (isFullCanvas) {
             el.setAttribute('data-agy-el-surface', 'canvas');
+            touched = true;
+          } else if (isStickyOrListBar) {
+            el.setAttribute('data-agy-el-surface', 'row-glass');
             touched = true;
           } else if (isOpposingBg || isInteractiveControl) {
             el.setAttribute('data-agy-el-surface', 'card');
@@ -4273,19 +4303,40 @@
       const isPortrait = vpW / Math.max(1, vpH) < 0.85;
       backdropEl.setAttribute('data-portrait', isPortrait ? 'true' : 'false');
 
-      let stageLeft = 0;
+      let hudLeft = 14;
       if (vpW >= 820) {
         const mainEl =
           document.querySelector('[data-testid="conversation-view"]') || document.querySelector('main');
         if (mainEl) {
           const r = mainEl.getBoundingClientRect();
           if (r.left >= 140 && r.left <= vpW * 0.45 && r.width >= vpW * 0.45) {
-            stageLeft = Math.round(r.left);
+            hudLeft = Math.round(r.left) + 14;
           }
         }
       }
-      backdropEl.style.left = stageLeft + 'px';
-      mobileHudEl.style.left = stageLeft + 14 + 'px';
+      // Always keep backdrop edge-to-edge full-viewport (zero vertical cutoff seams on mobile or desktop!)
+      backdropEl.style.left = '0px';
+      mobileHudEl.style.left = hudLeft + 'px';
+
+      const stageRect = backdropEl.getBoundingClientRect ? backdropEl.getBoundingClientRect() : null;
+      const stageW = Math.max(1, Math.round((stageRect && stageRect.width) || vpW));
+      const stageH = Math.max(1, Math.round((stageRect && stageRect.height) || vpH));
+      if (isPortrait) {
+        const imgW = Math.max(stageW, Math.ceil(stageH * 1.3334));
+        const focusX = 0.65;
+        const clampedLeft = Math.min(0, Math.max(stageW - imgW, Math.round(stageW * 0.5 - imgW * focusX)));
+        homeImg.style.width = imgW + 'px';
+        homeImg.style.height = stageH + 'px';
+        homeImg.style.left = clampedLeft + 'px';
+        homeImg.style.top = '0px';
+        homeImg.style.transform = 'none';
+      } else {
+        homeImg.style.width = '';
+        homeImg.style.height = '';
+        homeImg.style.left = '';
+        homeImg.style.top = '';
+        homeImg.style.transform = '';
+      }
 
       const eff = getEffectiveScene();
       const hasHomeArt = Boolean(activeEl && activeEl.wallpapers && activeEl.wallpapers.home);
@@ -4445,7 +4496,8 @@
         '--agy-el-spectrum': p.spectrum,
         '--agy-el-card-glass': p.cardGlass,
         '--agy-el-card-strong-glass': p.cardStrongGlass,
-        '--agy-el-sidebar-glass': p.sidebarGlass,
+        '--agy-el-sidebar-glass': themeColorToRgba(s.sidebar, activeEl.mode === 'light' ? 0.68 : 0.62),
+        '--agy-el-row-glass': themeColorToRgba(s.card, activeEl.mode === 'light' ? 0.44 : 0.36),
         '--agy-el-code-glass': p.codeGlass,
         '--agy-el-popover-bg': p.popoverBg,
       };
@@ -4459,7 +4511,7 @@
         body.removeAttribute('data-agy-theme');
         body.removeAttribute('data-agy-theme-owner');
       }
-      if (settings.elementSyncUi) syncThemeColorMeta(s.sidebar);
+      if (settings.elementSyncUi) syncThemeColorMeta(s.background);
       else syncThemeColorMeta(null);
 
       hudNum.textContent = activeEl.num;
@@ -4866,16 +4918,20 @@
       '  left: 0;',
       '  width: 100%;',
       '  height: 100%;',
+      '  max-width: none !important;',
+      '  max-height: none !important;',
       '  object-fit: cover;',
       '  object-position: center top;',
       '  display: block;',
       '}',
       '#agy-el-backdrop[data-portrait="true"] .agy-el-layer-home img {',
-      '  width: calc(100vh * 1.3334);',
+      '  width: max(100%, calc(100dvh * 1.3334));',
       '  min-width: 100%;',
+      '  max-width: none !important;',
+      '  max-height: none !important;',
       '  height: 100%;',
       '  left: 50%;',
-      '  transform: translateX(-61%);',
+      '  transform: translateX(-65%);',
       '}',
       '.agy-el-layer-chatcol {',
       '  position: absolute;',
@@ -4891,6 +4947,8 @@
       '.agy-el-layer-chatcol img {',
       '  width: 100%;',
       '  height: 100%;',
+      '  max-width: none !important;',
+      '  max-height: none !important;',
       '  object-fit: cover;',
       '  object-position: center top;',
       '  display: block;',
@@ -4973,6 +5031,12 @@
       '  border-color: var(--agy-el-border) !important;',
       '  backdrop-filter: blur(14px);',
       '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="row-glass"] {',
+      '  background-color: var(--agy-el-row-glass) !important;',
+      '  border-color: var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(8px);',
+      '  -webkit-backdrop-filter: blur(8px);',
       '}',
       ':root[data-agy-element-ui="1"] [data-agy-el-surface="card"] {',
       '  background-color: var(--agy-el-card-strong-glass) !important;',
@@ -6877,7 +6941,7 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '4.1.0-beta.3',
+      version: '4.1.0-beta.4',
       reconcile: reconcileComposers,
       parseAgentTheme: parseAndNormalizeAgentTheme,
       listCustomThemes: () => Object.values(sharedCustomThemes),

@@ -389,7 +389,7 @@ function buildIndexHtml(origin) {
   <div class="wrap">
     <h1>✦ Antigravity 4.1 (Pre-release) · 全站跨深浅色 + 🎄 圣诞 + 双语紧凑菜单</h1>
     <div style="margin-bottom: 10px;">
-      <span class="badge">v4.1.0-beta.3 Pre-release</span>
+      <span class="badge">v4.1.0-beta.4 Pre-release</span>
       <span class="badge">全站跨深浅色自适应</span>
       <span class="badge">🎄 25 Xm 圣诞主题</span>
       <span class="badge">EN / 中文 双语</span>
@@ -445,7 +445,7 @@ function buildIndexHtml(origin) {
       </div>
       <code>${moduleUrl}</code>
       <div style="font-size: 12.5px; opacity: 0.78; margin-top: 8px;">
-        支持全参数预设（例：<code>?theme=christmas&amp;particles=christmas&amp;lang=en&amp;autoApply=1</code>）。已安装旧版模块的用户在 Shadowrocket 更新模块后强刷 PWA 即可生效 v4.1.0-beta.3！
+        支持全参数预设（例：<code>?theme=christmas&amp;particles=christmas&amp;lang=en&amp;autoApply=1</code>）。已安装旧版模块的用户在 Shadowrocket 更新模块后强刷 PWA 即可生效 v4.1.0-beta.4！
       </div>
     </div>
 
@@ -486,7 +486,7 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '4.1.0-beta.3',
+          version: '4.1.0-beta.4',
           themesUpstreamSha: THEME_UPSTREAM_SHA,
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,

@@ -109,7 +109,7 @@ hostname = %APPEND% antigravity.google.com
 const srInlineMinJs = srInlinePrefix + JSON.stringify(snowBundle.minJs) + srInlineSuffix;
 const srElementsInlineMinJs = srElementsInlinePrefix + JSON.stringify(elementsBundle.minJs) + srElementsInlineSuffix;
 
-// Public artifacts (All-in-One v4.1.0-beta.3)
+// Public artifacts (All-in-One v4.1.0-beta.4)
 fs.writeFileSync(path.join(publicDir, 'antigravity-remote-snow.user.js'), snowBundle.fullSource, 'utf8');
 fs.writeFileSync(path.join(publicDir, 'snow.min.js'), snowBundle.minJs, 'utf8');
 fs.writeFileSync(path.join(publicDir, 'catgirl-sheet.webp'), catgirlWebpBuf);
@@ -125,7 +125,7 @@ fs.writeFileSync(
   'utf8'
 );
 
-// Public artifacts (Standalone Gemini-chan Elements v2.1.0-beta.3)
+// Public artifacts (Standalone Gemini-chan Elements v2.1.0-beta.4)
 fs.writeFileSync(path.join(publicDir, 'gemini-chan-elements.user.js'), elementsBundle.fullSource, 'utf8');
 fs.writeFileSync(path.join(publicDir, 'elements.min.js'), elementsBundle.minJs, 'utf8');
 fs.writeFileSync(
@@ -165,7 +165,7 @@ fs.writeFileSync(path.join(srcDir, 'generated-assets.js'), generatedAssetsModule
 console.log('Deduplicated build complete:');
 console.log(' - sr-loader.js (Shadowrocket RAM):', Buffer.byteLength(srLoaderTemplate), 'bytes');
 console.log(' - sr-elements-loader.js (Shadowrocket RAM):', Buffer.byteLength(srElementsLoaderTemplate), 'bytes');
-console.log(' - snow.min.js (All-in-One v4.1.0-beta.3):', Buffer.byteLength(snowBundle.minJs), 'bytes');
-console.log(' - elements.min.js (Standalone Elements v2.1.0-beta.3):', Buffer.byteLength(elementsBundle.minJs), 'bytes');
+console.log(' - snow.min.js (All-in-One v4.1.0-beta.4):', Buffer.byteLength(snowBundle.minJs), 'bytes');
+console.log(' - elements.min.js (Standalone Elements v2.1.0-beta.4):', Buffer.byteLength(elementsBundle.minJs), 'bytes');
 console.log(' - catgirl-sheet.webp:', catgirlWebpBuf.length, 'bytes');
 console.log(' - src/generated-assets.js:', Buffer.byteLength(generatedAssetsModule), 'bytes');

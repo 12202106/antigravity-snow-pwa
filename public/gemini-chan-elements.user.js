@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini-chan Elements & Agent /theme Studio (Carbon / Neon / Helium / Christmas + AI Auto-Theme)
 // @namespace    https://antigravity.google.com/
-// @version      2.1.0-beta.3
+// @version      2.1.0-beta.4
 // @description  v4.1 Pre-release: 复刻 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）并新增 🎄 Christmas（25 Xm）圣诞主题、全站跨深浅色面板自适应（背景/侧边栏/右侧文件栏/工具栏/Automations/Plugins/Remote Control）、中英双语（EN/中文）、紧凑双标签菜单与 Agent /theme 实时编辑自动投用引擎。
 // @author       Antigravity (Ported from OrangeOrcaDraws/gemini-chan-theme)
 // @match        https://antigravity.google.com/*
@@ -1348,19 +1348,23 @@
       '  left: 0;',
       '  width: 100%;',
       '  height: 100%;',
+      '  max-width: none !important;',
+      '  max-height: none !important;',
       '  object-fit: cover;',
       '  object-position: center top;',
       '  display: block;',
       '  user-select: none;',
       '  -webkit-user-drag: none;',
       '}',
-      '/* Narrow portrait framing: keep Gemini-chan & catalyst centered on iPhone screens */',
+      '/* Narrow portrait framing: keep Gemini-chan & catalyst centered on iPhone screens with zero right-edge gap */',
       '#agy-el-backdrop[data-portrait="true"] .agy-el-layer-home img {',
-      '  width: calc(100vh * 1.3334);',
+      '  width: max(100%, calc(100dvh * 1.3334));',
       '  min-width: 100%;',
+      '  max-width: none !important;',
+      '  max-height: none !important;',
       '  height: 100%;',
       '  left: 50%;',
-      '  transform: translateX(-61%);',
+      '  transform: translateX(-65%);',
       '}',
       '.agy-el-layer-chatcol {',
       '  position: absolute;',
@@ -1376,6 +1380,8 @@
       '.agy-el-layer-chatcol img {',
       '  width: 100%;',
       '  height: 100%;',
+      '  max-width: none !important;',
+      '  max-height: none !important;',
       '  object-fit: cover;',
       '  object-position: center top;',
       '  display: block;',
@@ -1500,6 +1506,12 @@
       '  border-color: var(--agy-el-border) !important;',
       '  backdrop-filter: blur(14px);',
       '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="row-glass"] {',
+      '  background-color: var(--agy-el-row-glass) !important;',
+      '  border-color: var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(8px);',
+      '  -webkit-backdrop-filter: blur(8px);',
       '}',
       ':root[data-agy-element-ui="1"] [data-agy-el-surface="card"] {',
       '  background-color: var(--agy-el-card-strong-glass) !important;',
@@ -2249,20 +2261,30 @@
 
     function syncThemeColorMeta(colorStr) {
       try {
-        let meta = document.querySelector('meta[name="theme-color"]');
+        const metas = document.querySelectorAll('meta[name="theme-color"]');
         if (!colorStr) {
-          if (meta && origThemeColorMeta !== null) {
-            meta.setAttribute('content', origThemeColorMeta);
+          for (let i = 0; i < metas.length; i++) {
+            const m = metas[i];
+            if (m.hasAttribute('data-agy-created-tc')) {
+              m.remove();
+            } else if (m.hasAttribute('data-agy-orig-tc')) {
+              m.setAttribute('content', m.getAttribute('data-agy-orig-tc') || '');
+              m.removeAttribute('data-agy-orig-tc');
+            }
           }
           return;
         }
-        if (!meta) {
-          meta = createEl('meta', { name: 'theme-color', content: colorStr });
+        if (!metas.length) {
+          const meta = createEl('meta', { name: 'theme-color', content: colorStr, 'data-agy-created-tc': '1' });
           if (document.head) document.head.appendChild(meta);
-          origThemeColorMeta = '';
         } else {
-          if (origThemeColorMeta === null) origThemeColorMeta = meta.getAttribute('content') || '';
-          meta.setAttribute('content', colorStr);
+          for (let i = 0; i < metas.length; i++) {
+            const m = metas[i];
+            if (!m.hasAttribute('data-agy-orig-tc')) {
+              m.setAttribute('data-agy-orig-tc', m.getAttribute('content') || '');
+            }
+            m.setAttribute('content', colorStr);
+          }
         }
       } catch (_) {}
     }
@@ -2416,6 +2438,23 @@
           const isInChatStream = Boolean(
             el.closest && el.closest('[data-testid="turn-cards-container"], [data-testid="agent-response"]')
           );
+          const isStickyOrListBar =
+            !isModal &&
+            !isToolbar &&
+            !isInsideTopBar &&
+            !isSidePanel &&
+            !isFullCanvas &&
+            !isInChatStream &&
+            tag !== 'input' &&
+            tag !== 'textarea' &&
+            tag !== 'select' &&
+            r.width >= vpW * 0.5 &&
+            r.height >= 24 &&
+            r.height <= 68 &&
+            (cs.position === 'sticky' ||
+              bgInfo.a >= 0.72 ||
+              role === 'listitem' ||
+              /project|section-header|group-header|sticky/i.test(testId + ' ' + cls));
           const isInteractiveControl =
             tag === 'input' ||
             tag === 'textarea' ||
@@ -2441,6 +2480,9 @@
             touched = true;
           } else if (isFullCanvas) {
             el.setAttribute('data-agy-el-surface', 'canvas');
+            touched = true;
+          } else if (isStickyOrListBar) {
+            el.setAttribute('data-agy-el-surface', 'row-glass');
             touched = true;
           } else if (isOpposingBg || isInteractiveControl) {
             el.setAttribute('data-agy-el-surface', 'card');
@@ -2499,19 +2541,40 @@
       const isPortrait = vpW / Math.max(1, vpH) < 0.85;
       backdropEl.setAttribute('data-portrait', isPortrait ? 'true' : 'false');
 
-      let stageLeft = 0;
+      let hudLeft = 14;
       if (vpW >= 820) {
         const mainEl =
           document.querySelector('[data-testid="conversation-view"]') || document.querySelector('main');
         if (mainEl) {
           const r = mainEl.getBoundingClientRect();
           if (r.left >= 140 && r.left <= vpW * 0.45 && r.width >= vpW * 0.45) {
-            stageLeft = Math.round(r.left);
+            hudLeft = Math.round(r.left) + 14;
           }
         }
       }
-      backdropEl.style.left = stageLeft + 'px';
-      mobileHudEl.style.left = stageLeft + 14 + 'px';
+      // Always keep backdrop edge-to-edge full-viewport (zero vertical cutoff seams on mobile or desktop!)
+      backdropEl.style.left = '0px';
+      mobileHudEl.style.left = hudLeft + 'px';
+
+      const stageRect = backdropEl.getBoundingClientRect ? backdropEl.getBoundingClientRect() : null;
+      const stageW = Math.max(1, Math.round((stageRect && stageRect.width) || vpW));
+      const stageH = Math.max(1, Math.round((stageRect && stageRect.height) || vpH));
+      if (isPortrait) {
+        const imgW = Math.max(stageW, Math.ceil(stageH * 1.3334));
+        const focusX = 0.65;
+        const clampedLeft = Math.min(0, Math.max(stageW - imgW, Math.round(stageW * 0.5 - imgW * focusX)));
+        homeImg.style.width = imgW + 'px';
+        homeImg.style.height = stageH + 'px';
+        homeImg.style.left = clampedLeft + 'px';
+        homeImg.style.top = '0px';
+        homeImg.style.transform = 'none';
+      } else {
+        homeImg.style.width = '';
+        homeImg.style.height = '';
+        homeImg.style.left = '';
+        homeImg.style.top = '';
+        homeImg.style.transform = '';
+      }
 
       const activeEl = resolveTheme(settings.theme);
       const effectiveScene = getEffectiveScene();
@@ -2571,7 +2634,8 @@
         '--agy-el-rim': p.rim,
         '--agy-el-card-glass': p.cardGlass,
         '--agy-el-card-strong-glass': p.cardStrongGlass,
-        '--agy-el-sidebar-glass': p.sidebarGlass,
+        '--agy-el-sidebar-glass': colorToRgba(s.sidebar, el.mode === 'light' ? 0.68 : 0.62),
+        '--agy-el-row-glass': colorToRgba(s.card, el.mode === 'light' ? 0.44 : 0.36),
         '--agy-el-code-glass': p.codeGlass,
         '--agy-el-popover-bg': p.popoverBg,
         '--agy-el-muted': p.mutedInk,
@@ -2588,7 +2652,7 @@
         body.removeAttribute('data-agy-theme');
         body.removeAttribute('data-agy-theme-owner');
       }
-      syncThemeColorMeta(s.sidebar || s.background);
+      syncThemeColorMeta(s.background);
 
       hudNum.textContent = el.num;
       hudSym.textContent = el.symbol;
@@ -3213,7 +3277,7 @@
     scanAgentThemeBlocks(true);
 
     return {
-      version: '2.1.0-beta.3',
+      version: '2.1.0-beta.4',
       getSettings: () => Object.assign({}, settings),
       parseAgentTheme: parseAndNormalizeAgentTheme,
       listCustomThemes: () => Object.values(customThemes),

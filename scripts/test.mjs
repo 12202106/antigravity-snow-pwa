@@ -326,7 +326,7 @@ async function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-console.log('Running antigravity-snow-pwa v4.1.0-beta.3 automated verification suite...\n');
+console.log('Running antigravity-snow-pwa v4.1.0-beta.4 automated verification suite...\n');
 
 // 1. Build artifact & Shadowrocket RAM budget checks
 await test('Build artifacts exist and Shadowrocket loaders stay under 2.2 KB', () => {
@@ -373,7 +373,7 @@ await test('Zero innerHTML/eval/new Function and zero destructive host CSS/DOM o
 await test('Worker /health, /, and /studio v4.1 Christmas + JSON Lab routes respond cleanly', async () => {
   const health = await (await get('/health')).json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, '4.1.0-beta.3');
+  assert.equal(health.version, '4.1.0-beta.4');
   assert.ok(health.sizes.srLoaderBytes < 2200);
   assert.ok(health.sizes.srElementsLoaderBytes < 2200);
 
@@ -545,13 +545,13 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, f
     {
       rel: 'userscript/gemini-chan-elements.user.js',
       key: '__AGY_GEMINI_ELEMENTS_V1__',
-      expectedVersion: '2.1.0-beta.3',
+      expectedVersion: '2.1.0-beta.4',
       setThemeMethod: 'setTheme',
     },
     {
       rel: 'userscript/antigravity-remote-snow.user.js',
       key: '__AGY_REMOTE_SNOW_FX_V1__',
-      expectedVersion: '4.1.0-beta.3',
+      expectedVersion: '4.1.0-beta.4',
       setThemeMethod: 'setElementTheme',
     },
   ];
@@ -628,7 +628,10 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, f
     mockVibrantBtn.getBoundingClientRect = () => ({ left: 300, top: 140, right: 420, bottom: 176, width: 120, height: 36 });
     const mockFadeOverlay = win.document.createElement('div');
     mockFadeOverlay.getBoundingClientRect = () => ({ left: 260, top: 640, right: 1280, bottom: 710, width: 1020, height: 70 });
-    const mockNodes = [mockSidebar, mockHeading, mockVibrantBtn, mockFadeOverlay];
+    const mockStickyBar = win.document.createElement('div');
+    mockStickyBar.className = 'sticky top-0 project-group-header';
+    mockStickyBar.getBoundingClientRect = () => ({ left: 0, top: 200, right: 1280, bottom: 244, width: 1280, height: 44 });
+    const mockNodes = [mockSidebar, mockHeading, mockVibrantBtn, mockFadeOverlay, mockStickyBar];
     win.document.body.querySelectorAll = () => mockNodes;
     win.getComputedStyle = (el) => {
       if (el === mockSidebar) {
@@ -649,10 +652,19 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, f
           borderTopWidth: '0px',
         };
       }
+      if (el === mockStickyBar) {
+        return {
+          backgroundColor: 'rgb(10, 10, 14)',
+          position: 'sticky',
+          color: 'rgb(240, 242, 248)',
+          borderTopWidth: '0px',
+        };
+      }
       return { backgroundColor: 'rgb(255, 255, 255)', color: 'rgb(18, 20, 26)', borderTopLeftRadius: '16px', borderTopWidth: '0px' };
     };
 
     const code = fs.readFileSync(path.join(rootDir, t.rel), 'utf8');
+    assert.ok(code.includes('max-width: none !important;'), `${t.rel} must set max-width: none !important on backdrop img to defeat Tailwind img clamp`);
     vm.runInContext(code, ctx, { filename: t.rel });
 
     const api = win[t.key];
@@ -691,7 +703,7 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, f
     assert.equal(safe.particles, 'auto');
     assert.equal(safe.label.includes('\n'), false);
 
-    // Built-in Christmas theme + bilingual switcher + Cross-Mode Harmonizer + Fade Gradient Neutralization
+    // Built-in Christmas theme + bilingual switcher + Cross-Mode Harmonizer + Fade Gradient + Sticky Row Glass
     api[t.setThemeMethod]('christmas');
     assert.equal(win.document.documentElement.getAttribute('data-agy-element'), 'christmas');
     assert.equal(win.document.documentElement.getAttribute('data-agy-element-mode'), 'dark');
@@ -699,6 +711,7 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, f
     assert.equal(mockHeading.getAttribute('data-agy-el-ink'), 'primary', `${t.rel} should rescue dark text under dark Christmas theme`);
     assert.equal(mockVibrantBtn.getAttribute('data-agy-el-surface'), null, `${t.rel} must preserve vibrant accent button background`);
     assert.equal(mockFadeOverlay.getAttribute('data-agy-el-surface'), 'fade', `${t.rel} must neutralize opaque white scroll-edge gradient bars`);
+    assert.equal(mockStickyBar.getAttribute('data-agy-el-surface'), 'row-glass', `${t.rel} must soften opaque sticky/project headers into translucent row-glass`);
 
     api.setLang('en');
     assert.equal(api.getLang(), 'en');
