@@ -466,7 +466,7 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '4.0.0',
+          version: '4.0.1',
           themesUpstreamSha: THEME_UPSTREAM_SHA,
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,
@@ -566,14 +566,16 @@ export default {
     // 1A. Standalone Gemini-chan Elements engine (CORS + ETag + Edge query defaults)
     if (pathname === '/elements.min.js') {
       const edgeDefaults = parseElementsEdgeDefaults(url.searchParams);
+      const rawHash = ELEMENTS_ETAG.slice(1, -1);
       const etag = edgeDefaults
-        ? `"${ELEMENTS_ETAG.slice(1, -1)}-${url.searchParams.toString().length}"`
+        ? `"${rawHash}-${url.searchParams.toString().length}"`
         : ELEMENTS_ETAG;
+      const isVersioned = url.searchParams.get('v') === rawHash;
 
       const baseHeaders = {
         ...corsHeaders(request),
         'Content-Type': 'application/javascript; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+        'Cache-Control': isVersioned ? 'public, max-age=86400, immutable' : 'public, max-age=300',
         ETag: etag,
         'X-Content-Type-Options': 'nosniff',
       };
@@ -600,12 +602,13 @@ export default {
     // 1B. Standalone Shadowrocket ~1.8KB loader for Gemini-chan Elements
     if (pathname === '/sr-elements-loader.js') {
       const qs = sanitizePassthroughQuery(url.searchParams, ELEMENTS_QUERY_KEYS);
-      const elementsUrl = `${url.origin}/elements.min.js${qs}`;
+      const ver = `v=${ELEMENTS_ETAG.slice(1, -1)}`;
+      const elementsUrl = `${url.origin}/elements.min.js${qs ? `${qs}&${ver}` : `?${ver}`}`;
       const body = SR_ELEMENTS_LOADER_TEMPLATE.replace('__ELEMENTS_URL__', elementsUrl);
       return new Response(body, {
         headers: {
           'Content-Type': 'application/javascript; charset=utf-8',
-          'Cache-Control': 'public, max-age=300',
+          'Cache-Control': 'public, max-age=120',
           'X-Content-Type-Options': 'nosniff',
         },
       });
@@ -674,17 +677,19 @@ export default {
       });
     }
 
-    // 2. Minified All-in-One v3.0 (Elements + Snow + Catgirl) engine with CORS + ETag + Edge query defaults
+    // 2. Minified All-in-One v4.0 (Elements + Snow + Catgirl) engine with CORS + ETag + Edge query defaults
     if (pathname === '/snow.min.js') {
       const edgeDefaults = parseEdgeDefaults(url.searchParams);
+      const rawHash = SNOW_ETAG.slice(1, -1);
       const etag = edgeDefaults
-        ? `"${SNOW_ETAG.slice(1, -1)}-${url.searchParams.toString().length}"`
+        ? `"${rawHash}-${url.searchParams.toString().length}"`
         : SNOW_ETAG;
+      const isVersioned = url.searchParams.get('v') === rawHash;
 
       const baseHeaders = {
         ...corsHeaders(request),
         'Content-Type': 'application/javascript; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+        'Cache-Control': isVersioned ? 'public, max-age=86400, immutable' : 'public, max-age=300',
         ETag: etag,
         'X-Content-Type-Options': 'nosniff',
       };
@@ -708,15 +713,16 @@ export default {
       return new Response(prefix + snowJs, { headers: baseHeaders });
     }
 
-    // 3. Ultra-light ~1.8KB Shadowrocket loader (All-in-One v3.0)
+    // 3. Ultra-light ~1.8KB Shadowrocket loader (All-in-One v4.0)
     if (pathname === '/sr-loader.js' || pathname === '/shadowrocket-inject.js') {
       const qs = sanitizePassthroughQuery(url.searchParams, SNOW_QUERY_KEYS);
-      const snowUrl = `${url.origin}/snow.min.js${qs}`;
+      const ver = `v=${SNOW_ETAG.slice(1, -1)}`;
+      const snowUrl = `${url.origin}/snow.min.js${qs ? `${qs}&${ver}` : `?${ver}`}`;
       const body = SR_LOADER_TEMPLATE.replace('__SNOW_URL__', snowUrl);
       return new Response(body, {
         headers: {
           'Content-Type': 'application/javascript; charset=utf-8',
-          'Cache-Control': 'public, max-age=300',
+          'Cache-Control': 'public, max-age=120',
           'X-Content-Type-Options': 'nosniff',
         },
       });

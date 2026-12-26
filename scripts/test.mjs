@@ -351,13 +351,19 @@ await test('Build artifacts exist and Shadowrocket loaders stay under 2.2 KB', (
   assert.ok(fs.statSync(path.join(rootDir, 'public/sr-elements-loader.js')).size < 2200);
 });
 
-// 2. Trusted Types & Security Audit
-await test('Zero innerHTML / eval / new Function in both userscripts', () => {
+// 2. Trusted Types, Security & Non-Destructive Host UI Audit
+await test('Zero innerHTML/eval/new Function and zero destructive host CSS/DOM overrides', () => {
   for (const rel of ['userscript/gemini-chan-elements.user.js', 'userscript/antigravity-remote-snow.user.js']) {
     const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
     assert.equal(/\.\s*innerHTML\s*=/.test(src), false, `${rel} must not assign innerHTML`);
     assert.equal(/\beval\s*\(/.test(src), false, `${rel} must not call eval()`);
     assert.equal(/\bnew\s+Function\s*\(/.test(src), false, `${rel} must not call new Function()`);
+    // Regression guards for v4.0.1 hotfix:
+    assert.equal(/setAttribute\s*\(\s*['"]data-agy-theme['"]/.test(src), false, `${rel} must never clobber host body[data-agy-theme]`);
+    assert.equal(/body\s*>\s*\*/.test(src), false, `${rel} must never override position on body > * (breaks sr-only skip links & overlays)`);
+    assert.equal(/--background\s*:\s*var\(--agy-el-bg\)/.test(src), false, `${rel} must never overwrite generic host --background var`);
+    assert.ok(src.includes('z-index: -1;'), `${rel} backdrop must use z-index: -1`);
+    assert.ok(src.includes('top: calc(64px + env(safe-area-inset-top, 0px));'), `${rel} mobile HUD must sit below top navbar`);
   }
 });
 
@@ -365,7 +371,7 @@ await test('Zero innerHTML / eval / new Function in both userscripts', () => {
 await test('Worker /health, /, and /studio v4.0 JSON Lab routes respond cleanly', async () => {
   const health = await (await get('/health')).json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, '4.0.0');
+  assert.equal(health.version, '4.0.1');
   assert.ok(health.sizes.srLoaderBytes < 2200);
   assert.ok(health.sizes.srElementsLoaderBytes < 2200);
 
@@ -452,8 +458,8 @@ await test('/themes/* rejects path traversal and non-allowlisted filenames with 
   assert.equal((await get('/themes/')).status, 404);
 });
 
-// 8. Shadowrocket MITM CSP nonce injection, duplicate guard, and non-HTML bypass
-await test('Shadowrocket MITM loaders preserve CSP nonce, prevent duplicates, and skip gRPC/JSON', async () => {
+// 8. Shadowrocket MITM CSP nonce injection, ETag cache-busting, duplicate guard, and non-HTML bypass
+await test('Shadowrocket MITM loaders preserve CSP nonce, cache-bust via ETag, prevent duplicates, and skip gRPC/JSON', async () => {
   const elLoader = await (await get('/sr-elements-loader.js?theme=helium&autoApply=0')).text();
   const snowLoader = await (await get('/sr-loader.js?theme=neon&particles=neon&autoApply=0')).text();
 
@@ -467,7 +473,7 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, prevent duplicates, an
 
   const outEl = runSrLoader(elLoader, htmlWithHeaderNonce);
   assert.ok(outEl.body.includes('data-agy-sr-elements="1" nonce="HEADER_NONCE_42"'));
-  assert.ok(outEl.body.includes('/elements.min.js?theme=helium&autoApply=0'));
+  assert.ok(/\/elements\.min\.js\?theme=helium&autoApply=0&v=[a-f0-9]{16}/.test(outEl.body));
   assert.equal(JSON.stringify(runSrLoader(elLoader, { ...htmlWithHeaderNonce, body: outEl.body })), '{}');
 
   const htmlWithInlineNonce = {
@@ -476,7 +482,7 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, prevent duplicates, an
   };
   const outSnow = runSrLoader(snowLoader, htmlWithInlineNonce);
   assert.ok(outSnow.body.includes('data-agy-sr-snow="1" nonce="INLINE_NONCE_99"'));
-  assert.ok(outSnow.body.includes('/snow.min.js?particles=neon&theme=neon&autoApply=0'));
+  assert.ok(/\/snow\.min\.js\?particles=neon&theme=neon&autoApply=0&v=[a-f0-9]{16}/.test(outSnow.body));
 
   // Non-HTML gRPC and JSON must pass through untouched
   assert.equal(
