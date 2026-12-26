@@ -1,9 +1,9 @@
-#!name=Antigravity 4.1 Agent /theme, Elements, Christmas & Catgirl (iOS PWA · 极低内存版)
-#!desc=v4.1 Pre-release：全站跨深浅色自适应（背景/侧边栏/右侧文件栏/工具栏/Automations/Plugins/Remote Control）+ 新增 🎄 Christmas 圣诞主题 + 中英双语 + 紧凑三标签菜单 + 模式联动粒子脊 + Agent /theme 自动投用 + 6 态猫娘；Shadowrocket 仅运行 ~1.8KB 引导脚本并限制 HTML 路由与 160KB 上限，防杀后台。
+#!name=Antigravity 4.1 Elements, Christmas, Agent /theme & Catgirl (iOS PWA)
+#!desc=v4.1 Pre-release: 全站跨深浅色自适应 + Christmas 圣诞主题 + 中英双语 + 紧凑三标签菜单 + 模式联动粒子脊 + Agent /theme 自动投用 + 6 态猫娘; 极低内存引导脚本, 自动跳过 /_/ RPC 与静态资源.
 #!system=ios
 
 [Script]
-Antigravity-Snow-PWA = type=http-response,pattern=^https:\/\/antigravity\.google\.com\/($|\?|r\/|remote\b|c\/|p\/|projects?\b|automations?\b|plugins?\b|settings?\b),requires-body=1,max-size=163840,timeout=5,script-path=https://YOUR-WORKER.workers.dev/sr-loader.js
+Antigravity-Snow-PWA = type=http-response,pattern=^https:\/\/antigravity\.google\.com\/($|\?|[a-zA-Z0-9][^.?]*(\?|$)),requires-body=1,max-size=262144,timeout=8,script-path=https://YOUR-WORKER.workers.dev/sr-loader.js
 
 [MITM]
 hostname = %APPEND% antigravity.google.com

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini-chan Elements & Agent /theme Studio (Carbon / Neon / Helium / Christmas + AI Auto-Theme)
 // @namespace    https://antigravity.google.com/
-// @version      2.1.0-beta.2
+// @version      2.1.0-beta.3
 // @description  v4.1 Pre-release: 复刻 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）并新增 🎄 Christmas（25 Xm）圣诞主题、全站跨深浅色面板自适应（背景/侧边栏/右侧文件栏/工具栏/Automations/Plugins/Remote Control）、中英双语（EN/中文）、紧凑双标签菜单与 Agent /theme 实时编辑自动投用引擎。
 // @author       Antigravity (Ported from OrangeOrcaDraws/gemini-chan-theme)
 // @match        https://antigravity.google.com/*
@@ -2818,7 +2818,9 @@
       mountRoots();
       const el = resolveTheme(settings.theme);
       applyCssTokens(el);
-      tagStageAncestorsTransparent(true);
+      try {
+        tagStageAncestorsTransparent(true);
+      } catch (_) {}
       updateWallpapers();
       updateFabVisuals();
       updateMiniPetVisuals();
@@ -2831,7 +2833,9 @@
         currentScene = next;
         updateWallpapers();
       }
-      tagStageAncestorsTransparent(false);
+      try {
+        tagStageAncestorsTransparent(false);
+      } catch (_) {}
       syncBackdropRectAndAspect();
       updateMiniPetVisuals();
       scanAgentThemeBlocks(!initialAgentScanDone);
@@ -3209,7 +3213,7 @@
     scanAgentThemeBlocks(true);
 
     return {
-      version: '2.1.0-beta.2',
+      version: '2.1.0-beta.3',
       getSettings: () => Object.assign({}, settings),
       parseAgentTheme: parseAndNormalizeAgentTheme,
       listCustomThemes: () => Object.values(customThemes),

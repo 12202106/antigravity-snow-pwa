@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Antigravity Remote Control 4.1 Elements, Christmas, Agent /theme & Gemini Catgirl FX
 // @namespace    https://antigravity.google.com/
-// @version      4.1.0-beta.2
+// @version      4.1.0-beta.3
 // @description  在 iPhone / iPad 与桌面网页版 Antigravity 上实现全站跨明暗主题适配（Carbon / Neon / Helium / 圣诞夜 + Agent /theme 实时自动投用 + 全站背景/侧栏/右侧文件栏/工具栏/Automations/Plugins/RemoteControl 适配）、分模式粒子引擎、精简分页菜单、中英双语切换与高清 6 态 Gemini 猫娘桌宠。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
@@ -6812,19 +6812,25 @@
     }
 
     const elementsEngine = createElementsThemeEngine(settings, syncAllAttachments);
-    elementsEngine.apply(settings);
+    try {
+      elementsEngine.apply(settings);
+    } catch (_) {}
 
     const popover = createSettingsPopover(
       settings,
       () => {
-        elementsEngine.apply(settings);
+        try {
+          elementsEngine.apply(settings);
+        } catch (_) {}
         syncAllAttachments();
       },
       elementsEngine
     );
 
     function reconcileComposers() {
-      elementsEngine.refreshScene();
+      try {
+        elementsEngine.refreshScene();
+      } catch (_) {}
 
       // Remove detached or natively-covered composers
       for (const [outerEl, att] of attachments.entries()) {
@@ -6871,7 +6877,7 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '4.1.0-beta.2',
+      version: '4.1.0-beta.3',
       reconcile: reconcileComposers,
       parseAgentTheme: parseAndNormalizeAgentTheme,
       listCustomThemes: () => Object.values(sharedCustomThemes),

@@ -326,7 +326,7 @@ async function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-console.log('Running antigravity-snow-pwa v4.1.0-beta.1 automated verification suite...\n');
+console.log('Running antigravity-snow-pwa v4.1.0-beta.3 automated verification suite...\n');
 
 // 1. Build artifact & Shadowrocket RAM budget checks
 await test('Build artifacts exist and Shadowrocket loaders stay under 2.2 KB', () => {
@@ -373,7 +373,7 @@ await test('Zero innerHTML/eval/new Function and zero destructive host CSS/DOM o
 await test('Worker /health, /, and /studio v4.1 Christmas + JSON Lab routes respond cleanly', async () => {
   const health = await (await get('/health')).json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, '4.1.0-beta.2');
+  assert.equal(health.version, '4.1.0-beta.3');
   assert.ok(health.sizes.srLoaderBytes < 2200);
   assert.ok(health.sizes.srElementsLoaderBytes < 2200);
 
@@ -411,13 +411,45 @@ await test('Worker CORS OPTIONS preflight and 405 Method Not Allowed', async () 
   assert.equal(postRes.status, 405);
 });
 
+function assertUniversalHtmlRoutePattern(sgmoduleText) {
+  const m = sgmoduleText.match(/pattern=([^,\r\n]+)/);
+  assert.ok(m && m[1], 'Missing pattern= in sgmodule');
+  const re = new RegExp(m[1]);
+  const shouldMatch = [
+    'https://antigravity.google.com/',
+    'https://antigravity.google.com/?foo=1',
+    'https://antigravity.google.com/c/abc-123',
+    'https://antigravity.google.com/conversations/5b726c98',
+    'https://antigravity.google.com/v1/default/xyz',
+    'https://antigravity.google.com/u/0/chat/abc?tab=1',
+    'https://antigravity.google.com/automations',
+    'https://antigravity.google.com/plugins',
+    'https://antigravity.google.com/remote',
+    'https://antigravity.google.com/projects/1',
+  ];
+  for (const url of shouldMatch) {
+    assert.equal(re.test(url), true, `sgmodule pattern must match SPA HTML route: ${url}`);
+  }
+  const shouldSkip = [
+    'https://antigravity.google.com/_/rpc/stream',
+    'https://antigravity.google.com/main.js',
+    'https://antigravity.google.com/sw.js',
+    'https://antigravity.google.com/manifest.json',
+    'https://antigravity.google.com/assets/app.css',
+    'https://antigravity.google.com/static/chunk.123.js?v=1',
+  ];
+  for (const url of shouldSkip) {
+    assert.equal(re.test(url), false, `sgmodule pattern must skip RPC/static asset: ${url}`);
+  }
+}
+
 // 5. Standalone Elements v2.1 MITM & Userscript routes + ?theme=christmas&lang=en + ETag 304
-await test('Standalone Elements module, christmas/lang/autoApply edge params, subpage routes, ETag 304, and userscript', async () => {
+await test('Standalone Elements module, christmas/lang/autoApply edge params, universal HTML route regex, ETag 304, and userscript', async () => {
   const mod = await (await get('/gemini-elements.sgmodule?theme=christmas&pet=1&autoApply=0&lang=en&bad=drop')).text();
   assert.ok(mod.includes('sr-elements-loader.js?theme=christmas&pet=1&autoApply=0&lang=en'));
   assert.equal(mod.includes('bad=drop'), false);
-  assert.ok(mod.includes('max-size=163840'));
-  assert.ok(mod.includes('automations?\\b|plugins?\\b'));
+  assert.ok(mod.includes('max-size=262144'));
+  assertUniversalHtmlRoutePattern(mod);
 
   const minRes = await get('/elements.min.js?theme=christmas&pet=1&autoApply=0&lang=en');
   assert.equal(minRes.status, 200);
@@ -438,10 +470,11 @@ await test('Standalone Elements module, christmas/lang/autoApply edge params, su
 });
 
 // 6. All-in-One v4.1 Snow + Elemental/Christmas Particles + lang + Catgirl routes
-await test('All-in-One v4.1 module, christmas/lang/particles edge params, catgirl WebP & userscript', async () => {
+await test('All-in-One v4.1 module, christmas/lang/particles edge params, universal HTML route regex, catgirl WebP & userscript', async () => {
   const mod = await (await get('/antigravity-snow.sgmodule?theme=christmas&particles=christmas&autoApply=0&lang=en')).text();
   assert.ok(mod.includes('sr-loader.js?particles=christmas&theme=christmas&autoApply=0&lang=en'));
-  assert.ok(mod.includes('automations?\\b|plugins?\\b'));
+  assert.ok(mod.includes('max-size=262144'));
+  assertUniversalHtmlRoutePattern(mod);
 
   const snowRes = await get('/snow.min.js?theme=christmas&particles=christmas&autoApply=0&lang=en');
   assert.equal(snowRes.status, 200);
@@ -467,10 +500,12 @@ await test('/themes/* rejects path traversal and non-allowlisted filenames with 
   assert.equal((await get('/themes/')).status, 404);
 });
 
-// 8. Shadowrocket MITM CSP nonce injection, ETag cache-busting, duplicate guard, and non-HTML bypass
-await test('Shadowrocket MITM loaders preserve CSP nonce, cache-bust via ETag, prevent duplicates, and skip gRPC/JSON', async () => {
+// 8. Shadowrocket MITM CSP nonce injection, ETag cache-busting, retry, duplicate guard, and non-HTML bypass
+await test('Shadowrocket MITM loaders preserve CSP nonce, cache-bust via ETag, retry 3x, prevent duplicates, and skip gRPC/JSON', async () => {
   const elLoader = await (await get('/sr-elements-loader.js?theme=helium&autoApply=0&lang=en')).text();
   const snowLoader = await (await get('/sr-loader.js?theme=christmas&particles=christmas&autoApply=0&lang=en')).text();
+  assert.ok(elLoader.includes('tries<3'), 'sr-elements-loader.js must include 3x retry');
+  assert.ok(snowLoader.includes('tries<3'), 'sr-loader.js must include 3x retry');
 
   const htmlWithHeaderNonce = {
     headers: {
@@ -510,13 +545,13 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, f
     {
       rel: 'userscript/gemini-chan-elements.user.js',
       key: '__AGY_GEMINI_ELEMENTS_V1__',
-      expectedVersion: '2.1.0-beta.2',
+      expectedVersion: '2.1.0-beta.3',
       setThemeMethod: 'setTheme',
     },
     {
       rel: 'userscript/antigravity-remote-snow.user.js',
       key: '__AGY_REMOTE_SNOW_FX_V1__',
-      expectedVersion: '4.1.0-beta.2',
+      expectedVersion: '4.1.0-beta.3',
       setThemeMethod: 'setElementTheme',
     },
   ];

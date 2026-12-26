@@ -389,12 +389,12 @@ function buildIndexHtml(origin) {
   <div class="wrap">
     <h1>✦ Antigravity 4.1 (Pre-release) · 全站跨深浅色 + 🎄 圣诞 + 双语紧凑菜单</h1>
     <div style="margin-bottom: 10px;">
-      <span class="badge">v4.1.0-beta.2 Pre-release</span>
+      <span class="badge">v4.1.0-beta.3 Pre-release</span>
       <span class="badge">全站跨深浅色自适应</span>
       <span class="badge">🎄 25 Xm 圣诞主题</span>
       <span class="badge">EN / 中文 双语</span>
       <span class="badge">紧凑标签菜单</span>
-      <span class="badge">Shadowrocket ~1.8KB</span>
+      <span class="badge">Shadowrocket ~1.9KB</span>
     </div>
     <div class="sub">全面适配白底黑字 / 黑底白字跨模式切换，覆盖背景、左侧边栏、右侧文件栏、顶部工具栏及 Automations / Plugins / Remote Control 子页；粒子脊与霜花随元素主题切换（非雪模式不再出现白色积雪）；新增北欧松林暖金 🎄 Christmas 圣诞主题与中英双语紧凑分组菜单。</div>
     <div style="margin-bottom: 14px;">
@@ -445,14 +445,14 @@ function buildIndexHtml(origin) {
       </div>
       <code>${moduleUrl}</code>
       <div style="font-size: 12.5px; opacity: 0.78; margin-top: 8px;">
-        支持全参数预设（例：<code>?theme=christmas&amp;particles=christmas&amp;lang=en&amp;autoApply=1</code>）。已安装旧版模块的用户刷新 PWA 即可自动热更新至 v4.1.0-beta.2！
+        支持全参数预设（例：<code>?theme=christmas&amp;particles=christmas&amp;lang=en&amp;autoApply=1</code>）。已安装旧版模块的用户在 Shadowrocket 更新模块后强刷 PWA 即可生效 v4.1.0-beta.3！
       </div>
     </div>
 
     <div class="card">
       <strong>3. 防 Jetsam 杀后台与边缘加速架构</strong>
       <ul>
-        <li><strong>Shadowrocket 仅 ~1.8KB</strong>：仅在 HTML 导航路由（含 Automations / Plugins / Remote / Projects）注入极简 nonce 引导脚本，限制 <code>max-size=163840</code>，跳过全部 <code>/_/</code> RPC 流。</li>
+        <li><strong>Shadowrocket 仅 ~1.9KB</strong>：全路径覆盖 HTML 导航路由（含对话/子页），自动 3 次重试，限制 <code>max-size=262144</code>，跳过全部 <code>/_/</code> RPC 流与静态文件。</li>
         <li><strong>Agent 主题严格白名单沙箱</strong>：只解析合法十六进制/RGBA 色值、透明度与枚举动效名，零原始 CSS/JS/HTML 注入。</li>
         <li><strong>Cloudflare 边缘缓存 2K 动态 SVG</strong>：<code>/themes/*.svg</code> 边缘代理并缓存 7 天（带 CORS + ETag），由 WebKit 独立进程按需拉取，不占代理内存。</li>
       </ul>
@@ -486,7 +486,7 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '4.1.0-beta.2',
+          version: '4.1.0-beta.3',
           themesUpstreamSha: THEME_UPSTREAM_SHA,
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,
