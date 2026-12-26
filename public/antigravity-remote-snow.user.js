@@ -3556,6 +3556,8 @@
       clearTransparent();
       if (!activeEl || !settings.elementSyncUi) return;
       const anchor =
+        document.querySelector('[data-testid="autoscroll-viewport"]') ||
+        document.querySelector('[data-testid="turn-cards-container"]') ||
         document.querySelector('[data-testid="conversation-view"]') ||
         document.querySelector('[data-testid="session-chat-view"]') ||
         document.querySelector('main');
@@ -4254,6 +4256,7 @@
       '}',
       ':root[data-agy-element-ui="1"] body {',
       '  background-color: transparent !important;',
+      '  isolation: isolate;',
       '}',
       ':root[data-agy-element-ui="1"] [data-agy-el-transparent="1"],',
       ':root[data-agy-element-ui="1"] main,',
@@ -4277,8 +4280,7 @@
       '  border-color: var(--agy-el-card-border) !important;',
       '  color: var(--agy-el-fg);',
       '}',
-      ':root[data-agy-element-ui="1"] [data-testid="user-message-bubble"],',
-      ':root[data-agy-element-ui="1"] [data-testid="user-message"] > div {',
+      ':root[data-agy-element-ui="1"] [data-testid="user-message-bubble"] {',
       '  background-color: var(--agy-el-card-strong-glass) !important;',
       '  border: 1px solid var(--agy-el-card-border) !important;',
       '  color: var(--agy-el-fg);',

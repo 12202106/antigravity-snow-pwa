@@ -362,7 +362,9 @@ await test('Zero innerHTML/eval/new Function and zero destructive host CSS/DOM o
     assert.equal(/setAttribute\s*\(\s*['"]data-agy-theme['"]/.test(src), false, `${rel} must never clobber host body[data-agy-theme]`);
     assert.equal(/body\s*>\s*\*/.test(src), false, `${rel} must never override position on body > * (breaks sr-only skip links & overlays)`);
     assert.equal(/--background\s*:\s*var\(--agy-el-bg\)/.test(src), false, `${rel} must never overwrite generic host --background var`);
+    assert.equal(/\[data-testid="user-message"\]\s*>\s*div/.test(src), false, `${rel} must never box the full-width user-message row wrapper`);
     assert.ok(src.includes('z-index: -1;'), `${rel} backdrop must use z-index: -1`);
+    assert.ok(src.includes('isolation: isolate;'), `${rel} body must isolate stacking context for z-index: -1 backdrop`);
     assert.ok(src.includes('top: calc(64px + env(safe-area-inset-top, 0px));'), `${rel} mobile HUD must sit below top navbar`);
   }
 });
@@ -371,7 +373,7 @@ await test('Zero innerHTML/eval/new Function and zero destructive host CSS/DOM o
 await test('Worker /health, /, and /studio v4.0 JSON Lab routes respond cleanly', async () => {
   const health = await (await get('/health')).json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, '4.0.1');
+  assert.equal(health.version, '4.0.2');
   assert.ok(health.sizes.srLoaderBytes < 2200);
   assert.ok(health.sizes.srElementsLoaderBytes < 2200);
 
