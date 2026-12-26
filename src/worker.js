@@ -32,7 +32,7 @@ function getCatgirlBytes() {
 }
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/12202106/antigravity-snow-pwa';
-const UPSTREAM_REF = '0039286';
+const UPSTREAM_REF = 'daf7622';
 const THEME_UPSTREAM_SHA = 'fad15d41dc73d6e315b0587d6baaf5e14ee1464c';
 const THEME_UPSTREAM_BASE = `https://raw.githubusercontent.com/OrangeOrcaDraws/gemini-chan-theme/${THEME_UPSTREAM_SHA}/assets`;
 
