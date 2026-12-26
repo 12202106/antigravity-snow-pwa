@@ -387,7 +387,7 @@ export function buildStudioHtml(origin) {
 <body>
   <div class="shell">
     <div class="topbar">
-      <h1>✦ Gemini-chan Elements Studio <span style="font-size:12px;opacity:.65;font-weight:500;">v4.0 Agent /theme 主题工坊</span></h1>
+      <h1>✦ Gemini-chan Elements Studio <span style="font-size:12px;opacity:.65;font-weight:500;">v4.1 Pre-release · 🎄 Christmas &amp; Agent /theme</span></h1>
       <a href="/">← 返回安装首页</a>
     </div>
 
@@ -470,7 +470,7 @@ export function buildStudioHtml(origin) {
           <button type="button" class="pill" data-val="elements" data-active="false">Elements 独立纯主题</button>
         </div>
 
-        <div class="section-title">2. 元素主题预设</div>
+        <div class="section-title">2. 主题预设（含 🎄 圣诞）</div>
         <div class="el-grid" id="themeGrid">
           <button type="button" class="el-btn" data-val="carbon" data-active="true" style="--c:#e2b767">
             <b>06 C · Carbon</b><span>暗色石墨金 · 晶钻</span>
@@ -484,35 +484,45 @@ export function buildStudioHtml(origin) {
             <b>02 He · Helium</b><span>浅色鸽灰 · 冰蓝</span>
             <div class="el-bar" style="background:linear-gradient(105deg,#42b4e6,#3b71dc,#e4b457)"></div>
           </button>
-          <button type="button" class="el-btn" data-val="off" data-active="false" style="--c:#60a5fa">
-            <b>Default</b><span>关闭元素壁纸</span>
+          <button type="button" class="el-btn" data-val="christmas" data-active="false" style="--c:#f4c44e">
+            <b>🎄 25 Xm · Xmas</b><span>北欧松林 · 暖金彩灯</span>
+            <div class="el-bar" style="background:linear-gradient(105deg,#2d8a5e,#f4c44e,#d94348)"></div>
+          </button>
+          <button type="button" class="el-btn" data-val="off" data-active="false" style="--c:#60a5fa;grid-column:span 2;">
+            <b>Default · 原生</b><span>关闭主题壁纸（保留粒子/猫娘）</span>
             <div class="el-bar" style="background:rgba(148,163,184,0.4)"></div>
           </button>
         </div>
 
-        <div class="section-title">3. 壁纸策略 &amp; Agent 自动投用</div>
+        <div class="section-title">3. 界面语言 &amp; 壁纸策略</div>
+        <div class="pill-row" id="langPills" style="margin-bottom:6px;">
+          <button type="button" class="pill" data-val="auto" data-active="true">自动语言 (Auto)</button>
+          <button type="button" class="pill" data-val="zh" data-active="false">简体中文</button>
+          <button type="button" class="pill" data-val="en" data-active="false">English</button>
+        </div>
         <div class="pill-row" id="wallpaperPills">
           <button type="button" class="pill" data-val="auto" data-active="true">自动退让</button>
           <button type="button" class="pill" data-val="home" data-active="false">常驻立绘</button>
           <button type="button" class="pill" data-val="chat" data-active="false">仅轨道</button>
           <button type="button" class="pill" data-val="off" data-active="false">关壁纸</button>
         </div>
-        <label class="toggle-row"><span>Agent 生成主题自动投用 (v4.0)</span><input type="checkbox" id="optAutoApply" checked /></label>
+        <label class="toggle-row"><span>Agent 生成主题自动投用 (v4.1)</span><input type="checkbox" id="optAutoApply" checked /></label>
 
         <div id="allinoneOpts">
-          <div class="section-title">4. 输入框粒子风格 (v3.3)</div>
+          <div class="section-title">4. 输入框粒子风格 (v4.1 模式联动)</div>
           <div class="pill-row" id="particlePills">
             <button type="button" class="pill" data-val="auto" data-active="true">自动跟随</button>
             <button type="button" class="pill" data-val="snow" data-active="false">冬雪</button>
+            <button type="button" class="pill" data-val="sakura" data-active="false">樱花</button>
+            <button type="button" class="pill" data-val="christmas" data-active="false">🎄 圣诞</button>
             <button type="button" class="pill" data-val="carbon" data-active="false">碳晶 C</button>
             <button type="button" class="pill" data-val="neon" data-active="false">霓虹 Ne</button>
             <button type="button" class="pill" data-val="helium" data-active="false">氦泡 He</button>
-            <button type="button" class="pill" data-val="sakura" data-active="false">樱花</button>
           </div>
 
           <div class="section-title">5. 特效与桌宠开关</div>
-          <label class="toggle-row"><span>启用粒子与积雪</span><input type="checkbox" id="optSnow" checked /></label>
-          <label class="toggle-row"><span>输入框边角霜花</span><input type="checkbox" id="optFrost" checked /></label>
+          <label class="toggle-row"><span>启用粒子与上下文脊</span><input type="checkbox" id="optSnow" checked /></label>
+          <label class="toggle-row"><span>输入框边角光霜</span><input type="checkbox" id="optFrost" checked /></label>
           <label class="toggle-row"><span>6 态 Gemini 猫娘桌宠</span><input type="checkbox" id="optCat" checked /></label>
           <label class="toggle-row"><span>60fps 高帧率模式</span><input type="checkbox" id="optFps" /></label>
         </div>
@@ -563,6 +573,13 @@ export function buildStudioHtml(origin) {
           brand: '#3B71DC', spectrum: 'linear-gradient(105deg,#42b4e6,#3b71dc 42%,#8e9bf0 70%,#e4b457)',
           stops: ['#42B4E6', '#3B71DC', '#E4B457'], bgEffect: 'none'
         },
+        christmas: {
+          label: '🎄 25 Xm · Christmas', bg: '#111D18', fg: '#EAE4D7', sidebar: 'rgba(18,33,27,0.92)',
+          card: 'rgba(25,43,36,0.86)', cardStrong: 'rgba(31,52,43,0.92)', code: 'rgba(15,28,23,0.88)',
+          border: '#F4C44E22', borderStrong: '#F4C44E3A', cardBorder: '#F4C44E30', cardBorderStrong: '#F4C44E52',
+          brand: '#F4C44E', spectrum: 'linear-gradient(105deg,#2d8a5e,#f4c44e 46%,#d94348 80%,#ffdf8e)',
+          stops: ['#2D8A5E', '#F4C44E', '#D94348', '#FFDF8E'], bgEffect: 'christmas', chatEffect: 'christmas'
+        },
         off: {
           label: 'Default', bg: '#14161d', fg: '#e2e6f0', sidebar: 'rgba(22,24,32,0.92)',
           card: 'rgba(28,31,40,0.90)', cardStrong: 'rgba(34,37,48,0.94)', code: 'rgba(16,18,24,0.92)',
@@ -602,6 +619,7 @@ export function buildStudioHtml(origin) {
         scene: 'home',
         device: 'desktop',
         theme: 'carbon',
+        lang: 'auto',
         customPreview: null,
         wallpaper: 'auto',
         particles: 'auto',
@@ -643,6 +661,7 @@ export function buildStudioHtml(origin) {
       bindGroup('deviceSeg', 'device');
       bindGroup('editionPills', 'edition');
       bindGroup('themeGrid', 'theme');
+      bindGroup('langPills', 'lang');
       bindGroup('wallpaperPills', 'wallpaper');
       bindGroup('particlePills', 'particles');
 
@@ -692,7 +711,7 @@ export function buildStudioHtml(origin) {
       $('sampleMatcha').addEventListener('click', () => { $('agentJsonInput').value = JSON.stringify(SAMPLES.matcha, null, 2); applyJsonPreview($('agentJsonInput').value); });
       $('copyPromptBtn').addEventListener('click', () => {
         const fence = String.fromCharCode(96, 96, 96);
-        const prompt = '请为我设计一套 Antigravity 动态主题，输出一个包含 "$agyTheme": 1 的 ' + fence + 'json 代码块（支持 bgEffect: aurora | orbitals | starfield | rain | sakura | bubbles）：\\n' + fence + 'json\\n' + $('agentJsonInput').value + '\\n' + fence;
+        const prompt = '请为我设计一套 Antigravity 动态主题，输出一个包含 "$agyTheme": 1 的 ' + fence + 'json 代码块（支持 bgEffect: aurora | orbitals | starfield | rain | sakura | bubbles | christmas）：\\n' + fence + 'json\\n' + $('agentJsonInput').value + '\\n' + fence;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(prompt).then(() => {
             $('jsonStatus').textContent = '📋 已复制 /theme 提示词，直接发给 Antigravity Agent 即可自动投用！';
@@ -704,6 +723,7 @@ export function buildStudioHtml(origin) {
         const q = new URLSearchParams();
         if (state.edition === 'elements') {
           if (state.theme !== 'carbon') q.set('theme', state.theme);
+          if (state.lang !== 'auto') q.set('lang', state.lang);
           if (state.wallpaper !== 'auto') q.set('wallpaper', state.wallpaper);
           if (state.miniPet) q.set('pet', '1');
           if (!state.autoApply) q.set('autoApply', '0');
@@ -711,6 +731,7 @@ export function buildStudioHtml(origin) {
           return ORIGIN + '/gemini-elements.sgmodule' + (qs ? '?' + qs : '');
         }
         if (state.theme !== 'off') q.set('theme', state.theme);
+        if (state.lang !== 'auto') q.set('lang', state.lang);
         if (state.wallpaper !== 'auto') q.set('wallpaper', state.wallpaper);
         if (state.particles !== 'auto') q.set('particles', state.particles);
         if (!state.autoApply) q.set('autoApply', '0');
@@ -745,7 +766,9 @@ export function buildStudioHtml(origin) {
         pvChatBody.style.display = state.scene === 'chat' ? 'flex' : 'none';
         $('pvBadge').textContent = t.label;
 
-        const svgThemeKey = state.customPreview ? (t.preset !== 'none' ? t.preset : 'off') : state.theme;
+        const svgThemeKey = state.customPreview
+          ? (t.preset !== 'none' && t.preset !== 'christmas' ? t.preset : 'off')
+          : (state.theme === 'christmas' ? 'off' : state.theme);
         if (svgThemeKey === 'off' || effScene === 'off') {
           pvBgImg.style.opacity = '0';
           pvColImg.style.opacity = '0';
@@ -762,8 +785,8 @@ export function buildStudioHtml(origin) {
           pvColImg.style.opacity = '0.92';
         }
 
-        const activeProc = state.customPreview && effScene !== 'off'
-          ? (effScene === 'home' ? state.customPreview.bgEffect : state.customPreview.chatEffect)
+        const activeProc = effScene !== 'off'
+          ? (effScene === 'home' ? (t.bgEffect || 'none') : (t.chatEffect || 'none'))
           : 'none';
         pvProcCanvas.style.display = activeProc && activeProc !== 'none' ? 'block' : 'none';
 
@@ -797,18 +820,36 @@ export function buildStudioHtml(origin) {
 
       function drawLoop(ts) {
         const tSec = ts / 1000;
-        // 1. Procedural wallpaper preview for custom Agent JSON
-        if (state.customPreview && pvProcCanvas.style.display === 'block') {
+        const activeT = state.customPreview || THEMES[state.theme] || THEMES.carbon;
+        // 1. Procedural wallpaper preview for Christmas & custom Agent JSON
+        if (pvProcCanvas.style.display === 'block') {
           const pw = pvProcCanvas.clientWidth || 500;
           const ph = pvProcCanvas.clientHeight || 500;
           if (pvProcCanvas.width !== pw || pvProcCanvas.height !== ph) { pvProcCanvas.width = pw; pvProcCanvas.height = ph; }
           pCtx.clearRect(0, 0, pw, ph);
           const effScene = state.wallpaper === 'auto' ? state.scene : state.wallpaper;
-          const eff = effScene === 'home' ? state.customPreview.bgEffect : state.customPreview.chatEffect;
-          const stops = state.customPreview.stops || ['#2DD4BF', '#38BDF8'];
+          const eff = effScene === 'home' ? (activeT.bgEffect || 'none') : (activeT.chatEffect || 'none');
+          const stops = activeT.stops || ['#2DD4BF', '#38BDF8'];
           pCtx.save();
-          pCtx.globalAlpha = effScene === 'chat' ? 0.35 : 0.85;
-          if (eff === 'aurora') {
+          pCtx.globalAlpha = effScene === 'chat' ? 0.42 : 0.88;
+          if (eff === 'christmas') {
+            const cols = ['#F4C44E', '#E05258', '#3EB87B', '#FFF0B8'];
+            for (let i = 1; i < 12; i++) {
+              const lx = (i / 12) * pw;
+              const ly = 14 + Math.sin((i / 12) * Math.PI) * 16 + Math.sin(tSec + i) * 2;
+              const tw = 0.5 + 0.5 * Math.sin(tSec * 2.2 + i * 1.3);
+              pCtx.fillStyle = cols[i % cols.length];
+              pCtx.globalAlpha = 0.35 + 0.65 * tw;
+              pCtx.beginPath(); pCtx.arc(lx, ly, 3.2, 0, Math.PI * 2); pCtx.fill();
+            }
+            pCtx.globalAlpha = 0.72;
+            for (let i = 0; i < pts.length; i++) {
+              const sx = ((pts[i].x + Math.sin(tSec + pts[i].ph) * 0.02) % 1 + 1) % 1 * pw;
+              const sy = ((pts[i].y + tSec * 0.07) % 1) * ph;
+              pCtx.fillStyle = i % 5 === 0 ? '#F4C44E' : '#FFFBF0';
+              pCtx.beginPath(); pCtx.arc(sx, sy, i % 5 === 0 ? 2.4 : 1.5, 0, Math.PI * 2); pCtx.fill();
+            }
+          } else if (eff === 'aurora') {
             for (let b = 0; b < 3; b++) {
               const g = pCtx.createLinearGradient(0, ph * (0.15 + b * 0.14), 0, ph * (0.45 + b * 0.14));
               g.addColorStop(0, 'transparent');
@@ -851,7 +892,7 @@ export function buildStudioHtml(origin) {
 
         if (state.edition === 'allinone' && state.snow) {
           const mode = state.particles === 'auto'
-            ? (['carbon', 'neon', 'helium'].includes(state.theme) ? state.theme : 'snow')
+            ? (['carbon', 'neon', 'helium', 'christmas'].includes(state.theme) ? state.theme : 'snow')
             : state.particles;
           const rising = mode === 'carbon' || mode === 'neon' || mode === 'helium';
           for (let i = 0; i < pts.length; i++) {
@@ -878,6 +919,9 @@ export function buildStudioHtml(origin) {
             } else if (mode === 'sakura') {
               ctx.fillStyle = i % 2 === 0 ? '#FFC2DA' : '#FFF0F6';
               ctx.beginPath(); ctx.ellipse(px, py, p.r * 1.4, p.r * 0.8, tSec + p.ph, 0, Math.PI * 2); ctx.fill();
+            } else if (mode === 'christmas') {
+              ctx.fillStyle = i % 4 === 0 ? '#F4C44E' : i % 4 === 1 ? '#E05258' : i % 4 === 2 ? '#3EB87B' : '#FFFBF0';
+              ctx.beginPath(); ctx.arc(px, py, p.r * (i % 4 === 0 ? 1.25 : 0.95), 0, Math.PI * 2); ctx.fill();
             } else {
               ctx.fillStyle = state.theme === 'helium' ? '#7EAEE2' : '#FFFFFF';
               ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();

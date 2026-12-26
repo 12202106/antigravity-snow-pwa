@@ -1,9 +1,9 @@
-#!name=Gemini-chan Elements 2.0 + Agent /theme (iOS PWA 极低内存版)
-#!desc=复刻 @OrangeOrcaDraws 的 Gemini-chan Elements 碳/氖/氦动态元素主题三部曲，并新增 v4.0 Agent /theme 对话自动生成并投用主题与 6 种程序化动态壁纸；Shadowrocket 仅运行 ~1.8KB 引导脚本，防杀后台。
+#!name=Gemini-chan Elements 2.1 + Christmas & Agent /theme (iOS PWA 极低内存版)
+#!desc=v4.1 Pre-release：Carbon/Neon/Helium + 🎄 Christmas 圣诞主题 + 全站跨深浅色自适应 + 中英双语紧凑双标签菜单 + Agent /theme 自动投用；Shadowrocket 仅运行 ~1.8KB 引导脚本，防杀后台。
 #!system=ios
 
 [Script]
-Antigravity-Gemini-Elements = type=http-response,pattern=^https:\/\/antigravity\.google\.com\/($|\?|r\/|remote\b|c\/|p\/),requires-body=1,max-size=163840,timeout=5,script-path=https://YOUR-WORKER.workers.dev/sr-elements-loader.js
+Antigravity-Gemini-Elements = type=http-response,pattern=^https:\/\/antigravity\.google\.com\/($|\?|r\/|remote\b|c\/|p\/|projects?\b|automations?\b|plugins?\b|settings?\b),requires-body=1,max-size=163840,timeout=5,script-path=https://YOUR-WORKER.workers.dev/sr-elements-loader.js
 
 [MITM]
 hostname = %APPEND% antigravity.google.com

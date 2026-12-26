@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Antigravity Remote Control 4.0 Elements, Agent /theme, Particles & Gemini Catgirl FX
+// @name         Antigravity Remote Control 4.1 Elements, Christmas, Agent /theme & Gemini Catgirl FX
 // @namespace    https://antigravity.google.com/
-// @version      4.0.0
-// @description  在 iPhone / iPad 与桌面网页版 Antigravity 上实现 v4.0 Agent /theme 实时编辑与自动投用（6 种程序化动态壁纸 + 自定义主题库 + 代码块一键投用/撤销），并集成 @OrangeOrcaDraws 的 Carbon/Neon/Helium 动态元素主题、元素/樱花/冬雪物理粒子与 6 态粉金异瞳 Gemini 猫娘桌宠。
+// @version      4.1.0-beta.1
+// @description  在 iPhone / iPad 与桌面网页版 Antigravity 上实现全站跨明暗主题适配（Carbon / Neon / Helium / 圣诞夜 + Agent /theme 实时自动投用 + 全站背景/侧栏/右侧文件栏/工具栏/Automations/Plugins/RemoteControl 适配）、分模式粒子引擎、精简分页菜单、中英双语切换与高清 6 态 Gemini 猫娘桌宠。
 // @author       Antigravity
 // @match        https://antigravity.google.com/*
 // @run-at       document-idle
@@ -17,34 +17,211 @@
   if (window[INSTANCE_KEY]) return;
 
   // ============================================================================
-  // 1. Constants & Authentic AGY 2.0 Palettes (from Mc2QKe Holiday Frost/Snow)
+  // 1. Constants, Bilingual i18n (ZH / EN) & Mode-Aware Palettes
   // ============================================================================
   const STORAGE_KEY = 'agy_remote_snow_fx_settings_v1';
   const CUSTOM_THEMES_STORAGE_KEY = 'agy_custom_agent_themes_v1';
 
   const DEFAULT_SETTINGS = {
     enabled: true,
+    lang: 'auto', // 'auto' | 'zh' | 'en'
     snowEnabled: true,
-    particleStyle: 'auto', // 'auto' | 'snow' | 'carbon' | 'neon' | 'helium' | 'sakura'
+    particleStyle: 'auto', // 'auto' | 'snow' | 'carbon' | 'neon' | 'helium' | 'sakura' | 'christmas'
     frostEnabled: true,
     puffsEnabled: true,
     catEnabled: true,
     catScrollRoll: true,
-    catStyle: 'chibi', // 'chibi' (高清 6 态粉金异瞳猫娘立绘) | 'pixel' (像素双子星猫猫)
+    catStyle: 'chibi', // 'chibi' | 'pixel'
     catSize: 'md', // 'sm' | 'md' | 'lg'
     catBubbles: true,
-    elementTheme: 'off', // 'off' | 'carbon' | 'neon' | 'helium' | 'custom:<id>'
+    elementTheme: 'off', // 'off' | 'carbon' | 'neon' | 'helium' | 'christmas' | 'custom:<id>'
     elementWallpaperMode: 'auto', // 'auto' | 'home' | 'chat' | 'off'
     elementChatColumnEmblem: true,
     elementSyncUi: true,
     agentAutoApply: true,
-    smooth60fps: false, // false = authentic AGY 2.0 battery-friendly cadence (~14fps idle, 60fps during puffs/rolls)
-    depthScale: 1.0, // 1.0 (authentic), 1.6 (deep), 2.2 (blizzard)
-    fallbackMaxTokens: 128000, // effective compaction threshold for CLI/hidden-indicator fallback
+    smooth60fps: false,
+    depthScale: 1.0,
+    fallbackMaxTokens: 128000,
     showControlButton: true,
     respectReducedMotion: true,
     overrideNative: false,
   };
+
+  const I18N = Object.freeze({
+    zh: {
+      title: '✦ AGY 4.1 主题 · 粒子 · 猫娘',
+      tabTheme: '🎨 主题',
+      tabFx: '✨ 特效',
+      tabPet: '🐱 猫娘',
+      langSwitch: 'EN',
+      themeBuiltIn: '内置主题 (自动跨明暗全站适配)',
+      themeOff: '原生',
+      themeCarbon: '06 碳',
+      themeNeon: '10 氖',
+      themeHelium: '02 氦',
+      themeChristmas: '圣诞夜',
+      customLib: '自定义主题库',
+      delTheme: '删除此自定义主题',
+      genTheme: '✨ AI 生成主题',
+      tweakTheme: '🎨 微调主题',
+      wpAuto: '自动退让',
+      wpHome: '全屏壁纸',
+      wpChat: '仅轨道',
+      wpOff: '关壁纸',
+      syncFullUi: '全站明暗与侧栏/面板适配',
+      autoApply: 'Agent 主题自动投用',
+      enableAll: '启用全部特效',
+      enableParticles: '顶部粒子与上下文能量脊',
+      particleStyle: '粒子风格',
+      pAuto: '自动',
+      pSnow: '冬雪',
+      pSakura: '樱花',
+      pCarbon: '碳晶',
+      pNeon: '霓虹',
+      pHelium: '氦泡',
+      pChristmas: '圣诞',
+      enableFrost: '输入框边角光霜',
+      enablePuffs: '打字 / 触摸粒子反馈',
+      smooth60: '60fps 高帧率',
+      intensity: '密度 / 高度',
+      int1: '标准 1×',
+      int2: '浓郁 1.6×',
+      int3: '狂欢 2.2×',
+      ctxCap: '估算上限 (无原生环)',
+      petEnable: 'Gemini 猫娘桌宠',
+      petRoll: '随滑屏与对话翻滚',
+      petBubbles: '猫娘台词气泡',
+      petAppearance: '外观与体型',
+      petChibi: '高清立绘',
+      petPixel: '像素猫猫',
+      sizeSm: '小',
+      sizeMd: '标准',
+      sizeLg: '大号',
+      btnRoll: '滚一圈 🌀',
+      btnHop: '跳一下 ✦',
+      btnShakeSnow: '抖落雪花',
+      btnResetSnow: '模拟融雪',
+      btnShakeSakura: '吹散花瓣',
+      btnResetSakura: '花瓣风暴',
+      btnShakeFx: '激荡粒子',
+      btnResetFx: '粒子脉冲',
+      gaugeSnow: '上下文积雪',
+      gaugeSakura: '上下文花瓣',
+      gaugeFx: '上下文粒子脊',
+      widthLabel: '宽',
+      radiusLabel: '圆角',
+      applyBtn: '✦ 一键投用',
+      savedBtn: '★ 已收藏',
+      saveBtn: '☆ 收藏',
+      copyBtn: '复制 JSON',
+      copiedToast: '📋 已复制主题 JSON',
+      savedToast: '★ 已收藏到自定义主题库：',
+      removedToast: '已从主题库移除：',
+      undo: '撤销',
+      autoApplied: '✦ 已自动投用 Agent 主题「',
+      applied: '✦ 已应用主题「',
+      promptInserted: '✨ 已填入 /theme 提示词，补充风格直接发送即可自动投用！',
+      promptCopied: '📋 已复制 /theme 提示词，粘贴到对话框发送即可！',
+      tweakInserted: '🎨 已附带当前主题 JSON，写明修改需求发送即可！',
+      tweakCopied: '📋 已复制微调提示词与当前主题 JSON！',
+      modeLight: '浅',
+      modeDark: '深',
+      bubbleThink: '收到喵! 思考中✦',
+    },
+    en: {
+      title: '✦ AGY 4.1 Theme · FX · Pet',
+      tabTheme: '🎨 Theme',
+      tabFx: '✨ FX',
+      tabPet: '🐱 Pet',
+      langSwitch: '中',
+      themeBuiltIn: 'Built-in Themes (Full Cross-Mode UI)',
+      themeOff: 'Native',
+      themeCarbon: 'Carbon',
+      themeNeon: 'Neon',
+      themeHelium: 'Helium',
+      themeChristmas: 'Xmas',
+      customLib: 'Custom Library',
+      delTheme: 'Delete custom theme',
+      genTheme: '✨ AI Theme',
+      tweakTheme: '🎨 Tweak Theme',
+      wpAuto: 'Auto',
+      wpHome: 'Full Art',
+      wpChat: 'Subtle',
+      wpOff: 'No BG',
+      syncFullUi: 'Full-App Surface & Dark/Light Sync',
+      autoApply: 'Auto-Apply Agent /theme',
+      enableAll: 'Enable All FX',
+      enableParticles: 'Composer Particles & Ridge',
+      particleStyle: 'Particle Engine',
+      pAuto: 'Auto',
+      pSnow: 'Snow',
+      pSakura: 'Sakura',
+      pCarbon: 'Carbon',
+      pNeon: 'Neon',
+      pHelium: 'Helium',
+      pChristmas: 'Xmas',
+      enableFrost: 'Corner Accent Frost',
+      enablePuffs: 'Typing / Touch Particle Puffs',
+      smooth60: '60fps Smooth Mode',
+      intensity: 'Density / Height',
+      int1: '1× Base',
+      int2: '1.6× Rich',
+      int3: '2.2× Max',
+      ctxCap: 'Fallback Context Cap',
+      petEnable: 'Gemini Catgirl Pet',
+      petRoll: 'Scroll & Chat Physics Roll',
+      petBubbles: 'Speech Bubbles',
+      petAppearance: 'Style & Size',
+      petChibi: 'HD Chibi',
+      petPixel: 'Pixel Cat',
+      sizeSm: 'S',
+      sizeMd: 'M',
+      sizeLg: 'L',
+      btnRoll: 'Roll 🌀',
+      btnHop: 'Hop ✦',
+      btnShakeSnow: 'Shake Snow',
+      btnResetSnow: 'Melt Snow',
+      btnShakeSakura: 'Scatter Petals',
+      btnResetSakura: 'Petal Burst',
+      btnShakeFx: 'Pulse FX',
+      btnResetFx: 'Wave Burst',
+      gaugeSnow: 'Context Snow',
+      gaugeSakura: 'Context Petals',
+      gaugeFx: 'Context Energy',
+      widthLabel: 'W',
+      radiusLabel: 'R',
+      applyBtn: '✦ Apply',
+      savedBtn: '★ Saved',
+      saveBtn: '☆ Save',
+      copyBtn: 'Copy JSON',
+      copiedToast: '📋 Theme JSON copied',
+      savedToast: '★ Saved to custom library: ',
+      removedToast: 'Removed from library: ',
+      undo: 'Undo',
+      autoApplied: '✦ Auto-applied Agent theme "',
+      applied: '✦ Applied theme "',
+      promptInserted: '✨ /theme prompt inserted — describe your style and send!',
+      promptCopied: '📋 /theme prompt copied — paste into chat and send!',
+      tweakInserted: '🎨 Current theme JSON attached — describe tweaks and send!',
+      tweakCopied: '📋 Tweak prompt & theme JSON copied!',
+      modeLight: 'Light',
+      modeDark: 'Dark',
+      bubbleThink: 'Got it! Thinking ✦',
+    },
+  });
+
+  function resolveLang(settings) {
+    if (settings && (settings.lang === 'zh' || settings.lang === 'en')) return settings.lang;
+    const docLang = (document.documentElement && document.documentElement.lang) || '';
+    const navLang = (navigator && (navigator.language || (navigator.languages && navigator.languages[0]))) || '';
+    const probe = (docLang || navLang || 'en').toLowerCase();
+    return probe.startsWith('zh') ? 'zh' : 'en';
+  }
+
+  function tr(settings, key) {
+    const lang = resolveLang(settings);
+    return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  }
 
   const FROST_SPAN_BASE = 175 * (1 + 0.36); // authentic oze constant
 
@@ -72,11 +249,70 @@
     rimAlpha: 0.42,
   });
 
+  const FROST_MODE_PALETTES = Object.freeze({
+    carbon: Object.freeze({
+      hazeRgb: '226,183,103',
+      hazeAlpha0: 0.11,
+      hazeAlpha1: 0.04,
+      speckRgb: '242,217,155',
+      speckAlphaScale: 0.9,
+      fernRgb: '226,183,103',
+      fernAlphaScale: 0.65,
+      rimRgb: '242,217,155',
+      rimAlpha: 0.34,
+    }),
+    neon: Object.freeze({
+      hazeRgb: '255,98,110',
+      hazeAlpha0: 0.12,
+      hazeAlpha1: 0.045,
+      speckRgb: '184,156,245',
+      speckAlphaScale: 0.95,
+      fernRgb: '255,98,110',
+      fernAlphaScale: 0.68,
+      rimRgb: '255,148,166',
+      rimAlpha: 0.38,
+    }),
+    helium: Object.freeze({
+      hazeRgb: '66,180,230',
+      hazeAlpha0: 0.12,
+      hazeAlpha1: 0.045,
+      speckRgb: '228,180,87',
+      speckAlphaScale: 0.88,
+      fernRgb: '59,113,220',
+      fernAlphaScale: 0.72,
+      rimRgb: '118,176,244',
+      rimAlpha: 0.36,
+    }),
+    sakura: Object.freeze({
+      hazeRgb: '255,174,206',
+      hazeAlpha0: 0.13,
+      hazeAlpha1: 0.05,
+      speckRgb: '255,214,230',
+      speckAlphaScale: 0.9,
+      fernRgb: '255,156,196',
+      fernAlphaScale: 0.74,
+      rimRgb: '255,198,222',
+      rimAlpha: 0.38,
+    }),
+    christmas: Object.freeze({
+      hazeRgb: '244,196,78',
+      hazeAlpha0: 0.13,
+      hazeAlpha1: 0.05,
+      speckRgb: '255,232,164',
+      speckAlphaScale: 1.0,
+      fernRgb: '234,246,240',
+      fernAlphaScale: 0.92,
+      rimRgb: '244,196,78',
+      rimAlpha: 0.44,
+    }),
+  });
+
   const SNOW_DARK = Object.freeze({
     isLight: false,
+    isSnowyRidge: true,
     flakeRgb: '255,255,255',
-    flakeAlphaScale: 1,
     puffRgb: '255,255,255',
+    flakeAlphaScale: 1,
     puffAlphaScale: 0.85,
     driftTopRgba: 'rgba(255,255,255,0.99)',
     driftUpperRgba: 'rgba(244,250,255,0.98)',
@@ -96,6 +332,7 @@
 
   const SNOW_LIGHT = Object.freeze({
     isLight: true,
+    isSnowyRidge: true,
     flakeRgb: '126,174,226',
     flakeAlphaScale: 0.88,
     puffRgb: '112,164,220',
@@ -116,80 +353,116 @@
     mistAlpha: 0.13,
   });
 
-  // v3.3 Elemental & Seasonal Particle Palettes
+  // v4.1 Mode-Aware Elemental & Seasonal Ridges (NO white winter snow under Carbon / Neon / Helium / Sakura!)
   const SNOW_CARBON = Object.freeze({
     ...SNOW_DARK,
+    isSnowyRidge: false,
     flakeRgb: '242,217,155',
     puffRgb: '226,192,125',
-    driftTopRgba: 'rgba(255,248,230,0.98)',
-    driftUpperRgba: 'rgba(240,224,186,0.94)',
-    driftMidRgba: 'rgba(188,200,228,0.90)',
-    driftBottomRgba: 'rgba(118,136,178,0.88)',
-    backDriftTopRgba: 'rgba(226,192,125,0.52)',
-    backDriftBottomRgba: 'rgba(90,141,238,0.44)',
-    rimGlowRgba: 'rgba(242,217,155,0.62)',
-    rimCrispRgba: 'rgba(255,248,225,0.96)',
-    driftStrokeRgba: 'rgba(226,192,125,0.38)',
+    driftTopRgba: 'rgba(226,183,103,0.68)',
+    driftUpperRgba: 'rgba(184,152,96,0.46)',
+    driftMidRgba: 'rgba(82,118,196,0.34)',
+    driftBottomRgba: 'rgba(30,34,46,0.16)',
+    backDriftTopRgba: 'rgba(90,141,238,0.34)',
+    backDriftBottomRgba: 'rgba(28,32,44,0.12)',
+    rimGlowRgba: 'rgba(242,217,155,0.72)',
+    rimCrispRgba: 'rgba(255,244,206,0.92)',
+    contactShadowRgba: 'rgba(12,14,22,0.34)',
+    driftStrokeRgba: 'rgba(226,183,103,0.52)',
     glintRgb: '255,242,204',
     mistRgb: '226,192,125',
   });
 
   const SNOW_NEON = Object.freeze({
     ...SNOW_DARK,
+    isSnowyRidge: false,
     flakeRgb: '255,148,166',
     puffRgb: '235,124,142',
-    driftTopRgba: 'rgba(255,232,238,0.98)',
-    driftUpperRgba: 'rgba(245,186,204,0.94)',
-    driftMidRgba: 'rgba(196,158,236,0.90)',
-    driftBottomRgba: 'rgba(136,104,198,0.88)',
-    backDriftTopRgba: 'rgba(235,124,142,0.52)',
-    backDriftBottomRgba: 'rgba(155,138,255,0.46)',
-    rimGlowRgba: 'rgba(255,126,152,0.64)',
-    rimCrispRgba: 'rgba(255,236,242,0.96)',
-    driftStrokeRgba: 'rgba(235,124,142,0.42)',
+    driftTopRgba: 'rgba(255,98,110,0.72)',
+    driftUpperRgba: 'rgba(228,126,184,0.48)',
+    driftMidRgba: 'rgba(155,138,255,0.34)',
+    driftBottomRgba: 'rgba(28,26,46,0.16)',
+    backDriftTopRgba: 'rgba(155,138,255,0.38)',
+    backDriftBottomRgba: 'rgba(32,26,52,0.12)',
+    rimGlowRgba: 'rgba(255,98,110,0.78)',
+    rimCrispRgba: 'rgba(255,214,224,0.95)',
+    contactShadowRgba: 'rgba(14,10,28,0.36)',
+    driftStrokeRgba: 'rgba(255,126,152,0.56)',
     glintRgb: '255,214,224',
     mistRgb: '235,124,142',
   });
 
   const SNOW_HELIUM = Object.freeze({
     ...SNOW_LIGHT,
+    isSnowyRidge: false,
     flakeRgb: '59,113,220',
     puffRgb: '78,158,236',
-    driftTopRgba: 'rgba(255,255,255,0.99)',
-    driftUpperRgba: 'rgba(234,244,255,0.97)',
-    driftMidRgba: 'rgba(198,222,250,0.94)',
-    driftBottomRgba: 'rgba(164,196,238,0.92)',
-    rimGlowRgba: 'rgba(255,246,214,0.84)',
-    rimCrispRgba: 'rgba(255,255,255,0.99)',
-    driftStrokeRgba: 'rgba(59,113,220,0.34)',
-    glintRgb: '255,236,184',
+    driftTopRgba: 'rgba(66,180,230,0.42)',
+    driftUpperRgba: 'rgba(142,155,240,0.32)',
+    driftMidRgba: 'rgba(228,180,87,0.24)',
+    driftBottomRgba: 'rgba(198,222,250,0.10)',
+    backDriftTopRgba: 'rgba(228,180,87,0.28)',
+    backDriftBottomRgba: 'rgba(66,180,230,0.10)',
+    rimGlowRgba: 'rgba(228,180,87,0.68)',
+    rimCrispRgba: 'rgba(255,248,222,0.92)',
+    contactShadowRgba: 'rgba(59,113,220,0.16)',
+    driftStrokeRgba: 'rgba(59,113,220,0.42)',
+    glintRgb: '255,232,164',
     mistRgb: '120,176,244',
   });
 
   const SNOW_SAKURA = Object.freeze({
     ...SNOW_DARK,
-    flakeRgb: '255,196,218',
-    puffRgb: '255,182,210',
-    driftTopRgba: 'rgba(255,245,250,0.99)',
-    driftUpperRgba: 'rgba(255,222,236,0.96)',
-    driftMidRgba: 'rgba(248,188,214,0.92)',
-    driftBottomRgba: 'rgba(222,150,186,0.88)',
-    backDriftTopRgba: 'rgba(255,204,224,0.64)',
-    backDriftBottomRgba: 'rgba(224,158,192,0.52)',
-    rimGlowRgba: 'rgba(255,216,234,0.68)',
-    rimCrispRgba: 'rgba(255,248,252,0.98)',
-    driftStrokeRgba: 'rgba(255,186,214,0.40)',
-    glintRgb: '255,236,244',
-    mistRgb: '255,198,222',
+    isSnowyRidge: false,
+    flakeRgb: '255,188,214',
+    puffRgb: '255,172,204',
+    driftTopRgba: 'rgba(255,214,232,0.88)',
+    driftUpperRgba: 'rgba(255,182,214,0.74)',
+    driftMidRgba: 'rgba(240,148,190,0.54)',
+    driftBottomRgba: 'rgba(202,112,156,0.26)',
+    backDriftTopRgba: 'rgba(255,176,210,0.46)',
+    backDriftBottomRgba: 'rgba(210,126,166,0.18)',
+    rimGlowRgba: 'rgba(255,196,222,0.72)',
+    rimCrispRgba: 'rgba(255,242,248,0.94)',
+    contactShadowRgba: 'rgba(120,48,84,0.24)',
+    driftStrokeRgba: 'rgba(255,168,204,0.46)',
+    glintRgb: '255,232,242',
+    mistRgb: '255,186,216',
+  });
+
+  const SNOW_CHRISTMAS = Object.freeze({
+    ...SNOW_DARK,
+    isSnowyRidge: true,
+    flakeRgb: '255,250,240',
+    puffRgb: '244,196,78',
+    driftTopRgba: 'rgba(255,252,245,0.99)',
+    driftUpperRgba: 'rgba(246,248,242,0.96)',
+    driftMidRgba: 'rgba(206,228,220,0.92)',
+    driftBottomRgba: 'rgba(132,174,158,0.86)',
+    backDriftTopRgba: 'rgba(244,196,78,0.46)',
+    backDriftBottomRgba: 'rgba(46,138,98,0.34)',
+    rimGlowRgba: 'rgba(244,196,78,0.68)',
+    rimCrispRgba: 'rgba(255,252,240,0.98)',
+    contactShadowRgba: 'rgba(8,22,16,0.42)',
+    driftStrokeRgba: 'rgba(244,196,78,0.45)',
+    glintRgb: '255,218,108',
+    mistRgb: '244,196,78',
   });
 
   function resolveEffectiveParticleStyle(settings) {
     const raw = (settings && settings.particleStyle) || 'auto';
-    if (raw === 'snow' || raw === 'carbon' || raw === 'neon' || raw === 'helium' || raw === 'sakura') {
+    if (
+      raw === 'snow' ||
+      raw === 'carbon' ||
+      raw === 'neon' ||
+      raw === 'helium' ||
+      raw === 'sakura' ||
+      raw === 'christmas'
+    ) {
       return raw;
     }
     const el = settings && settings.elementTheme;
-    if (el === 'carbon' || el === 'neon' || el === 'helium') return el;
+    if (el === 'carbon' || el === 'neon' || el === 'helium' || el === 'christmas') return el;
     const activeCfg = typeof getElementThemeConfig === 'function' ? getElementThemeConfig(settings) : null;
     if (activeCfg && activeCfg.particles && activeCfg.particles !== 'auto') {
       return activeCfg.particles;
@@ -201,7 +474,10 @@
     if (particleStyle === 'carbon') return SNOW_CARBON;
     if (particleStyle === 'neon') return SNOW_NEON;
     if (particleStyle === 'helium') return SNOW_HELIUM;
-    if (particleStyle === 'sakura') return isLight ? { ...SNOW_SAKURA, isLight: true, contactShadowRgba: 'rgba(180,104,142,0.22)' } : SNOW_SAKURA;
+    if (particleStyle === 'christmas') return SNOW_CHRISTMAS;
+    if (particleStyle === 'sakura') {
+      return isLight ? { ...SNOW_SAKURA, isLight: true, contactShadowRgba: 'rgba(180,104,142,0.20)' } : SNOW_SAKURA;
+    }
     return isLight ? SNOW_LIGHT : SNOW_DARK;
   }
 
@@ -1114,6 +1390,39 @@
                 ctx.bezierCurveTo(-pr * 0.85, pr * 0.75, -pr * 0.95, -pr * 0.55, 0, -pr);
                 ctx.fill();
                 ctx.restore();
+              } else if (mode === 'christmas') {
+                // Festive Christmas snowfall mixed with twinkling 4-point gold stars & tiny ornaments
+                if (i % 5 === 0) {
+                  const st = 1.9 + f.r * 1.35;
+                  const tw = 0.65 + 0.35 * Math.sin(timeSec * 3.2 + f.ph);
+                  ctx.globalAlpha = clamp01(alpha * tw);
+                  ctx.fillStyle = '#F4C44E';
+                  ctx.beginPath();
+                  ctx.moveTo(f.x, f.y - st * 1.4);
+                  ctx.lineTo(f.x + st * 0.38, f.y - st * 0.38);
+                  ctx.lineTo(f.x + st * 1.4, f.y);
+                  ctx.lineTo(f.x + st * 0.38, f.y + st * 0.38);
+                  ctx.lineTo(f.x, f.y + st * 1.4);
+                  ctx.lineTo(f.x - st * 0.38, f.y + st * 0.38);
+                  ctx.lineTo(f.x - st * 1.4, f.y);
+                  ctx.lineTo(f.x - st * 0.38, f.y - st * 0.38);
+                  ctx.closePath();
+                  ctx.fill();
+                } else if (i % 7 === 0) {
+                  ctx.fillStyle = i % 14 === 0 ? '#E63946' : '#34D399';
+                  ctx.beginPath();
+                  ctx.arc(f.x, f.y, 1.35 + f.r * 0.85, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+                  ctx.beginPath();
+                  ctx.arc(f.x - 0.5, f.y - 0.5, 0.55, 0, Math.PI * 2);
+                  ctx.fill();
+                } else {
+                  ctx.fillStyle = 'rgb(' + palette.flakeRgb + ')';
+                  ctx.beginPath();
+                  ctx.arc(f.x, f.y, f.r * 1.05, 0, Math.PI * 2);
+                  ctx.fill();
+                }
               } else {
                 // Authentic winter bokeh snowflake
                 ctx.fillStyle = 'rgb(' + palette.flakeRgb + ')';
@@ -1158,7 +1467,7 @@
             }
           }
 
-          // Crisp snow puffs
+          // Crisp puffs
           if (puffs.length > 0) {
             ctx.fillStyle = 'rgb(' + palette.puffRgb + ')';
             for (let i = puffs.length - 1; i >= 0; i--) {
@@ -1179,12 +1488,12 @@
           }
         }
 
-        // Rebuild snowbank paths only when geometry/drift changes
+        // Rebuild ridge paths only when geometry/drift changes
         if (pathDirty || !cachedPath) {
           rebuildSnowPaths(len);
         }
 
-        // Smooth 5-stop subsurface-scattering gradient dynamically fitted to live peak height
+        const isSnowy = palette.isSnowyRidge !== false;
         const quantSpan = Math.round(Math.max(4.5, cachedPeakH + 1.6) * 2) / 2;
         if (
           !cachedGrad ||
@@ -1212,8 +1521,7 @@
           cachedGradSpan = quantSpan;
         }
 
-        // Cache ultra-fine powdery snow grain pattern per context/theme
-        if (cachedGrainCtx !== ctx || cachedGrainLight !== palette.isLight) {
+        if (isSnowy && (cachedGrainCtx !== ctx || cachedGrainLight !== palette.isLight)) {
           const tile = getSnowGrainCanvas(palette.isLight);
           cachedGrainPat = tile && typeof ctx.createPattern === 'function' ? ctx.createPattern(tile, 'repeat') : null;
           cachedGrainCtx = ctx;
@@ -1223,13 +1531,13 @@
         ctx.globalAlpha = 1;
         ctx.save();
 
-        // Pass 1: Soft diffused 3D background snow dune peeking through front valleys
+        // Pass 1: Soft diffused background wave peeking through front valleys
         if (cachedBackPath && cachedPeakH >= 2.8) {
           ctx.fillStyle = cachedBackGrad;
           ctx.fill(cachedBackPath);
         }
 
-        // Pass 2: Main snowbank body with soft contact drop-shadow & seamless 5-stop SSS gradient
+        // Pass 2: Main ridge body (powdery snowbank for snow/christmas, translucent energy/petal wave for elemental modes)
         ctx.save();
         ctx.shadowColor = palette.contactShadowRgba;
         ctx.shadowBlur = palette.isLight ? 6 : 7;
@@ -1239,13 +1547,12 @@
         ctx.fill(cachedPath);
         ctx.restore();
 
-        // Pass 3: Clipped silky interior lighting (soft radial dome highlights + fine frost texture + backlit top rim + glints)
+        // Pass 3: Clipped interior lighting (snow domes & frost grain ONLY for snowy modes!)
         if (typeof ctx.clip === 'function') {
           ctx.save();
           ctx.clip(cachedPath);
 
-          // 3a. Soft radial dome highlights on snow mound crests (zero hard seam lines!)
-          if (cachedPeakH >= 3.5) {
+          if (isSnowy && cachedPeakH >= 3.5) {
             const domes = [0.16, 0.44, 0.76];
             for (let d = 0; d < domes.length; d++) {
               const cx = ridge.x + Math.round(domes[d] * (len - 1));
@@ -1263,8 +1570,7 @@
             }
           }
 
-          // 3b. Ultra-fine frosted micro-grain snow texture
-          if (cachedGrainPat) {
+          if (isSnowy && cachedGrainPat) {
             ctx.fillStyle = cachedGrainPat;
             ctx.fillRect(ridge.x, ridge.y - quantSpan - 6, ridge.w, quantSpan + cornerRadius + 14);
           }
@@ -2752,16 +3058,67 @@
         chatColumnOpacity: 0.92,
       }),
     }),
+    christmas: Object.freeze({
+      key: 'christmas',
+      id: 'gemini-christmas',
+      num: '25',
+      symbol: 'Xm',
+      shortLabel: 'Christmas',
+      mass: '12.25',
+      config: 'PINE · GOLD · STARLIGHT',
+      spectrumLabel: 'WINTER NOEL SPECTRUM · PINE & GOLD',
+      mode: 'dark',
+      particles: 'christmas',
+      seeds: Object.freeze({
+        background: '#0B1612',
+        foreground: '#F5EFE6',
+        primary: '#E63946',
+        primaryForeground: '#FFFFFF',
+        sidebar: '#0E1C17',
+        card: '#142620',
+        homeGlow: '#F4C44E30',
+        border: '#F4C44E26',
+        cardBorder: '#F4C44E3A',
+        sidebarStrong: '#0A1511',
+        cardStrong: '#1A3129',
+        borderStrong: '#F4C44E46',
+        cardBorderStrong: '#F4C44E62',
+      }),
+      palette: Object.freeze({
+        brand: '#F4C44E',
+        accent: '#E63946',
+        spectrum: 'linear-gradient(105deg, #2ecc71, #f4c44e 46%, #e63946 80%, #ffd166)',
+        cardGlass: 'rgba(20, 38, 32, 0.88)',
+        cardStrongGlass: 'rgba(24, 46, 38, 0.94)',
+        sidebarGlass: 'rgba(14, 28, 23, 0.92)',
+        codeGlass: 'rgba(11, 23, 19, 0.92)',
+        popoverBg: 'rgba(14, 28, 23, 0.96)',
+        sparkleColors: ['#F4C44E', '#E63946', '#34D399', '#FFF7D6'],
+        bubbleBg: 'rgba(20, 38, 32, 0.95)',
+        bubbleBorder: 'rgba(244, 196, 78, 0.58)',
+        bubbleInk: '#FFF5DD',
+      }),
+      wallpapers: Object.freeze({
+        bgEffect: 'christmas',
+        chatEffect: 'christmas',
+        home: '',
+        chat: '',
+        chatColumn: '',
+        homeOpacity: 1.0,
+        chatOpacity: 0.92,
+        chatColumnOpacity: 0.9,
+      }),
+    }),
   });
 
-  const ELEMENT_KEYS = ['carbon', 'neon', 'helium'];
+  const ELEMENT_KEYS = ['carbon', 'neon', 'helium', 'christmas'];
   const elSvgBlobCache = new Map();
   const elSvgPending = new Map();
   const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
   const RGB_COLOR_RE = /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/;
-  const VALID_BG_EFFECTS = new Set(['none', 'orbitals', 'aurora', 'starfield', 'rain', 'sakura', 'bubbles']);
-  const VALID_PRESETS = new Set(['none', 'carbon', 'neon', 'helium']);
-  const VALID_PARTICLES = new Set(['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura']);
+  const VALID_BG_EFFECTS = new Set(['none', 'orbitals', 'aurora', 'starfield', 'rain', 'sakura', 'bubbles', 'christmas']);
+  const VALID_PRESETS = new Set(['none', 'carbon', 'neon', 'helium', 'christmas']);
+  const VALID_PARTICLES = new Set(['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura', 'christmas']);
 
   function safeThemeColor(v, fallback) {
     if (typeof v !== 'string') return fallback;
@@ -3001,39 +3358,51 @@
     return null;
   }
 
-  function buildAgentThemePromptText(activeThemeObj, isEdit) {
+  function buildAgentThemePromptText(activeThemeObj, isEdit, lang) {
+    const isEn = lang === 'en';
     if (isEdit && activeThemeObj) {
-      const baseJson = activeThemeObj.rawJson || JSON.stringify(
-        {
-          $agyTheme: 1,
-          id: activeThemeObj.key + '-remix',
-          label: (activeThemeObj.shortLabel || activeThemeObj.key) + ' Remix',
-          mode: activeThemeObj.mode,
-          elementCard: {
-            num: activeThemeObj.num,
-            symbol: activeThemeObj.symbol,
-            name: (activeThemeObj.shortLabel || 'CUSTOM').toUpperCase(),
-            mass: activeThemeObj.mass,
-            config: activeThemeObj.config,
-            spectrumLabel: activeThemeObj.spectrumLabel,
+      const baseJson =
+        activeThemeObj.rawJson ||
+        JSON.stringify(
+          {
+            $agyTheme: 1,
+            id: activeThemeObj.key + '-remix',
+            label: (activeThemeObj.shortLabel || activeThemeObj.key) + ' Remix',
+            mode: activeThemeObj.mode,
+            elementCard: {
+              num: activeThemeObj.num,
+              symbol: activeThemeObj.symbol,
+              name: (activeThemeObj.shortLabel || 'CUSTOM').toUpperCase(),
+              mass: activeThemeObj.mass,
+              config: activeThemeObj.config,
+              spectrumLabel: activeThemeObj.spectrumLabel,
+            },
+            seeds: activeThemeObj.seeds,
+            palette: {
+              brand: activeThemeObj.palette.brand,
+              accent: activeThemeObj.palette.accent,
+              spectrum: activeThemeObj.palette.sparkleColors || [activeThemeObj.palette.accent, activeThemeObj.palette.brand],
+            },
+            wallpaper: {
+              preset: ELEMENTS_THEMES[activeThemeObj.key] ? activeThemeObj.key : 'none',
+              bgEffect: activeThemeObj.wallpapers && activeThemeObj.wallpapers.bgEffect ? activeThemeObj.wallpapers.bgEffect : 'aurora',
+              chatEffect: activeThemeObj.wallpapers && activeThemeObj.wallpapers.chatEffect ? activeThemeObj.wallpapers.chatEffect : 'orbitals',
+              opacity: 0.92,
+            },
+            particles: activeThemeObj.particles || 'auto',
           },
-          seeds: activeThemeObj.seeds,
-          palette: {
-            brand: activeThemeObj.palette.brand,
-            accent: activeThemeObj.palette.accent,
-            spectrum: activeThemeObj.palette.sparkleColors || [activeThemeObj.palette.accent, activeThemeObj.palette.brand],
-          },
-          wallpaper: {
-            preset: ELEMENTS_THEMES[activeThemeObj.key] ? activeThemeObj.key : 'none',
-            bgEffect: 'aurora',
-            chatEffect: 'orbitals',
-            opacity: 0.92,
-          },
-          particles: 'auto',
-        },
-        null,
-        2
-      );
+          null,
+          2
+        );
+      if (isEn) {
+        return (
+          'Please tweak my current Antigravity theme (keep "$agyTheme": 1 inside a ```json block so my client auto-applies it).\n' +
+          'Requested tweaks: [Describe your changes here, e.g. deeper midnight purple background, gold aurora, sakura petals]\n\n' +
+          'Current theme JSON:\n```json\n' +
+          baseJson +
+          '\n```'
+        );
+      }
       return (
         '请帮我微调当前 Antigravity 主题（保持 JSON 代码块里 "$agyTheme": 1 格式，修改后我的客户端会自动投用）。\n' +
         '我想要调整的方向：【在这里输入你的想法，例如：背景再偏深紫一点，极光改青金色，粒子换樱花】\n\n' +
@@ -3042,14 +3411,14 @@
         '\n```'
       );
     }
-    return (
-      '请为我设计一套 Antigravity 动态主题，风格是：【在这里输入风格，例如：赛博雨夜 / 京都抹茶浅色 / 深海极光】。\n' +
-      '请直接输出一个 ```json 代码块（包含 "$agyTheme": 1），我的插件检测到后会自动渲染并投用：\n' +
+    const sampleBlock =
       '```json\n' +
       '{\n' +
       '  "$agyTheme": 1,\n' +
       '  "id": "deep-aurora",\n' +
-      '  "label": "深海极光",\n' +
+      '  "label": "' +
+      (isEn ? 'Deep Aurora' : '深海极光') +
+      '",\n' +
       '  "mode": "dark",\n' +
       '  "elementCard": { "num": "79", "symbol": "Au", "name": "AURORA", "config": "POLAR · 557.7 nm", "spectrumLabel": "EMISSION · 428–630 nm" },\n' +
       '  "seeds": { "background": "#0E1525", "foreground": "#D6E2F5", "primary": "#2DD4BF", "sidebar": "#10182B", "card": "#162238", "cardBorder": "#2DD4BF33", "cardBorderStrong": "#2DD4BF55" },\n' +
@@ -3057,8 +3426,20 @@
       '  "wallpaper": { "preset": "none", "bgEffect": "aurora", "chatEffect": "orbitals", "opacity": 0.92 },\n' +
       '  "particles": "auto"\n' +
       '}\n' +
-      '```\n' +
-      '说明：bgEffect / chatEffect 支持 none | orbitals | aurora | starfield | rain | sakura | bubbles；preset 可选 none | carbon | neon | helium；particles 可选 auto | snow | carbon | neon | helium | sakura。'
+      '```\n';
+    if (isEn) {
+      return (
+        'Design an animated Antigravity theme in this style: [Enter style, e.g. Cyberpunk Rain / Kyoto Matcha Light / Cozy Christmas Eve].\n' +
+        'Reply with a ```json block containing "$agyTheme": 1 — my client will auto-apply it:\n' +
+        sampleBlock +
+        'Supported values: bgEffect/chatEffect = none|orbitals|aurora|starfield|rain|sakura|bubbles|christmas; preset = none|carbon|neon|helium|christmas; particles = auto|snow|carbon|neon|helium|sakura|christmas.'
+      );
+    }
+    return (
+      '请为我设计一套 Antigravity 动态主题，风格是：【在这里输入风格，例如：赛博雨夜 / 京都抹茶浅色 / 温暖圣诞夜】。\n' +
+      '请直接输出一个 ```json 代码块（包含 "$agyTheme": 1），我的插件检测到后会自动渲染并投用：\n' +
+      sampleBlock +
+      '说明：bgEffect / chatEffect 支持 none | orbitals | aurora | starfield | rain | sakura | bubbles | christmas；preset 可选 none | carbon | neon | helium | christmas；particles 可选 auto | snow | carbon | neon | helium | sakura | christmas。'
     );
   }
 
@@ -3267,6 +3648,74 @@
           ctx.arc(px - br * 0.32, py - br * 0.32, Math.max(1.2, br * 0.2), 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (activeEffect === 'christmas') {
+        const g1 = ctx.createRadialGradient(w * 0.5, h * 0.1, 0, w * 0.5, h * 0.1, Math.max(w, h) * 0.65);
+        g1.addColorStop(0, 'rgba(244, 196, 78, 0.24)');
+        g1.addColorStop(0.5, 'rgba(26, 92, 68, 0.16)');
+        g1.addColorStop(1, 'rgba(11, 22, 18, 0)');
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, w, h);
+
+        const lightCount = Math.max(9, Math.min(18, Math.round(w / 68)));
+        const bulbColors = ['#F4C44E', '#E63946', '#34D399', '#FFE8A3'];
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244, 196, 78, 0.26)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        for (let b = 0; b <= lightCount; b++) {
+          const u = b / lightCount;
+          const lx = u * w;
+          const sag = Math.sin(u * Math.PI) * (isChatScene ? 18 : 34) + Math.sin(u * Math.PI * 3) * 8;
+          const ly = (isChatScene ? 56 : 74) + sag;
+          if (b === 0) ctx.moveTo(lx, ly);
+          else ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
+        for (let b = 1; b < lightCount; b++) {
+          const u = b / lightCount;
+          const lx = u * w;
+          const sag = Math.sin(u * Math.PI) * (isChatScene ? 18 : 34) + Math.sin(u * Math.PI * 3) * 8;
+          const ly = (isChatScene ? 56 : 74) + sag;
+          const pulse = 0.55 + 0.45 * Math.sin(t * 2.1 + b * 1.3);
+          const col = bulbColors[b % bulbColors.length];
+          const br = (isChatScene ? 11 : 18) * (0.85 + pulse * 0.25);
+          const bg = ctx.createRadialGradient(lx, ly, 0, lx, ly, br);
+          bg.addColorStop(0, themeColorToRgba(col, 0.85 * pulse));
+          bg.addColorStop(0.35, themeColorToRgba(col, 0.28 * pulse));
+          bg.addColorStop(1, themeColorToRgba(col, 0));
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(lx, ly, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        for (let i = 0; i < 46; i++) {
+          const s = seeds[i];
+          const px = (((s.x + Math.sin(t * 0.45 + s.ph) * 0.03) % 1) + 1) % 1 * w;
+          const py = ((s.y + t * 0.035 * s.sp) % 1.08) * h - 12;
+          if (i % 6 === 0) {
+            const st = 3.2 + s.r * 2.1;
+            const tw = 0.45 + 0.55 * Math.sin(t * 2.6 + s.ph);
+            ctx.fillStyle = themeColorToRgba('#F4C44E', 0.82 * tw);
+            ctx.beginPath();
+            ctx.moveTo(px, py - st);
+            ctx.lineTo(px + st * 0.28, py - st * 0.28);
+            ctx.lineTo(px + st, py);
+            ctx.lineTo(px + st * 0.28, py + st * 0.28);
+            ctx.lineTo(px, py + st);
+            ctx.lineTo(px - st * 0.28, py + st * 0.28);
+            ctx.lineTo(px - st, py);
+            ctx.lineTo(px - st * 0.28, py - st * 0.28);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(255, 250, 240, ' + (0.28 + 0.35 * (s.r / 3)).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(px, py, 1.1 + s.r * 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
       ctx.restore();
     }
@@ -3405,7 +3854,7 @@
           createEl('button', {
             type: 'button',
             className: 'agy-el-abtn primary',
-            textContent: '撤销',
+            textContent: tr(settings, 'undo'),
             onClick: () => {
               undoHandler();
               if (toastEl) {
@@ -3450,7 +3899,9 @@
       apply(settings);
       if (typeof onExternalThemeChange === 'function') onExternalThemeChange();
       showToast(
-        (isAuto ? '✦ 已自动投用 Agent 主题「' : '✦ 已应用主题「') + themeObj.label + '」',
+        (isAuto ? tr(settings, 'autoApplied') : tr(settings, 'applied')) +
+          themeObj.label +
+          (resolveLang(settings) === 'en' ? '"' : '」'),
         prevKey !== themeObj.key
           ? () => {
               settings.elementTheme = prevKey;
@@ -3494,7 +3945,14 @@
     const CHAT_SEL =
       '[data-testid="user-message"], [data-testid="user-message-bubble"], [data-testid="user-message-content"], [data-testid="agent-response"], [data-testid="planner-response-text"], [data-testid="live-user-turn"], [data-testid="live-agent-turn"], [data-testid="tool-group-collapsible"], [data-testid="thinking-collapsible-trigger"]';
 
+    function isNonHomeSubpage() {
+      const p = ((window.location && window.location.pathname) || '').toLowerCase();
+      if (/\/(automation|plugin|remote|setting|project|schedule|trigger|mcp)/.test(p)) return true;
+      return false;
+    }
+
     function isNavListOccupyingViewport() {
+      if (isNonHomeSubpage()) return true;
       const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth || 1280;
       const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
       if (vpW > 768) return false;
@@ -3518,6 +3976,7 @@
     }
 
     function detectSceneNow() {
+      if (isNonHomeSubpage()) return 'chat';
       const msgs = document.querySelectorAll(CHAT_SEL);
       for (let i = 0; i < msgs.length; i++) {
         const r = msgs[i].getBoundingClientRect();
@@ -3543,6 +4002,47 @@
       return currentScene;
     }
 
+    let harmonizedNodes = [];
+    let origThemeColorMeta = null;
+    let lastHarmonizeAt = 0;
+
+    function parseCssColorInfo(str) {
+      if (!str || typeof str !== 'string') return null;
+      const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
+      if (m) {
+        const r = Number(m[1]);
+        const g = Number(m[2]);
+        const b = Number(m[3]);
+        const a = m[4] === undefined ? 1 : Number(m[4]);
+        const maxC = Math.max(r, g, b) / 255;
+        const minC = Math.min(r, g, b) / 255;
+        const sat = maxC - minC; // perceptual chroma in [0, 1] so dark slate/zinc (#0f172a) stays neutral
+        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        return { r, g, b, a, lum, sat };
+      }
+      return null;
+    }
+
+    function syncThemeColorMeta(colorStr) {
+      try {
+        let meta = document.querySelector('meta[name="theme-color"]');
+        if (!colorStr) {
+          if (meta && origThemeColorMeta !== null) {
+            meta.setAttribute('content', origThemeColorMeta);
+          }
+          return;
+        }
+        if (!meta) {
+          meta = createEl('meta', { name: 'theme-color', content: colorStr });
+          if (document.head) document.head.appendChild(meta);
+          origThemeColorMeta = '';
+        } else {
+          if (origThemeColorMeta === null) origThemeColorMeta = meta.getAttribute('content') || '';
+          meta.setAttribute('content', colorStr);
+        }
+      } catch (_) {}
+    }
+
     function clearTransparent() {
       for (let i = 0; i < transparentNodes.length; i++) {
         try {
@@ -3550,41 +4050,195 @@
         } catch (_) {}
       }
       transparentNodes = [];
+      for (let i = 0; i < harmonizedNodes.length; i++) {
+        try {
+          harmonizedNodes[i].removeAttribute('data-agy-el-surface');
+          harmonizedNodes[i].removeAttribute('data-agy-el-ink');
+          harmonizedNodes[i].removeAttribute('data-agy-el-border');
+        } catch (_) {}
+      }
+      harmonizedNodes = [];
     }
 
-    function tagStageTransparent(activeEl) {
+    function isOwnExtensionNode(el) {
+      if (!el || el.nodeType !== 1) return true;
+      const id = el.id || '';
+      if (id.startsWith('agy-')) return true;
+      const cls = typeof el.className === 'string' ? el.className : '';
+      if (cls.indexOf('agy-us-') !== -1 || cls.indexOf('agy-el-') !== -1) return true;
+      if (el.closest && el.closest('#agy-el-backdrop, #agy-el-mobile-hud, .agy-us-popover, .agy-us-snow-host, .agy-us-frost-host, .agy-el-agent-bar, .agy-el-toast')) {
+        return true;
+      }
+      return false;
+    }
+
+    function tagStageTransparent(activeEl, forceHarmonize) {
+      if (!activeEl || !settings.elementSyncUi) {
+        clearTransparent();
+        return;
+      }
+      const now = performance.now ? performance.now() : Date.now();
+      if (!forceHarmonize && now - lastHarmonizeAt < 320) return;
+      lastHarmonizeAt = now;
+
       clearTransparent();
-      if (!activeEl || !settings.elementSyncUi) return;
+
       const anchor =
         document.querySelector('[data-testid="autoscroll-viewport"]') ||
         document.querySelector('[data-testid="turn-cards-container"]') ||
         document.querySelector('[data-testid="conversation-view"]') ||
         document.querySelector('[data-testid="session-chat-view"]') ||
         document.querySelector('main');
-      if (!anchor) return;
-      let cur = anchor;
-      let steps = 0;
-      while (cur && cur !== document.body && cur !== document.documentElement && steps < 10) {
-        steps++;
-        const tag = (cur.tagName || '').toLowerCase();
-        const role = (cur.getAttribute && cur.getAttribute('role')) || '';
-        const cls = typeof cur.className === 'string' ? cur.className : '';
-        if (
-          tag !== 'aside' &&
-          tag !== 'nav' &&
-          tag !== 'header' &&
-          role !== 'dialog' &&
-          role !== 'menu' &&
-          role !== 'navigation' &&
-          cls.indexOf('surface-composer') === -1
-        ) {
-          const r = cur.getBoundingClientRect();
-          if (r.width >= window.innerWidth * 0.45 && r.height >= window.innerHeight * 0.45) {
-            cur.setAttribute('data-agy-el-transparent', '1');
-            transparentNodes.push(cur);
+      if (anchor) {
+        let cur = anchor;
+        let steps = 0;
+        while (cur && cur !== document.body && cur !== document.documentElement && steps < 10) {
+          steps++;
+          const tag = (cur.tagName || '').toLowerCase();
+          const role = (cur.getAttribute && cur.getAttribute('role')) || '';
+          const cls = typeof cur.className === 'string' ? cur.className : '';
+          if (
+            tag !== 'aside' &&
+            tag !== 'nav' &&
+            tag !== 'header' &&
+            role !== 'dialog' &&
+            role !== 'menu' &&
+            role !== 'navigation' &&
+            cls.indexOf('surface-composer') === -1
+          ) {
+            const r = cur.getBoundingClientRect();
+            if (r.width >= window.innerWidth * 0.45 && r.height >= window.innerHeight * 0.45) {
+              cur.setAttribute('data-agy-el-transparent', '1');
+              transparentNodes.push(cur);
+            }
+          }
+          cur = cur.parentElement;
+        }
+      }
+
+      // Full-App Surface & Cross-Mode Contrast Harmonizer:
+      // Adapts background, left sidebar, right file/artifact panel, top toolbar,
+      // Automations / Plugins / Remote Control / Projects pages & cross-mode text contrast!
+      if (!document.body || typeof document.body.querySelectorAll !== 'function') return;
+      const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth || 1280;
+      const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
+      const wantDark = activeEl.mode !== 'light';
+
+      const nodes = document.body.querySelectorAll(
+        'header, nav, aside, main, section, article, footer, form, input, textarea, select, [role="banner"], [role="navigation"], [role="complementary"], [role="main"], [role="dialog"], [role="menu"], [role="listbox"], [role="tabpanel"], [role="toolbar"], [data-testid], div, a, button, p, span, h1, h2, h3, h4, li, label'
+      );
+      const limit = Math.min(nodes.length, 680);
+      for (let i = 0; i < limit; i++) {
+        const el = nodes[i];
+        if (!el || isOwnExtensionNode(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 2 || r.height <= 2 || r.bottom < -40 || r.top > vpH + 120) continue;
+
+        const tag = (el.tagName || '').toLowerCase();
+        const role = (el.getAttribute && el.getAttribute('role')) || '';
+        const testId = (el.getAttribute && el.getAttribute('data-testid')) || '';
+        const cls = typeof el.className === 'string' ? el.className : '';
+        if (testId === 'user-message' || testId === 'user-message-bubble') continue;
+        if (el.parentElement && el.parentElement.getAttribute && el.parentElement.getAttribute('data-testid') === 'user-message') {
+          continue;
+        }
+        if (cls.indexOf('surface-composer') !== -1) continue;
+
+        const cs = window.getComputedStyle(el);
+        let touched = false;
+
+        // 1. Background surface harmonization (skip vibrant accent buttons/badges where chroma > 0.22)
+        const bgInfo = parseCssColorInfo(cs.backgroundColor);
+        if (bgInfo && bgInfo.a >= 0.08 && bgInfo.sat <= 0.22) {
+          const isModal =
+            role === 'dialog' ||
+            role === 'menu' ||
+            role === 'listbox' ||
+            /dialog|modal|popover|dropdown|menu|cdk-overlay-pane/i.test(cls + ' ' + testId);
+          const isToolbar =
+            tag === 'header' ||
+            role === 'banner' ||
+            role === 'toolbar' ||
+            (r.top <= 24 && r.height >= 34 && r.height <= 88 && r.width >= vpW * 0.55);
+          const isSidePanel =
+            tag === 'aside' ||
+            tag === 'nav' ||
+            role === 'navigation' ||
+            role === 'complementary' ||
+            /sidebar|drawer|panel|artifact|file|explorer|inspector|right-pane|outline/i.test(testId + ' ' + cls) ||
+            (r.height >= vpH * 0.5 && r.width >= 150 && r.width <= vpW * 0.48 && (r.left <= 24 || r.right >= vpW - 24));
+          const isFullCanvas =
+            !isModal &&
+            !isToolbar &&
+            !isSidePanel &&
+            r.width >= vpW * 0.52 &&
+            r.height >= vpH * 0.46;
+          const isOpposingBg = wantDark ? bgInfo.lum > 0.46 : bgInfo.lum < 0.52;
+          const isInteractiveControl =
+            tag === 'input' ||
+            tag === 'textarea' ||
+            tag === 'select' ||
+            tag === 'article' ||
+            tag === 'section' ||
+            role === 'listitem' ||
+            role === 'tabpanel' ||
+            /card|tile|plugin|automation|remote|project|search/i.test(testId + ' ' + cls);
+
+          if (isModal) {
+            el.setAttribute('data-agy-el-surface', 'popover');
+            touched = true;
+          } else if (isToolbar) {
+            el.setAttribute('data-agy-el-surface', 'toolbar');
+            touched = true;
+          } else if (isSidePanel) {
+            el.setAttribute('data-agy-el-surface', 'sidebar');
+            touched = true;
+          } else if (isFullCanvas) {
+            el.setAttribute('data-agy-el-surface', 'canvas');
+            touched = true;
+          } else if (isOpposingBg || isInteractiveControl) {
+            el.setAttribute('data-agy-el-surface', 'card');
+            touched = true;
           }
         }
-        cur = cur.parentElement;
+
+        // 2. Cross-mode ink contrast rescue (e.g. black text on Carbon/Neon/Xmas OR white text on Helium)
+        const inkInfo = parseCssColorInfo(cs.color);
+        if (inkInfo && inkInfo.a >= 0.15 && inkInfo.sat <= 0.22) {
+          let insideVibrantBtn = false;
+          if (!bgInfo || bgInfo.a < 0.2) {
+            const btnAnc = el.closest && el.closest('button, [role="button"], a');
+            if (btnAnc && btnAnc !== el) {
+              const btnBg = parseCssColorInfo(window.getComputedStyle(btnAnc).backgroundColor);
+              if (btnBg && btnBg.a >= 0.2 && btnBg.sat > 0.22) insideVibrantBtn = true;
+            }
+          } else if (bgInfo.sat > 0.22) {
+            insideVibrantBtn = true;
+          }
+          if (!insideVibrantBtn) {
+            if (wantDark && inkInfo.lum < 0.52) {
+              el.setAttribute('data-agy-el-ink', inkInfo.lum < 0.28 ? 'primary' : 'muted');
+              touched = true;
+            } else if (!wantDark && inkInfo.lum > 0.56) {
+              el.setAttribute('data-agy-el-ink', inkInfo.lum > 0.78 ? 'primary' : 'muted');
+              touched = true;
+            }
+          }
+        }
+
+        // 3. Harmonize harsh neutral borders
+        const bw = Number.parseFloat(cs.borderTopWidth || '0') || Number.parseFloat(cs.borderBottomWidth || '0');
+        if (bw > 0) {
+          const bInfo = parseCssColorInfo(cs.borderTopColor || cs.borderBottomColor);
+          if (bInfo && bInfo.a >= 0.12 && bInfo.sat <= 0.22) {
+            if ((wantDark && bInfo.lum > 0.62) || (!wantDark && bInfo.lum < 0.32)) {
+              el.setAttribute('data-agy-el-border', '1');
+              touched = true;
+            }
+          }
+        }
+
+        if (touched) harmonizedNodes.push(el);
       }
     }
 
@@ -3635,12 +4289,12 @@
       const saveBtn = createEl('button', {
         type: 'button',
         className: 'agy-el-abtn',
-        textContent: isSaved ? '★ 已收藏' : '☆ 收藏',
+        textContent: isSaved ? tr(settings, 'savedBtn') : tr(settings, 'saveBtn'),
         onClick: () => {
           sharedCustomThemes[themeObj.key] = themeObj;
           saveCustomThemesToStorage(sharedCustomThemes);
-          saveBtn.textContent = '★ 已收藏';
-          showToast('★ 已收藏主题「' + themeObj.label + '」到自定义主题库');
+          saveBtn.textContent = tr(settings, 'savedBtn');
+          showToast(tr(settings, 'savedToast') + themeObj.label);
         },
       });
 
@@ -3652,7 +4306,7 @@
               '✦ ' +
               themeObj.label +
               ' · ' +
-              (themeObj.mode === 'light' ? '浅' : '深') +
+              (themeObj.mode === 'light' ? tr(settings, 'modeLight') : tr(settings, 'modeDark')) +
               (themeObj.wallpapers.bgEffect !== 'none' ? ' · ' + themeObj.wallpapers.bgEffect : ''),
           }),
         ]),
@@ -3660,18 +4314,18 @@
           createEl('button', {
             type: 'button',
             className: 'agy-el-abtn primary',
-            textContent: '✦ 一键投用',
+            textContent: tr(settings, 'applyBtn'),
             onClick: () => applyCustomTheme(themeObj, false),
           }),
           saveBtn,
           createEl('button', {
             type: 'button',
             className: 'agy-el-abtn',
-            textContent: '复制 JSON',
+            textContent: tr(settings, 'copyBtn'),
             onClick: () => {
               try {
                 navigator.clipboard && navigator.clipboard.writeText(themeObj.rawJson);
-                showToast('📋 已复制主题 JSON');
+                showToast(tr(settings, 'copiedToast'));
               } catch (_) {}
             },
           }),
@@ -3729,10 +4383,11 @@
         root.removeAttribute('data-agy-element-mode');
         root.removeAttribute('data-agy-element-ui');
         root.removeAttribute('data-agy-element-ctx');
-        if (body && body.getAttribute('data-agy-theme-owner') === 'snow-elements') {
+        if (body && body.hasAttribute('data-agy-theme-owner')) {
           body.removeAttribute('data-agy-theme');
           body.removeAttribute('data-agy-theme-owner');
         }
+        syncThemeColorMeta(null);
         clearTransparent();
         backdropEl.setAttribute('data-hidden', 'true');
         mobileHudEl.setAttribute('data-show', 'false');
@@ -3745,9 +4400,11 @@
 
       const s = activeEl.seeds;
       const p = activeEl.palette;
+      const mutedInk = p.mutedInk || themeColorToRgba(s.foreground, 0.72);
       const vars = {
         '--agy-el-bg': s.background,
         '--agy-el-fg': s.foreground,
+        '--agy-el-muted': mutedInk,
         '--agy-el-primary': s.primary,
         '--agy-el-primary-fg': s.primaryForeground,
         '--agy-el-sidebar': s.sidebar,
@@ -3777,6 +4434,8 @@
         body.removeAttribute('data-agy-theme');
         body.removeAttribute('data-agy-theme-owner');
       }
+      if (settings.elementSyncUi) syncThemeColorMeta(s.sidebar);
+      else syncThemeColorMeta(null);
 
       hudNum.textContent = activeEl.num;
       hudSym.textContent = activeEl.symbol;
@@ -3784,7 +4443,7 @@
       hudCfg.textContent = activeEl.config;
       hudSub.textContent = activeEl.spectrumLabel;
 
-      tagStageTransparent(activeEl);
+      tagStageTransparent(activeEl, true);
       currentScene = detectSceneNow();
       const eff = getEffectiveScene();
 
@@ -4259,6 +4918,7 @@
       '  isolation: isolate;',
       '}',
       ':root[data-agy-element-ui="1"] [data-agy-el-transparent="1"],',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="canvas"],',
       ':root[data-agy-element-ui="1"] main,',
       ':root[data-agy-element-ui="1"] [data-testid="conversation-view"],',
       ':root[data-agy-element-ui="1"] [data-testid="session-chat-view"],',
@@ -4266,6 +4926,42 @@
       ':root[data-agy-element-ui="1"] [data-testid="autoscroll-viewport"],',
       ':root[data-agy-element-ui="1"] [data-ag-autoscroll="true"] {',
       '  background-color: transparent !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="toolbar"] {',
+      '  background-color: var(--agy-el-sidebar-glass) !important;',
+      '  border-color: var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(14px);',
+      '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="sidebar"] {',
+      '  background-color: var(--agy-el-sidebar-glass) !important;',
+      '  border-color: var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(14px);',
+      '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="card"] {',
+      '  background-color: var(--agy-el-card-strong-glass) !important;',
+      '  border-color: var(--agy-el-card-border) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="popover"] {',
+      '  background-color: var(--agy-el-popover-bg) !important;',
+      '  border-color: var(--agy-el-card-border-strong) !important;',
+      '  backdrop-filter: blur(16px);',
+      '  -webkit-backdrop-filter: blur(16px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-ink="primary"] {',
+      '  color: var(--agy-el-fg) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-ink="muted"] {',
+      '  color: var(--agy-el-muted, var(--agy-el-fg)) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-border="1"] {',
+      '  border-color: var(--agy-el-border) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] input::placeholder,',
+      ':root[data-agy-element-ui="1"] textarea::placeholder {',
+      '  color: var(--agy-el-muted, var(--agy-el-fg)) !important;',
+      '  opacity: 0.72;',
       '}',
       ':root[data-agy-element-ui="1"] .surface-composer,',
       ':root[data-agy-element-ui="1"] #antigravity\\.agentSidePanelInputBox {',
@@ -4312,12 +5008,12 @@
       ':root[data-agy-element-ui="1"] ::-webkit-scrollbar-thumb { background: var(--agy-el-card-border-strong); border-radius: 999px; }',
       ':root[data-agy-element-ui="1"] ::-webkit-scrollbar-thumb:hover { background: var(--agy-el-brand); }',
       ':root[data-agy-element-ui="1"] ::selection { background: color-mix(in srgb, var(--agy-el-brand) 34%, transparent); }',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] main,',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] .surface-composer,',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] .surface-composer-card,',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="user-message-bubble"],',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="agent-response"],',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="planner-response-text"] {',
+      ':root[data-agy-element-ui="1"] main,',
+      ':root[data-agy-element-ui="1"] .surface-composer,',
+      ':root[data-agy-element-ui="1"] .surface-composer-card,',
+      ':root[data-agy-element-ui="1"] [data-testid="user-message-bubble"],',
+      ':root[data-agy-element-ui="1"] [data-testid="agent-response"],',
+      ':root[data-agy-element-ui="1"] [data-testid="planner-response-text"] {',
       '  color: var(--agy-el-fg);',
       '}',
       ':root[data-agy-element-ctx="1"] [data-testid="context-usage-indicator"] svg circle:last-of-type {',
@@ -4334,7 +5030,8 @@
       ':root[data-agy-element] .agy-us-pop-switch:checked {',
       '  background: var(--agy-el-brand) !important;',
       '}',
-      ':root[data-agy-element] .agy-us-pill[data-active="true"] {',
+      ':root[data-agy-element] .agy-us-pill[data-active="true"],',
+      ':root[data-agy-element] .agy-us-tab[data-active="true"] {',
       '  border-color: var(--agy-el-brand) !important;',
       '  background: color-mix(in srgb, var(--agy-el-brand) 22%, transparent) !important;',
       '}',
@@ -4345,10 +5042,45 @@
       '  font-weight: 700;',
       '  font-size: 10.5px;',
       '}',
+      '.agy-us-tabs {',
+      '  display: grid;',
+      '  grid-template-columns: repeat(3, 1fr);',
+      '  gap: 5px;',
+      '  margin: 0 0 8px;',
+      '  padding: 3px;',
+      '  border-radius: 10px;',
+      '  background: rgba(148, 163, 184, 0.12);',
+      '}',
+      '.agy-us-tab {',
+      '  padding: 5px 4px;',
+      '  border-radius: 7px;',
+      '  border: 1px solid transparent;',
+      '  background: transparent;',
+      '  color: inherit;',
+      '  font-size: 11.5px;',
+      '  font-weight: 600;',
+      '  cursor: pointer;',
+      '  opacity: 0.78;',
+      '}',
+      '.agy-us-tab[data-active="true"] {',
+      '  opacity: 1;',
+      '  background: rgba(96, 165, 250, 0.22);',
+      '  border-color: #60a5fa;',
+      '}',
+      '.agy-us-lang-btn {',
+      '  padding: 2px 7px;',
+      '  border-radius: 999px;',
+      '  border: 1px solid rgba(148, 163, 184, 0.34);',
+      '  background: rgba(148, 163, 184, 0.12);',
+      '  color: inherit;',
+      '  font-size: 10.5px;',
+      '  font-weight: 600;',
+      '  cursor: pointer;',
+      '}',
       '.agy-us-el-grid {',
       '  display: grid;',
-      '  grid-template-columns: repeat(4, 1fr);',
-      '  gap: 5px;',
+      '  grid-template-columns: repeat(5, 1fr);',
+      '  gap: 4px;',
       '  margin: 4px 0 8px;',
       '}',
       '.agy-us-el-tile {',
@@ -4356,13 +5088,13 @@
       '  flex-direction: column;',
       '  align-items: center;',
       '  justify-content: center;',
-      '  padding: 5px 4px;',
+      '  padding: 5px 2px;',
       '  border-radius: 8px;',
       '  border: 1px solid rgba(148, 163, 184, 0.28);',
       '  background: rgba(148, 163, 184, 0.08);',
       '  color: inherit;',
       '  cursor: pointer;',
-      '  font-size: 10px;',
+      '  font-size: 9.5px;',
       '  line-height: 1.15;',
       '}',
       '.agy-us-el-tile[data-active="true"] {',
@@ -4992,7 +5724,7 @@
               this.lastKeywordAt = now;
               this.catEngine.onConversationKeyword(kw);
             } else {
-              this.catEngine.triggerHop('收到喵! 思考中✦', 'think');
+              this.catEngine.triggerHop(tr(this.settings, 'bubbleThink'), 'think');
             }
             triggered = true;
             window.setTimeout(() => {
@@ -5178,7 +5910,8 @@
         return;
       }
       resetCanvasTransform(this.frostCtx, this.dpr);
-      const pal = this.isLight ? FROST_LIGHT : FROST_DARK;
+      const pMode = resolveEffectiveParticleStyle(this.settings);
+      const pal = FROST_MODE_PALETTES[pMode] || (this.isLight ? FROST_LIGHT : FROST_DARK);
       renderFrostOverlay(
         this.frostCtx,
         this.lastCardW,
@@ -5398,6 +6131,12 @@
       this.scheduleSnowStep();
     }
 
+    triggerDemoCatHop() {
+      if (!this.settings.enabled || !this.settings.catEnabled) return;
+      this.catEngine.triggerHop(tr(this.settings, 'bubbleThink'), 'happy');
+      this.scheduleSnowStep();
+    }
+
     destroy() {
       if (this.destroyed) return;
       this.destroyed = true;
@@ -5439,12 +6178,13 @@
   }
 
   // ============================================================================
-  // 8. Settings Popover (iPad touch-friendly, zero innerHTML)
+  // 8. Settings Popover (v4.1 Compact 3-Tab Bilingual Drawer, zero innerHTML)
   // ============================================================================
   function createSettingsPopover(settings, onSettingsChanged, elementsEngine) {
     let popEl = null;
     let activeAttachment = null;
     let activeAnchor = null;
+    let currentTab = 'theme';
 
     function close() {
       if (popEl) {
@@ -5459,6 +6199,13 @@
       document.removeEventListener('pointerdown', onOutsidePointer, true);
     }
 
+    function reopen() {
+      const attRef = activeAttachment;
+      const ancRef = activeAnchor;
+      close();
+      if (attRef && ancRef) open(attRef, ancRef);
+    }
+
     function onOutsidePointer(ev) {
       if (!popEl) return;
       if (popEl.contains(ev.target)) return;
@@ -5466,7 +6213,7 @@
       close();
     }
 
-    function makeToggleRow(label, key) {
+    function makeToggleRow(label, key, shouldReopen) {
       const cb = createEl('input', {
         type: 'checkbox',
         className: 'agy-us-pop-switch',
@@ -5476,6 +6223,7 @@
         settings[key] = cb.checked;
         saveSettings(settings);
         onSettingsChanged();
+        if (shouldReopen) reopen();
       });
       return createEl('label', { className: 'agy-us-pop-row' }, [
         createEl('span', { textContent: label }),
@@ -5519,280 +6267,26 @@
       attachment.syncContext(false);
       const ctxInfo = attachment.lastContext;
       const isLight = attachment.isLight;
+      const lang = resolveLang(settings);
+      const t = (k) => tr(settings, k);
+      const pMode = resolveEffectiveParticleStyle(settings);
       const peakDriftPx = attachment.snowEngine ? attachment.snowEngine.getPeakDriftHeight() : 0;
 
-      const statBox = createEl('div', { className: 'agy-us-pop-stat' }, [
-        createEl('div', {
-          textContent:
-            '上下文积雪: ' +
-            ctxInfo.percent +
-            '% (约 ' +
-            peakDriftPx.toFixed(1) +
-            'px) · ' +
-            ctxInfo.sourceLabel,
-        }),
-        createEl('div', { className: 'agy-us-pop-bar' }, [
-          createEl('div', {
-            className: 'agy-us-pop-bar-fill',
-            style: { width: Math.max(2, Math.min(100, ctxInfo.percent)) + '%' },
-          }),
-        ]),
-        createEl('div', {
-          textContent:
-            ctxInfo.detail +
-            ' · 宽 ' +
-            (attachment.lastOuterW > 0 ? attachment.lastOuterW + 'px' : '--') +
-            ' · 圆角 ' +
-            Math.round(attachment.lastRadius) +
-            'px',
-        }),
-      ]);
-
-      const particleStyleLabel = createEl('div', {
-        textContent: '粒子特效风格 (自动跟随元素或手动选择)',
-        style: { marginTop: '6px', fontSize: '11.5px', opacity: '0.8' },
-      });
-      const particleStyleRow1 = makePillGroup(
-        [
-          { label: '自动', value: 'auto' },
-          { label: '冬雪', value: 'snow' },
-          { label: '樱花', value: 'sakura' },
-        ],
-        settings.particleStyle || 'auto',
-        (val) => {
-          settings.particleStyle = val;
-          saveSettings(settings);
-          onSettingsChanged();
-          const attRef = activeAttachment;
-          const ancRef = activeAnchor;
-          close();
-          if (attRef && ancRef) open(attRef, ancRef);
-        }
-      );
-      const particleStyleRow2 = makePillGroup(
-        [
-          { label: '碳晶 C', value: 'carbon' },
-          { label: '霓虹 Ne', value: 'neon' },
-          { label: '氦泡 He', value: 'helium' },
-        ],
-        settings.particleStyle || 'auto',
-        (val) => {
-          settings.particleStyle = val;
-          saveSettings(settings);
-          onSettingsChanged();
-          const attRef = activeAttachment;
-          const ancRef = activeAnchor;
-          close();
-          if (attRef && ancRef) open(attRef, ancRef);
-        }
-      );
-
-      const depthLabel = createEl('div', {
-        textContent: '积雪厚度与粒子密度',
-        style: { marginTop: '6px', fontSize: '11.5px', opacity: '0.8' },
-      });
-      const depthPills = makePillGroup(
-        [
-          { label: '原版 1×', value: 1.0 },
-          { label: '深雪 1.6×', value: 1.6 },
-          { label: '大雪 2.2×', value: 2.2 },
-        ],
-        settings.depthScale,
-        (val) => {
-          settings.depthScale = val;
-          saveSettings(settings);
-          onSettingsChanged();
-        }
-      );
-
-      const catStyleLabel = createEl('div', {
-        textContent: 'Gemini 猫娘外观与体型',
-        style: { marginTop: '6px', fontSize: '11.5px', opacity: '0.8' },
-      });
-      const catStylePills = makePillGroup(
-        [
-          { label: '高清立绘猫娘', value: 'chibi' },
-          { label: '像素猫猫', value: 'pixel' },
-        ],
-        settings.catStyle || 'chibi',
-        (val) => {
-          settings.catStyle = val;
-          saveSettings(settings);
-          onSettingsChanged();
-        }
-      );
-      const catSizePills = makePillGroup(
-        [
-          { label: '小', value: 'sm' },
-          { label: '标准', value: 'md' },
-          { label: '大号', value: 'lg' },
-        ],
-        settings.catSize || 'md',
-        (val) => {
-          settings.catSize = val;
-          saveSettings(settings);
-          onSettingsChanged();
-        }
-      );
-
-      const elementLabel = createEl('div', {
-        textContent: 'Gemini-chan Elements 元素主题 (壁纸 + 配色同步)',
-        style: { marginTop: '2px', fontSize: '11.5px', opacity: '0.84', fontWeight: '600' },
-      });
-      const elTilesWrap = createEl('div', { className: 'agy-us-el-grid' });
-      const elChoices = [
-        { key: 'off', sym: '—', name: '默认', accent: '#60a5fa', bar: 'rgba(148,163,184,0.45)' },
-        { key: 'carbon', sym: 'C', name: '06 碳', accent: '#e2b767', bar: ELEMENTS_THEMES.carbon.palette.spectrum },
-        { key: 'neon', sym: 'Ne', name: '10 氖', accent: '#ff626e', bar: ELEMENTS_THEMES.neon.palette.spectrum },
-        { key: 'helium', sym: 'He', name: '02 氦', accent: '#3b71dc', bar: ELEMENTS_THEMES.helium.palette.spectrum },
-      ];
-      for (let i = 0; i < elChoices.length; i++) {
-        const ch = elChoices[i];
-        const curKey = settings.elementTheme || 'off';
-        elTilesWrap.appendChild(
-          createEl(
-            'button',
-            {
-              type: 'button',
-              className: 'agy-us-el-tile',
-              'data-active': curKey === ch.key ? 'true' : 'false',
-              style: { '--tile-accent': ch.accent },
-              onClick: () => {
-                settings.elementTheme = ch.key;
-                saveSettings(settings);
-                onSettingsChanged();
-                const attRef = activeAttachment;
-                const ancRef = activeAnchor;
-                close();
-                if (attRef && ancRef) open(attRef, ancRef);
-              },
+      const header = createEl('div', { className: 'agy-us-pop-header' }, [
+        createEl('span', { textContent: t('title') }),
+        createEl('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+          createEl('button', {
+            type: 'button',
+            className: 'agy-us-lang-btn',
+            textContent: t('langSwitch'),
+            title: lang === 'zh' ? 'Switch to English' : '切换为简体中文',
+            onClick: () => {
+              settings.lang = lang === 'zh' ? 'en' : 'zh';
+              saveSettings(settings);
+              onSettingsChanged();
+              reopen();
             },
-            [
-              createEl('span', { className: 'agy-us-el-sym', textContent: ch.sym }),
-              createEl('span', { textContent: ch.name }),
-              createEl('div', { className: 'agy-us-el-bar', style: { background: ch.bar } }),
-            ]
-          )
-        );
-      }
-
-      const activeThemeCfg = getElementThemeConfig(settings);
-      const customThemeKeys = Object.keys(sharedCustomThemes);
-      const customThemeNodes = [];
-      if (customThemeKeys.length > 0) {
-        customThemeNodes.push(
-          createEl('div', {
-            textContent: 'Agent 自定义主题库 (' + customThemeKeys.length + ')',
-            style: { fontSize: '11px', opacity: '0.78', marginTop: '2px' },
-          })
-        );
-        const listEl = createEl('div', { className: 'agy-el-custom-list' });
-        for (let i = 0; i < customThemeKeys.length; i++) {
-          const ck = customThemeKeys[i];
-          const ct = sharedCustomThemes[ck];
-          listEl.appendChild(
-            createEl(
-              'div',
-              {
-                className: 'agy-el-custom-chip',
-                'data-active': settings.elementTheme === ck ? 'true' : 'false',
-                onClick: () => {
-                  settings.elementTheme = ck;
-                  saveSettings(settings);
-                  onSettingsChanged();
-                  const attRef = activeAttachment;
-                  const ancRef = activeAnchor;
-                  close();
-                  if (attRef && ancRef) open(attRef, ancRef);
-                },
-              },
-              [
-                createEl('span', { className: 'agy-el-swatch', style: { background: ct.palette.brand } }),
-                createEl('span', { textContent: ct.label }),
-                createEl('button', {
-                  type: 'button',
-                  className: 'agy-el-chip-del',
-                  textContent: '×',
-                  title: '删除此自定义主题',
-                  onClick: (ev) => {
-                    ev.stopPropagation();
-                    if (elementsEngine && elementsEngine.deleteCustomTheme) {
-                      elementsEngine.deleteCustomTheme(ck);
-                    }
-                    if (settings.elementTheme === ck) {
-                      settings.elementTheme = 'off';
-                      saveSettings(settings);
-                      onSettingsChanged();
-                    }
-                    const attRef = activeAttachment;
-                    const ancRef = activeAnchor;
-                    close();
-                    if (attRef && ancRef) open(attRef, ancRef);
-                  },
-                }),
-              ]
-            )
-          );
-        }
-        customThemeNodes.push(listEl);
-      }
-
-      const agentPromptRow = createEl('div', { className: 'agy-el-prompt-row' }, [
-        createEl('button', {
-          type: 'button',
-          className: 'agy-el-prompt-btn',
-          textContent: '✨ 让 Agent 生成主题',
-          onClick: () => {
-            const res = insertThemePromptIntoComposer(buildAgentThemePromptText(activeThemeCfg, false));
-            close();
-            if (elementsEngine && elementsEngine.showToast) {
-              elementsEngine.showToast(
-                res === 'inserted'
-                  ? '✨ 已填入 /theme 提示词，补充风格后直接发送即可自动投用！'
-                  : '📋 已复制 /theme 提示词，粘贴到对话框发送即可！'
-              );
-            }
-          },
-        }),
-        createEl('button', {
-          type: 'button',
-          className: 'agy-el-prompt-btn',
-          textContent: '🎨 微调当前主题',
-          onClick: () => {
-            const res = insertThemePromptIntoComposer(buildAgentThemePromptText(activeThemeCfg, true));
-            close();
-            if (elementsEngine && elementsEngine.showToast) {
-              elementsEngine.showToast(
-                res === 'inserted'
-                  ? '🎨 已附带当前主题 JSON，写明修改需求发送即可！'
-                  : '📋 已复制微调提示词与当前主题 JSON！'
-              );
-            }
-          },
-        }),
-      ]);
-
-      const wallpaperModePills =
-        settings.elementTheme && settings.elementTheme !== 'off'
-          ? makePillGroup(
-              [
-                { label: '自动退让', value: 'auto' },
-                { label: '常驻立绘', value: 'home' },
-                { label: '仅轨道', value: 'chat' },
-                { label: '关壁纸', value: 'off' },
-              ],
-              settings.elementWallpaperMode || 'auto',
-              (val) => {
-                settings.elementWallpaperMode = val;
-                saveSettings(settings);
-                onSettingsChanged();
-              }
-            )
-          : null;
-
-      const children = [
-        createEl('div', { className: 'agy-us-pop-header' }, [
-          createEl('span', { textContent: '✦ AGY 4.0 Agent /theme · 粒子 · 猫娘' }),
+          }),
           createEl('button', {
             type: 'button',
             textContent: '✕',
@@ -5808,83 +6302,363 @@
             onClick: close,
           }),
         ]),
-        statBox,
-        elementLabel,
-        elTilesWrap,
-        ...customThemeNodes,
-        agentPromptRow,
-      ];
-      if (wallpaperModePills) children.push(wallpaperModePills);
+      ]);
 
-      children.push(
-        makeToggleRow('启用全部特效', 'enabled'),
-        makeToggleRow('Agent 生成主题自动投用', 'agentAutoApply'),
-        makeToggleRow('Gemini 猫娘桌宠', 'catEnabled'),
-        makeToggleRow('随滑屏与对话滚动', 'catScrollRoll'),
-        makeToggleRow('猫娘台词气泡', 'catBubbles'),
-        catStyleLabel,
-        catStylePills,
-        catSizePills,
-        makeToggleRow('粒子与上下文积雪', 'snowEnabled'),
-        particleStyleLabel,
-        particleStyleRow1,
-        particleStyleRow2,
-        makeToggleRow('输入框边角霜花', 'frostEnabled'),
-        makeToggleRow('打字 / 触摸抖雪粒子', 'puffsEnabled'),
-        makeToggleRow('60fps 高帧率模式', 'smooth60fps'),
-        depthLabel,
-        depthPills
+      const tabBar = createEl(
+        'div',
+        { className: 'agy-us-tabs' },
+        [
+          { id: 'theme', label: t('tabTheme') },
+          { id: 'fx', label: t('tabFx') },
+          { id: 'pet', label: t('tabPet') },
+        ].map((tb) =>
+          createEl('button', {
+            type: 'button',
+            className: 'agy-us-tab',
+            textContent: tb.label,
+            'data-active': currentTab === tb.id ? 'true' : 'false',
+            onClick: () => {
+              if (currentTab === tb.id) return;
+              currentTab = tb.id;
+              reopen();
+            },
+          })
+        )
       );
 
-      // Show fallback context window picker only when estimating without exact maxContextTokens
-      if (ctxInfo.source === 'dom-estimate' || ctxInfo.source === 'agy-steps') {
+      const children = [header, tabBar];
+
+      if (currentTab === 'theme') {
         children.push(
           createEl('div', {
-            textContent: '估算上下文上限 (无原生环时生效)',
-            style: { marginTop: '4px', fontSize: '11.5px', opacity: '0.8' },
+            textContent: t('themeBuiltIn'),
+            style: { fontSize: '11px', opacity: '0.82', fontWeight: '600', marginBottom: '2px' },
           })
         );
+
+        const elTilesWrap = createEl('div', { className: 'agy-us-el-grid' });
+        const elChoices = [
+          { key: 'off', sym: '—', name: t('themeOff'), accent: '#60a5fa', bar: 'rgba(148,163,184,0.45)' },
+          { key: 'carbon', sym: 'C', name: t('themeCarbon'), accent: '#e2b767', bar: ELEMENTS_THEMES.carbon.palette.spectrum },
+          { key: 'neon', sym: 'Ne', name: t('themeNeon'), accent: '#ff626e', bar: ELEMENTS_THEMES.neon.palette.spectrum },
+          { key: 'helium', sym: 'He', name: t('themeHelium'), accent: '#3b71dc', bar: ELEMENTS_THEMES.helium.palette.spectrum },
+          { key: 'christmas', sym: '🎄', name: t('themeChristmas'), accent: '#f4c44e', bar: ELEMENTS_THEMES.christmas.palette.spectrum },
+        ];
+        const curKey = settings.elementTheme || 'off';
+        for (let i = 0; i < elChoices.length; i++) {
+          const ch = elChoices[i];
+          elTilesWrap.appendChild(
+            createEl(
+              'button',
+              {
+                type: 'button',
+                className: 'agy-us-el-tile',
+                'data-active': curKey === ch.key ? 'true' : 'false',
+                style: { '--tile-accent': ch.accent },
+                onClick: () => {
+                  settings.elementTheme = ch.key;
+                  saveSettings(settings);
+                  onSettingsChanged();
+                  reopen();
+                },
+              },
+              [
+                createEl('span', { className: 'agy-us-el-sym', textContent: ch.sym }),
+                createEl('span', { textContent: ch.name }),
+                createEl('div', { className: 'agy-us-el-bar', style: { background: ch.bar } }),
+              ]
+            )
+          );
+        }
+        children.push(elTilesWrap);
+
+        if (settings.elementTheme && settings.elementTheme !== 'off') {
+          children.push(
+            makePillGroup(
+              [
+                { label: t('wpAuto'), value: 'auto' },
+                { label: t('wpHome'), value: 'home' },
+                { label: t('wpChat'), value: 'chat' },
+                { label: t('wpOff'), value: 'off' },
+              ],
+              settings.elementWallpaperMode || 'auto',
+              (val) => {
+                settings.elementWallpaperMode = val;
+                saveSettings(settings);
+                onSettingsChanged();
+              }
+            )
+          );
+        }
+
+        const customThemeKeys = Object.keys(sharedCustomThemes);
+        if (customThemeKeys.length > 0) {
+          children.push(
+            createEl('div', {
+              textContent: t('customLib') + ' (' + customThemeKeys.length + ')',
+              style: { fontSize: '11px', opacity: '0.78', marginTop: '4px' },
+            })
+          );
+          const listEl = createEl('div', { className: 'agy-el-custom-list' });
+          for (let i = 0; i < customThemeKeys.length; i++) {
+            const ck = customThemeKeys[i];
+            const ct = sharedCustomThemes[ck];
+            listEl.appendChild(
+              createEl(
+                'div',
+                {
+                  className: 'agy-el-custom-chip',
+                  'data-active': settings.elementTheme === ck ? 'true' : 'false',
+                  onClick: () => {
+                    settings.elementTheme = ck;
+                    saveSettings(settings);
+                    onSettingsChanged();
+                    reopen();
+                  },
+                },
+                [
+                  createEl('span', { className: 'agy-el-swatch', style: { background: ct.palette.brand } }),
+                  createEl('span', { textContent: ct.label }),
+                  createEl('button', {
+                    type: 'button',
+                    className: 'agy-el-chip-del',
+                    textContent: '×',
+                    title: t('delTheme'),
+                    onClick: (ev) => {
+                      ev.stopPropagation();
+                      if (elementsEngine && elementsEngine.deleteCustomTheme) {
+                        elementsEngine.deleteCustomTheme(ck);
+                      }
+                      if (settings.elementTheme === ck) {
+                        settings.elementTheme = 'off';
+                        saveSettings(settings);
+                        onSettingsChanged();
+                      }
+                      reopen();
+                    },
+                  }),
+                ]
+              )
+            );
+          }
+          children.push(listEl);
+        }
+
+        const activeThemeCfg = getElementThemeConfig(settings);
         children.push(
+          createEl('div', { className: 'agy-el-prompt-row' }, [
+            createEl('button', {
+              type: 'button',
+              className: 'agy-el-prompt-btn',
+              textContent: t('genTheme'),
+              onClick: () => {
+                const res = insertThemePromptIntoComposer(buildAgentThemePromptText(activeThemeCfg, false, lang));
+                close();
+                if (elementsEngine && elementsEngine.showToast) {
+                  elementsEngine.showToast(res === 'inserted' ? t('promptInserted') : t('promptCopied'));
+                }
+              },
+            }),
+            createEl('button', {
+              type: 'button',
+              className: 'agy-el-prompt-btn',
+              textContent: t('tweakTheme'),
+              onClick: () => {
+                const res = insertThemePromptIntoComposer(buildAgentThemePromptText(activeThemeCfg, true, lang));
+                close();
+                if (elementsEngine && elementsEngine.showToast) {
+                  elementsEngine.showToast(res === 'inserted' ? t('tweakInserted') : t('tweakCopied'));
+                }
+              },
+            }),
+          ]),
+          makeToggleRow(t('syncFullUi'), 'elementSyncUi', false),
+          makeToggleRow(t('autoApply'), 'agentAutoApply', false)
+        );
+      } else if (currentTab === 'fx') {
+        const isSnowyMode = pMode === 'snow' || pMode === 'christmas';
+        const isSakuraMode = pMode === 'sakura';
+        const gaugeLabel = isSnowyMode ? t('gaugeSnow') : isSakuraMode ? t('gaugeSakura') : t('gaugeFx');
+
+        children.push(
+          createEl('div', { className: 'agy-us-pop-stat' }, [
+            createEl('div', {
+              textContent:
+                gaugeLabel +
+                ': ' +
+                ctxInfo.percent +
+                '% (' +
+                peakDriftPx.toFixed(1) +
+                'px) · ' +
+                ctxInfo.sourceLabel,
+            }),
+            createEl('div', { className: 'agy-us-pop-bar' }, [
+              createEl('div', {
+                className: 'agy-us-pop-bar-fill',
+                style: { width: Math.max(2, Math.min(100, ctxInfo.percent)) + '%' },
+              }),
+            ]),
+            createEl('div', {
+              textContent:
+                ctxInfo.detail +
+                ' · ' +
+                t('widthLabel') +
+                ' ' +
+                (attachment.lastOuterW > 0 ? attachment.lastOuterW + 'px' : '--') +
+                ' · ' +
+                t('radiusLabel') +
+                ' ' +
+                Math.round(attachment.lastRadius) +
+                'px',
+            }),
+          ]),
+          makeToggleRow(t('enableAll'), 'enabled', false),
+          makeToggleRow(t('enableParticles'), 'snowEnabled', false),
+          createEl('div', {
+            textContent: t('particleStyle'),
+            style: { marginTop: '4px', fontSize: '11px', opacity: '0.8' },
+          }),
           makePillGroup(
             [
-              { label: '128K', value: 128000 },
-              { label: '200K', value: 200000 },
-              { label: '500K', value: 500000 },
-              { label: '1M', value: 1000000 },
+              { label: t('pAuto'), value: 'auto' },
+              { label: t('pSnow'), value: 'snow' },
+              { label: t('pSakura'), value: 'sakura' },
+              { label: t('pChristmas'), value: 'christmas' },
             ],
-            settings.fallbackMaxTokens,
+            settings.particleStyle || 'auto',
             (val) => {
-              settings.fallbackMaxTokens = val;
+              settings.particleStyle = val;
               saveSettings(settings);
-              attachment.syncContext(false);
+              onSettingsChanged();
+              reopen();
+            }
+          ),
+          makePillGroup(
+            [
+              { label: t('pCarbon'), value: 'carbon' },
+              { label: t('pNeon'), value: 'neon' },
+              { label: t('pHelium'), value: 'helium' },
+            ],
+            settings.particleStyle || 'auto',
+            (val) => {
+              settings.particleStyle = val;
+              saveSettings(settings);
+              onSettingsChanged();
+              reopen();
+            }
+          ),
+          makeToggleRow(t('enableFrost'), 'frostEnabled', false),
+          makeToggleRow(t('enablePuffs'), 'puffsEnabled', false),
+          makeToggleRow(t('smooth60'), 'smooth60fps', false),
+          createEl('div', {
+            textContent: t('intensity'),
+            style: { marginTop: '4px', fontSize: '11px', opacity: '0.8' },
+          }),
+          makePillGroup(
+            [
+              { label: t('int1'), value: 1.0 },
+              { label: t('int2'), value: 1.6 },
+              { label: t('int3'), value: 2.2 },
+            ],
+            settings.depthScale,
+            (val) => {
+              settings.depthScale = val;
+              saveSettings(settings);
               onSettingsChanged();
             }
           )
         );
-      }
 
-      children.push(
-        createEl('div', { className: 'agy-us-pop-actions' }, [
-          createEl('button', {
-            type: 'button',
-            className: 'agy-us-action-btn',
-            textContent: '滚一圈 🌀',
-            onClick: () => attachment.triggerDemoCatRoll(),
+        if (ctxInfo.source === 'dom-estimate' || ctxInfo.source === 'agy-steps') {
+          children.push(
+            createEl('div', {
+              textContent: t('ctxCap'),
+              style: { marginTop: '4px', fontSize: '11px', opacity: '0.8' },
+            }),
+            makePillGroup(
+              [
+                { label: '128K', value: 128000 },
+                { label: '200K', value: 200000 },
+                { label: '500K', value: 500000 },
+                { label: '1M', value: 1000000 },
+              ],
+              settings.fallbackMaxTokens,
+              (val) => {
+                settings.fallbackMaxTokens = val;
+                saveSettings(settings);
+                attachment.syncContext(false);
+                onSettingsChanged();
+              }
+            )
+          );
+        }
+
+        children.push(
+          createEl('div', { className: 'agy-us-pop-actions' }, [
+            createEl('button', {
+              type: 'button',
+              className: 'agy-us-action-btn',
+              textContent: isSnowyMode ? t('btnShakeSnow') : isSakuraMode ? t('btnShakeSakura') : t('btnShakeFx'),
+              onClick: () => attachment.triggerDemoShake(),
+            }),
+            createEl('button', {
+              type: 'button',
+              className: 'agy-us-action-btn',
+              textContent: isSnowyMode ? t('btnResetSnow') : isSakuraMode ? t('btnResetSakura') : t('btnResetFx'),
+              onClick: () => attachment.triggerDemoCompact(),
+            }),
+          ])
+        );
+      } else {
+        children.push(
+          makeToggleRow(t('petEnable'), 'catEnabled', false),
+          makeToggleRow(t('petRoll'), 'catScrollRoll', false),
+          makeToggleRow(t('petBubbles'), 'catBubbles', false),
+          createEl('div', {
+            textContent: t('petAppearance'),
+            style: { marginTop: '4px', fontSize: '11px', opacity: '0.8' },
           }),
-          createEl('button', {
-            type: 'button',
-            className: 'agy-us-action-btn',
-            textContent: '抖落雪花',
-            onClick: () => attachment.triggerDemoShake(),
-          }),
-          createEl('button', {
-            type: 'button',
-            className: 'agy-us-action-btn',
-            textContent: '模拟融雪',
-            onClick: () => attachment.triggerDemoCompact(),
-          }),
-        ])
-      );
+          makePillGroup(
+            [
+              { label: t('petChibi'), value: 'chibi' },
+              { label: t('petPixel'), value: 'pixel' },
+            ],
+            settings.catStyle || 'chibi',
+            (val) => {
+              settings.catStyle = val;
+              saveSettings(settings);
+              onSettingsChanged();
+            }
+          ),
+          makePillGroup(
+            [
+              { label: t('sizeSm'), value: 'sm' },
+              { label: t('sizeMd'), value: 'md' },
+              { label: t('sizeLg'), value: 'lg' },
+            ],
+            settings.catSize || 'md',
+            (val) => {
+              settings.catSize = val;
+              saveSettings(settings);
+              onSettingsChanged();
+            }
+          ),
+          createEl('div', { className: 'agy-us-pop-actions' }, [
+            createEl('button', {
+              type: 'button',
+              className: 'agy-us-action-btn',
+              textContent: t('btnRoll'),
+              onClick: () => attachment.triggerDemoCatRoll(),
+            }),
+            createEl('button', {
+              type: 'button',
+              className: 'agy-us-action-btn',
+              textContent: t('btnHop'),
+              onClick: () => attachment.triggerDemoCatHop(),
+            }),
+          ])
+        );
+      }
 
       const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
       const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
@@ -5903,7 +6677,6 @@
       document.body.appendChild(popEl);
 
       if (!useSheet) {
-        // Position above the anchor button, clamped inside viewport for iPad/desktop screens
         const aRect = anchorEl.getBoundingClientRect();
         const pRect = popEl.getBoundingClientRect();
         const left = Math.max(12, Math.min(vpW - pRect.width - 12, aRect.right - pRect.width));
@@ -6054,7 +6827,7 @@
 
     // Expose tiny diagnostic handle
     window[INSTANCE_KEY] = {
-      version: '4.0.0',
+      version: '4.1.0-beta.1',
       reconcile: reconcileComposers,
       parseAgentTheme: parseAndNormalizeAgentTheme,
       listCustomThemes: () => Object.values(sharedCustomThemes),
@@ -6072,11 +6845,19 @@
         syncAllAttachments();
       },
       setParticleStyle: (style) => {
-        if (!['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura'].includes(style)) return;
+        if (!['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura', 'christmas'].includes(style)) return;
         settings.particleStyle = style;
         saveSettings(settings);
         syncAllAttachments();
       },
+      setLang: (lang) => {
+        if (lang !== 'auto' && lang !== 'zh' && lang !== 'en') return;
+        settings.lang = lang;
+        saveSettings(settings);
+        elementsEngine.apply(settings);
+        syncAllAttachments();
+      },
+      getLang: () => resolveLang(settings),
       getAttachments: () => Array.from(attachments.values()),
       destroy: () => {
         popover.close();

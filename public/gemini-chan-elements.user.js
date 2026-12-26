@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Gemini-chan Elements & Agent /theme Studio (Carbon / Neon / Helium + AI Auto-Theme)
+// @name         Gemini-chan Elements & Agent /theme Studio (Carbon / Neon / Helium / Christmas + AI Auto-Theme)
 // @namespace    https://antigravity.google.com/
-// @version      2.0.0
-// @description  复刻 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）动态元素主题三部曲，并新增 v4.0 Agent /theme 实时编辑与自动投用引擎、6 种程序化动态壁纸（极光/轨道/星海/霓虹雨/樱花/气泡）、自定义主题收藏库与代码块一键预览/应用条。适配桌面端与 iPhone / iPad PWA（Shadowrocket MITM + 油猴）。
+// @version      2.1.0-beta.1
+// @description  v4.1 Pre-release: 复刻 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）并新增 🎄 Christmas（25 Xm）圣诞主题、全站跨深浅色面板自适应（背景/侧边栏/右侧文件栏/工具栏/Automations/Plugins/Remote Control）、中英双语（EN/中文）、紧凑双标签菜单与 Agent /theme 实时编辑自动投用引擎。
 // @author       Antigravity (Ported from OrangeOrcaDraws/gemini-chan-theme)
 // @match        https://antigravity.google.com/*
 // @run-at       document-idle
@@ -16,7 +16,7 @@
   if (window[INSTANCE_KEY] || window.__AGY_REMOTE_SNOW_FX_V1__) return;
 
   // ============================================================================
-  // 1. Official Gemini-chan Elements Definitions (Carbon / Neon / Helium)
+  // 1. Official Gemini-chan Elements + Christmas Theme Definitions
   //    Artwork & SVG animations credit: @OrangeOrcaDraws (CC BY-NC-SA 4.0 / MIT)
   // ============================================================================
   const UPSTREAM_THEME_SHA = 'fad15d41dc73d6e315b0587d6baaf5e14ee1464c';
@@ -29,7 +29,8 @@
   const CUSTOM_THEMES_STORAGE_KEY = 'agy_custom_agent_themes_v1';
 
   const DEFAULT_SETTINGS = {
-    theme: 'carbon', // 'carbon' | 'neon' | 'helium' | 'custom:<id>' | 'off'
+    lang: 'auto', // 'auto' | 'zh' | 'en'
+    theme: 'carbon', // 'carbon' | 'neon' | 'helium' | 'christmas' | 'custom:<id>' | 'off'
     wallpaperMode: 'auto', // 'auto' (Home art -> Chat orbital) | 'home' | 'chat' | 'off'
     wallpaperOpacity: 1.0, // multiplier 0.4 .. 1.0
     showChatColumnEmblem: true,
@@ -40,6 +41,112 @@
     showFloatingTrigger: true,
     respectReducedMotion: true,
   };
+
+  const I18N = Object.freeze({
+    zh: {
+      title: '✦ Elements & /theme v4.1',
+      tabTheme: '🎨 主题',
+      tabOptions: '⚙ 选项',
+      langSwitch: 'EN',
+      customLib: '自定义主题库',
+      delTheme: '删除此自定义主题',
+      genTheme: '✨ AI 生成主题',
+      tweakTheme: '🎨 微调主题',
+      wpPolicy: '壁纸显示策略',
+      wpAuto: '自动退让',
+      wpHome: '常驻立绘',
+      wpChat: '仅轨道',
+      wpOff: '关壁纸',
+      wpOpacity: '壁纸透明度',
+      autoApply: 'Agent 生成主题自动投用',
+      chatEmblem: '对话原子轨道徽标',
+      syncUi: '全站跨深浅色自适应',
+      syncCtx: '同步上下文进度光环',
+      miniPet: '迷你同色猫娘状态卡',
+      resetOn: '恢复原生默认',
+      resetOff: '已恢复默认',
+      sceneHome: '主页 · 动态壁纸激活',
+      sceneChat: '对话 / 子页 · 退让模式',
+      sceneOff: '壁纸已关闭',
+      statusPrefix: '状态: ',
+      ctxSpectrum: '上下文光谱 · ',
+      applyBtn: '✦ 一键投用',
+      savedBtn: '★ 已收藏',
+      saveBtn: '☆ 收藏',
+      copyBtn: '复制 JSON',
+      copiedToast: '📋 已复制主题 JSON',
+      savedToast: '★ 已收藏到自定义主题库：',
+      undo: '撤销',
+      autoApplied: '✦ 已自动投用 Agent 主题「',
+      applied: '✦ 已应用主题「',
+      promptInserted: '✨ 已填入 /theme 提示词，补充风格直接发送即可自动投用！',
+      promptCopied: '📋 已复制 /theme 提示词，粘贴到对话框发送即可！',
+      tweakInserted: '🎨 已附带当前主题 JSON，写明修改需求发送即可！',
+      tweakCopied: '📋 已复制微调提示词与当前主题 JSON！',
+      modeLight: '浅',
+      modeDark: '深',
+      petTapTitle: '轻点切换 Gemini 酱动作',
+      fabTitle: 'Gemini-chan Elements & Agent /theme 设置',
+    },
+    en: {
+      title: '✦ Elements & /theme v4.1',
+      tabTheme: '🎨 Theme',
+      tabOptions: '⚙ Options',
+      langSwitch: '中',
+      customLib: 'Custom Library',
+      delTheme: 'Delete custom theme',
+      genTheme: '✨ AI Theme',
+      tweakTheme: '🎨 Tweak Theme',
+      wpPolicy: 'Wallpaper Mode',
+      wpAuto: 'Auto',
+      wpHome: 'Full Art',
+      wpChat: 'Subtle',
+      wpOff: 'No BG',
+      wpOpacity: 'Wallpaper Opacity',
+      autoApply: 'Auto-Apply Agent /theme',
+      chatEmblem: 'Chat Orbital Emblem',
+      syncUi: 'Full-App Cross-Mode Sync',
+      syncCtx: 'Sync Context Ring Accent',
+      miniPet: 'Synced Mini Pet Card',
+      resetOn: 'Reset to Native',
+      resetOff: 'Native Active',
+      sceneHome: 'Home · Live Backdrop',
+      sceneChat: 'Chat / Subpage · Subtle',
+      sceneOff: 'Wallpaper Off',
+      statusPrefix: 'Scene: ',
+      ctxSpectrum: 'Context · ',
+      applyBtn: '✦ Apply',
+      savedBtn: '★ Saved',
+      saveBtn: '☆ Save',
+      copyBtn: 'Copy JSON',
+      copiedToast: '📋 Theme JSON copied',
+      savedToast: '★ Saved to custom library: ',
+      undo: 'Undo',
+      autoApplied: '✦ Auto-applied Agent theme "',
+      applied: '✦ Applied theme "',
+      promptInserted: '✨ /theme prompt inserted — describe your style and send!',
+      promptCopied: '📋 /theme prompt copied — paste into chat and send!',
+      tweakInserted: '🎨 Current theme JSON attached — describe tweaks and send!',
+      tweakCopied: '📋 Tweak prompt & theme JSON copied!',
+      modeLight: 'Light',
+      modeDark: 'Dark',
+      petTapTitle: 'Tap to switch Gemini-chan pose',
+      fabTitle: 'Gemini-chan Elements & Agent /theme Settings',
+    },
+  });
+
+  function resolveLang(settings) {
+    if (settings && (settings.lang === 'zh' || settings.lang === 'en')) return settings.lang;
+    const docLang = (document.documentElement && document.documentElement.lang) || '';
+    const navLang = (navigator && (navigator.language || (navigator.languages && navigator.languages[0]))) || '';
+    const probe = (docLang || navLang || 'en').toLowerCase();
+    return probe.startsWith('zh') ? 'zh' : 'en';
+  }
+
+  function tr(settings, key) {
+    const lang = resolveLang(settings);
+    return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  }
 
   const ELEMENTS = Object.freeze({
     carbon: Object.freeze({
@@ -207,9 +314,67 @@
         chatColumnOpacity: 0.92,
       }),
     }),
+    christmas: Object.freeze({
+      key: 'christmas',
+      id: 'gemini-christmas',
+      label: 'Holiday · Christmas',
+      shortLabel: 'Christmas',
+      cnLabel: '圣诞 · Xmas',
+      num: '25',
+      symbol: 'Xm',
+      name: 'NOEL',
+      mass: '12.25',
+      config: 'PINE · HOLLY · WARM GOLD',
+      spectrumLabel: 'FESTIVE LIGHTS · DEC 25',
+      mode: 'dark',
+      seeds: Object.freeze({
+        background: '#111D18',
+        foreground: '#EAE4D7',
+        primary: '#C9383E',
+        primaryForeground: '#FFFFFF',
+        sidebar: '#13221C',
+        card: '#192B24',
+        homeGlow: '#F4C44E20',
+        border: '#F4C44E22',
+        cardBorder: '#F4C44E30',
+        success: '#3EB87B',
+        warning: '#F4C44E',
+        error: '#E05258',
+        sidebarStrong: '#0F1B16',
+        cardStrong: '#1F342B',
+        borderStrong: '#F4C44E3A',
+        cardBorderStrong: '#F4C44E52',
+      }),
+      palette: Object.freeze({
+        brand: '#F4C44E',
+        accent: '#D94348',
+        secondary: '#3EB87B',
+        system: '#F4C44E',
+        spectrum: 'linear-gradient(105deg, #2d8a5e, #f4c44e 46%, #d94348 80%, #ffdf8e)',
+        rim: 'conic-gradient(from -45deg, #f4c44e 0 28%, #d94348 36% 62%, #2d8a5e 72% 88%, #f4c44e)',
+        cardGlass: 'rgba(25, 43, 36, 0.86)',
+        cardStrongGlass: 'rgba(31, 52, 43, 0.92)',
+        sidebarGlass: 'rgba(18, 33, 27, 0.92)',
+        codeGlass: 'rgba(15, 28, 23, 0.88)',
+        popoverBg: 'rgba(17, 30, 24, 0.95)',
+        mutedInk: '#A8B7AE',
+        spectrumStops: ['#2D8A5E', '#F4C44E', '#D94348', '#FFDF8E'],
+      }),
+      wallpapers: Object.freeze({
+        preset: 'none',
+        bgEffect: 'christmas',
+        chatEffect: 'christmas',
+        home: '',
+        chat: '',
+        chatColumn: '',
+        homeOpacity: 0.96,
+        chatOpacity: 0.9,
+        chatColumnOpacity: 0.85,
+      }),
+    }),
   });
 
-  const ELEMENT_ORDER = ['carbon', 'neon', 'helium'];
+  const ELEMENT_ORDER = ['carbon', 'neon', 'helium', 'christmas'];
 
   // ============================================================================
   // 2. Trusted-Types Safe DOM & Settings Helpers
@@ -369,7 +534,14 @@
     return rect.width > 4 && rect.height > 4;
   }
 
+  function isNonHomeSubpage() {
+    const p = ((window.location && window.location.pathname) || '').toLowerCase();
+    if (/\/(automation|plugin|remote|setting|project|schedule|trigger|mcp)/.test(p)) return true;
+    return false;
+  }
+
   function isNavListOccupyingViewport() {
+    if (isNonHomeSubpage()) return true;
     const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth || 1280;
     const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
     if (vpW > 768) return false;
@@ -393,6 +565,7 @@
   }
 
   function detectScene() {
+    if (isNonHomeSubpage()) return 'chat';
     const msgs = document.querySelectorAll(CHAT_MESSAGE_SELECTOR);
     for (let i = 0; i < msgs.length; i++) {
       if (isElementVisible(msgs[i])) return 'chat';
@@ -449,14 +622,14 @@
   }
 
   // ============================================================================
-  // 4B. v4.0 Agent /theme Protocol, Custom Theme Library & Procedural Wallpapers
+  // 4B. v4.1 Agent /theme Protocol, Custom Theme Library & Procedural Wallpapers
   //     Strictly whitelisted colors/numbers only — zero raw CSS/JS/HTML injection
   // ============================================================================
   const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
   const RGB_COLOR_RE = /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/;
-  const VALID_BG_EFFECTS = new Set(['none', 'orbitals', 'aurora', 'starfield', 'rain', 'sakura', 'bubbles']);
-  const VALID_PRESETS = new Set(['none', 'carbon', 'neon', 'helium']);
-  const VALID_PARTICLES = new Set(['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura']);
+  const VALID_BG_EFFECTS = new Set(['none', 'orbitals', 'aurora', 'starfield', 'rain', 'sakura', 'bubbles', 'christmas']);
+  const VALID_PRESETS = new Set(['none', 'carbon', 'neon', 'helium', 'christmas']);
+  const VALID_PARTICLES = new Set(['auto', 'snow', 'carbon', 'neon', 'helium', 'sakura', 'christmas']);
 
   function safeColor(v, fallback) {
     if (typeof v !== 'string') return fallback;
@@ -696,7 +869,8 @@
     } catch (_) {}
   }
 
-  function buildAgentThemePrompt(activeThemeObj, isEdit) {
+  function buildAgentThemePrompt(activeThemeObj, isEdit, lang) {
+    const isEn = lang === 'en';
     if (isEdit && activeThemeObj) {
       const baseJson = activeThemeObj.rawJson || JSON.stringify(
         {
@@ -719,16 +893,25 @@
             spectrum: activeThemeObj.palette.spectrumStops || [activeThemeObj.palette.accent, activeThemeObj.palette.brand],
           },
           wallpaper: {
-            preset: ELEMENTS[activeThemeObj.key] ? activeThemeObj.key : 'none',
-            bgEffect: 'aurora',
-            chatEffect: 'orbitals',
+            preset: ELEMENTS[activeThemeObj.key] && ELEMENTS[activeThemeObj.key].wallpapers.home ? activeThemeObj.key : 'none',
+            bgEffect: activeThemeObj.wallpapers.bgEffect || 'aurora',
+            chatEffect: activeThemeObj.wallpapers.chatEffect || 'orbitals',
             opacity: 0.92,
           },
-          particles: 'auto',
+          particles: activeThemeObj.key === 'christmas' ? 'christmas' : 'auto',
         },
         null,
         2
       );
+      if (isEn) {
+        return (
+          'Please tweak my current Antigravity theme (keep "$agyTheme": 1 inside a ```json block so my client auto-applies it).\n' +
+          'Changes I want: [describe your tweaks here, e.g., deeper emerald night, warmer gold lights]\n\n' +
+          'Current theme JSON:\n```json\n' +
+          baseJson +
+          '\n```'
+        );
+      }
       return (
         '请帮我微调当前 Antigravity 主题（保持 JSON 代码块里 "$agyTheme": 1 格式，修改后我的客户端会自动投用）。\n' +
         '我想要调整的方向：【在这里输入你的想法，例如：背景再偏深紫一点，极光改青金色】\n\n' +
@@ -737,8 +920,28 @@
         '\n```'
       );
     }
+    if (isEn) {
+      return (
+        'Please design an Antigravity live theme in this style: [describe your style, e.g. Cyber Rain / Matcha Light / Nordic Christmas].\n' +
+        'Output a ```json code block containing "$agyTheme": 1 and my extension will auto-apply it:\n' +
+        '```json\n' +
+        '{\n' +
+        '  "$agyTheme": 1,\n' +
+        '  "id": "deep-aurora",\n' +
+        '  "label": "Deep Aurora",\n' +
+        '  "mode": "dark",\n' +
+        '  "elementCard": { "num": "79", "symbol": "Au", "name": "AURORA", "config": "POLAR · 557.7 nm", "spectrumLabel": "EMISSION · 428–630 nm" },\n' +
+        '  "seeds": { "background": "#0E1525", "foreground": "#D6E2F5", "primary": "#2DD4BF", "sidebar": "#10182B", "card": "#162238", "cardBorder": "#2DD4BF33", "cardBorderStrong": "#2DD4BF55" },\n' +
+        '  "palette": { "brand": "#2DD4BF", "accent": "#38BDF8", "spectrum": ["#2DD4BF", "#38BDF8", "#818CF8", "#C084FC"] },\n' +
+        '  "wallpaper": { "preset": "none", "bgEffect": "aurora", "chatEffect": "orbitals", "opacity": 0.92 },\n' +
+        '  "particles": "auto"\n' +
+        '}\n' +
+        '```\n' +
+        'Supported bgEffect / chatEffect: none | orbitals | aurora | starfield | rain | sakura | bubbles | christmas.'
+      );
+    }
     return (
-      '请为我设计一套 Antigravity 动态主题，风格是：【在这里输入风格，例如：赛博雨夜 / 京都抹茶浅色 / 深海极光】。\n' +
+      '请为我设计一套 Antigravity 动态主题，风格是：【在这里输入风格，例如：赛博雨夜 / 京都抹茶浅色 / 北欧圣诞】。\n' +
       '请直接输出一个 ```json 代码块（包含 "$agyTheme": 1），我的插件检测到后会自动渲染并投用：\n' +
       '```json\n' +
       '{\n' +
@@ -753,7 +956,7 @@
       '  "particles": "auto"\n' +
       '}\n' +
       '```\n' +
-      '说明：bgEffect / chatEffect 支持 none | orbitals | aurora | starfield | rain | sakura | bubbles；preset 可选 none | carbon | neon | helium。'
+      '说明：bgEffect / chatEffect 支持 none | orbitals | aurora | starfield | rain | sakura | bubbles | christmas；preset 可选 none | carbon | neon | helium | christmas。'
     );
   }
 
@@ -960,6 +1163,75 @@
           ctx.beginPath();
           ctx.arc(px - br * 0.32, py - br * 0.32, Math.max(1.2, br * 0.2), 0, Math.PI * 2);
           ctx.fill();
+        }
+      } else if (activeEffect === 'christmas') {
+        const aurora = ctx.createRadialGradient(w * 0.55, h * 0.16, 10, w * 0.55, h * 0.26, Math.max(w, h) * 0.55);
+        aurora.addColorStop(0, 'rgba(244,196,78,0.16)');
+        aurora.addColorStop(0.42, 'rgba(45,138,94,0.14)');
+        aurora.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aurora;
+        ctx.fillRect(0, 0, w, h);
+
+        // Top swaying festive fairy-light garland
+        const lightColors = ['#F4C44E', '#E05258', '#3EB87B', '#FFF0B8'];
+        const count = Math.max(8, Math.min(20, Math.round(w / 62)));
+        ctx.strokeStyle = 'rgba(244,196,78,0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i <= count; i++) {
+          const lx = (i / count) * w;
+          const sag = Math.sin((i / count) * Math.PI) * 18 + Math.sin(t * 0.8 + i * 0.7) * 2.2;
+          const ly = 8 + sag;
+          if (i === 0) ctx.moveTo(lx, ly);
+          else ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
+
+        for (let i = 1; i < count; i++) {
+          const lx = (i / count) * w;
+          const sag = Math.sin((i / count) * Math.PI) * 18 + Math.sin(t * 0.8 + i * 0.7) * 2.2;
+          const ly = 11 + sag;
+          const twinkle = 0.52 + 0.48 * Math.sin(t * 2.1 + i * 1.4);
+          const col = lightColors[i % lightColors.length];
+          const lg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, 12);
+          lg.addColorStop(0, colorToRgba(col, 0.75 * twinkle));
+          lg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Gentle falling snow & 4-point warm gold Bethlehem stars
+        for (let i = 0; i < 40; i++) {
+          const s = seeds[i];
+          const py = ((s.y + t * s.sp * 0.085) % 1.08 - 0.04) * h;
+          const px = s.x * w + Math.sin(t * 0.9 + s.ph) * 14;
+          if (i % 7 === 0) {
+            const blink = 0.45 + 0.55 * Math.sin(t * 2.2 + s.ph);
+            const sz = 3.2 + s.r * 1.2;
+            ctx.fillStyle = colorToRgba('#F4C44E', 0.78 * blink);
+            ctx.beginPath();
+            ctx.moveTo(px, py - sz);
+            ctx.lineTo(px + sz * 0.28, py - sz * 0.28);
+            ctx.lineTo(px + sz, py);
+            ctx.lineTo(px + sz * 0.28, py + sz * 0.28);
+            ctx.lineTo(px, py + sz);
+            ctx.lineTo(px - sz * 0.28, py + sz * 0.28);
+            ctx.lineTo(px - sz, py);
+            ctx.lineTo(px - sz * 0.28, py - sz * 0.28);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(255,250,240,0.68)';
+            ctx.beginPath();
+            ctx.arc(px, py, 1.0 + s.r * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
       ctx.restore();
@@ -1198,6 +1470,7 @@
       '  isolation: isolate;',
       '}',
       ':root[data-agy-element-ui="1"] [data-agy-el-transparent="1"],',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="canvas"],',
       ':root[data-agy-element-ui="1"] main,',
       ':root[data-agy-element-ui="1"] [data-testid="conversation-view"],',
       ':root[data-agy-element-ui="1"] [data-testid="session-chat-view"],',
@@ -1205,6 +1478,42 @@
       ':root[data-agy-element-ui="1"] [data-testid="autoscroll-viewport"],',
       ':root[data-agy-element-ui="1"] [data-ag-autoscroll="true"] {',
       '  background-color: transparent !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="toolbar"] {',
+      '  background-color: var(--agy-el-sidebar-glass) !important;',
+      '  border-color: var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(14px);',
+      '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="sidebar"] {',
+      '  background-color: var(--agy-el-sidebar-glass) !important;',
+      '  border-color: var(--agy-el-border) !important;',
+      '  backdrop-filter: blur(14px);',
+      '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="card"] {',
+      '  background-color: var(--agy-el-card-strong-glass) !important;',
+      '  border-color: var(--agy-el-card-border) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="popover"] {',
+      '  background-color: var(--agy-el-popover-bg) !important;',
+      '  border-color: var(--agy-el-card-border-strong) !important;',
+      '  backdrop-filter: blur(16px);',
+      '  -webkit-backdrop-filter: blur(16px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-ink="primary"] {',
+      '  color: var(--agy-el-fg) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-ink="muted"] {',
+      '  color: var(--agy-el-muted, var(--agy-el-fg)) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-border="1"] {',
+      '  border-color: var(--agy-el-border) !important;',
+      '}',
+      ':root[data-agy-element-ui="1"] input::placeholder,',
+      ':root[data-agy-element-ui="1"] textarea::placeholder {',
+      '  color: var(--agy-el-muted, var(--agy-el-fg)) !important;',
+      '  opacity: 0.72;',
       '}',
       ':root[data-agy-element-ui="1"] .surface-composer,',
       ':root[data-agy-element-ui="1"] #antigravity\\.agentSidePanelInputBox {',
@@ -1266,12 +1575,12 @@
       ':root[data-agy-element-ui="1"] ::selection {',
       '  background: color-mix(in srgb, var(--agy-el-brand) 34%, transparent);',
       '}',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] main,',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] .surface-composer,',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] .surface-composer-card,',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="user-message-bubble"],',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="agent-response"],',
-      ':root[data-agy-element-ui="1"][data-agy-element-mode="light"] [data-testid="planner-response-text"] {',
+      ':root[data-agy-element-ui="1"] main,',
+      ':root[data-agy-element-ui="1"] .surface-composer,',
+      ':root[data-agy-element-ui="1"] .surface-composer-card,',
+      ':root[data-agy-element-ui="1"] [data-testid="user-message-bubble"],',
+      ':root[data-agy-element-ui="1"] [data-testid="agent-response"],',
+      ':root[data-agy-element-ui="1"] [data-testid="planner-response-text"] {',
       '  color: var(--agy-el-fg);',
       '}',
       '/* Synced Context Usage Ring Accent */',
@@ -1425,13 +1734,48 @@
       '  display: flex;',
       '  align-items: center;',
       '  justify-content: space-between;',
-      '  margin-bottom: 10px;',
+      '  margin-bottom: 8px;',
       '  font-weight: 600;',
       '  font-size: 13px;',
       '}',
+      '.agy-el-lang-btn {',
+      '  padding: 2px 7px;',
+      '  border-radius: 999px;',
+      '  border: 1px solid var(--agy-el-border-strong, rgba(148, 163, 184, 0.34));',
+      '  background: rgba(148, 163, 184, 0.12);',
+      '  color: inherit;',
+      '  font-size: 10.5px;',
+      '  font-weight: 600;',
+      '  cursor: pointer;',
+      '}',
+      '.agy-el-tabs {',
+      '  display: grid;',
+      '  grid-template-columns: repeat(2, 1fr);',
+      '  gap: 5px;',
+      '  margin: 0 0 8px;',
+      '  padding: 3px;',
+      '  border-radius: 10px;',
+      '  background: rgba(148, 163, 184, 0.12);',
+      '}',
+      '.agy-el-tab {',
+      '  padding: 5px 6px;',
+      '  border-radius: 7px;',
+      '  border: 1px solid transparent;',
+      '  background: transparent;',
+      '  color: inherit;',
+      '  font-size: 11.5px;',
+      '  font-weight: 600;',
+      '  cursor: pointer;',
+      '  opacity: 0.78;',
+      '}',
+      '.agy-el-tab[data-active="true"] {',
+      '  opacity: 1;',
+      '  border-color: var(--agy-el-brand, #5a8dee);',
+      '  background: color-mix(in srgb, var(--agy-el-brand, #5a8dee) 22%, transparent);',
+      '}',
       '.agy-el-grid {',
       '  display: grid;',
-      '  grid-template-columns: repeat(3, 1fr);',
+      '  grid-template-columns: repeat(2, 1fr);',
       '  gap: 6px;',
       '  margin-bottom: 8px;',
       '}',
@@ -1698,6 +2042,9 @@
     let currentScene = detectScene();
     let activeLoadSeq = 0;
     let markedTransparentNodes = [];
+    let harmonizedNodes = [];
+    let lastHarmonizeAt = 0;
+    let origThemeColorMeta = null;
     let petPoseIndex = 0;
     let petLastTapAt = 0;
     let customThemes = loadCustomThemeMap();
@@ -1730,7 +2077,7 @@
           createEl('button', {
             type: 'button',
             className: 'agy-el-abtn primary',
-            textContent: '撤销',
+            textContent: tr(settings, 'undo'),
             onClick: () => {
               undoHandler();
               if (toastEl) {
@@ -1775,7 +2122,9 @@
       saveSettings(settings);
       applyAll();
       showToast(
-        (isAuto ? '✦ 已自动投用 Agent 主题「' : '✦ 已应用主题「') + themeObj.label + '」',
+        (isAuto ? tr(settings, 'autoApplied') : tr(settings, 'applied')) +
+          themeObj.label +
+          (resolveLang(settings) === 'en' ? '"' : '」'),
         prevKey !== themeObj.key
           ? () => {
               settings.theme = prevKey;
@@ -1828,7 +2177,7 @@
         'div',
         {
           className: 'agy-el-pet-stage',
-          title: '轻点切换 Gemini 酱动作',
+          title: tr(settings, 'petTapTitle'),
           onClick: () => {
             petPoseIndex = (petPoseIndex + 1) % 6;
             petLastTapAt = Date.now();
@@ -1849,8 +2198,8 @@
       {
         id: 'agy-el-fab',
         type: 'button',
-        title: 'Gemini-chan Elements & Agent /theme 设置',
-        'aria-label': 'Gemini-chan Elements & Agent /theme 设置',
+        title: tr(settings, 'fabTitle'),
+        'aria-label': tr(settings, 'fabTitle'),
       },
       [fabDot, fabLabel]
     );
@@ -1863,6 +2212,43 @@
       if (!fabBtn.isConnected) document.body.appendChild(fabBtn);
     }
 
+    function parseCssColorInfo(str) {
+      if (!str || typeof str !== 'string') return null;
+      const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
+      if (m) {
+        const r = Number(m[1]);
+        const g = Number(m[2]);
+        const b = Number(m[3]);
+        const a = m[4] === undefined ? 1 : Number(m[4]);
+        const maxC = Math.max(r, g, b) / 255;
+        const minC = Math.min(r, g, b) / 255;
+        const sat = maxC - minC; // perceptual chroma in [0, 1] so dark slate/zinc (#0f172a) stays neutral
+        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        return { r, g, b, a, lum, sat };
+      }
+      return null;
+    }
+
+    function syncThemeColorMeta(colorStr) {
+      try {
+        let meta = document.querySelector('meta[name="theme-color"]');
+        if (!colorStr) {
+          if (meta && origThemeColorMeta !== null) {
+            meta.setAttribute('content', origThemeColorMeta);
+          }
+          return;
+        }
+        if (!meta) {
+          meta = createEl('meta', { name: 'theme-color', content: colorStr });
+          if (document.head) document.head.appendChild(meta);
+          origThemeColorMeta = '';
+        } else {
+          if (origThemeColorMeta === null) origThemeColorMeta = meta.getAttribute('content') || '';
+          meta.setAttribute('content', colorStr);
+        }
+      } catch (_) {}
+    }
+
     function clearTransparentTags() {
       for (let i = 0; i < markedTransparentNodes.length; i++) {
         try {
@@ -1870,11 +2256,39 @@
         } catch (_) {}
       }
       markedTransparentNodes = [];
+      for (let i = 0; i < harmonizedNodes.length; i++) {
+        try {
+          harmonizedNodes[i].removeAttribute('data-agy-el-surface');
+          harmonizedNodes[i].removeAttribute('data-agy-el-ink');
+          harmonizedNodes[i].removeAttribute('data-agy-el-border');
+        } catch (_) {}
+      }
+      harmonizedNodes = [];
     }
 
-    function tagStageAncestorsTransparent() {
+    function isOwnExtensionNode(el) {
+      if (!el || el.nodeType !== 1) return true;
+      const id = el.id || '';
+      if (id.startsWith('agy-')) return true;
+      const cls = typeof el.className === 'string' ? el.className : '';
+      if (cls.indexOf('agy-el-') !== -1) return true;
+      if (el.closest && el.closest('#agy-el-backdrop, #agy-el-mobile-hud, #agy-el-minipet, #agy-el-fab, .agy-el-popover, .agy-el-agent-bar, .agy-el-toast')) {
+        return true;
+      }
+      return false;
+    }
+
+    function tagStageAncestorsTransparent(forceHarmonize) {
+      const activeEl = resolveTheme(settings.theme);
+      if (!activeEl || !settings.syncUiPalette) {
+        clearTransparentTags();
+        return;
+      }
+      const now = performance.now ? performance.now() : Date.now();
+      if (!forceHarmonize && now - lastHarmonizeAt < 320) return;
+      lastHarmonizeAt = now;
+
       clearTransparentTags();
-      if (!resolveTheme(settings.theme) || !settings.syncUiPalette) return;
 
       const anchor =
         document.querySelector('[data-testid="autoscroll-viewport"]') ||
@@ -1882,31 +2296,150 @@
         document.querySelector('[data-testid="conversation-view"]') ||
         document.querySelector('[data-testid="session-chat-view"]') ||
         document.querySelector('main');
-      if (!anchor) return;
+      if (anchor) {
+        let cur = anchor;
+        let steps = 0;
+        while (cur && cur !== document.body && cur !== document.documentElement && steps < 10) {
+          steps++;
+          const tag = (cur.tagName || '').toLowerCase();
+          const role = (cur.getAttribute && cur.getAttribute('role')) || '';
+          const cls = typeof cur.className === 'string' ? cur.className : '';
+          const isProtected =
+            tag === 'aside' ||
+            tag === 'nav' ||
+            tag === 'header' ||
+            role === 'dialog' ||
+            role === 'menu' ||
+            role === 'navigation' ||
+            cls.indexOf('surface-composer') !== -1;
+          if (!isProtected) {
+            const rect = cur.getBoundingClientRect();
+            if (rect.width >= window.innerWidth * 0.45 && rect.height >= window.innerHeight * 0.45) {
+              cur.setAttribute('data-agy-el-transparent', '1');
+              markedTransparentNodes.push(cur);
+            }
+          }
+          cur = cur.parentElement;
+        }
+      }
 
-      let cur = anchor;
-      let steps = 0;
-      while (cur && cur !== document.body && cur !== document.documentElement && steps < 10) {
-        steps++;
-        const tag = (cur.tagName || '').toLowerCase();
-        const role = (cur.getAttribute && cur.getAttribute('role')) || '';
-        const cls = typeof cur.className === 'string' ? cur.className : '';
-        const isProtected =
-          tag === 'aside' ||
-          tag === 'nav' ||
-          tag === 'header' ||
-          role === 'dialog' ||
-          role === 'menu' ||
-          role === 'navigation' ||
-          cls.indexOf('surface-composer') !== -1;
-        if (!isProtected) {
-          const rect = cur.getBoundingClientRect();
-          if (rect.width >= window.innerWidth * 0.45 && rect.height >= window.innerHeight * 0.45) {
-            cur.setAttribute('data-agy-el-transparent', '1');
-            markedTransparentNodes.push(cur);
+      if (!document.body || typeof document.body.querySelectorAll !== 'function') return;
+      const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth || 1280;
+      const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
+      const wantDark = activeEl.mode !== 'light';
+
+      const nodes = document.body.querySelectorAll(
+        'header, nav, aside, main, section, article, footer, form, input, textarea, select, [role="banner"], [role="navigation"], [role="complementary"], [role="main"], [role="dialog"], [role="menu"], [role="listbox"], [role="tabpanel"], [role="toolbar"], [data-testid], div, a, button, p, span, h1, h2, h3, h4, li, label'
+      );
+      const limit = Math.min(nodes.length, 680);
+      for (let i = 0; i < limit; i++) {
+        const el = nodes[i];
+        if (!el || isOwnExtensionNode(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 2 || r.height <= 2 || r.bottom < -40 || r.top > vpH + 120) continue;
+
+        const tag = (el.tagName || '').toLowerCase();
+        const role = (el.getAttribute && el.getAttribute('role')) || '';
+        const testId = (el.getAttribute && el.getAttribute('data-testid')) || '';
+        const cls = typeof el.className === 'string' ? el.className : '';
+        if (testId === 'user-message' || testId === 'user-message-bubble') continue;
+        if (el.parentElement && el.parentElement.getAttribute && el.parentElement.getAttribute('data-testid') === 'user-message') {
+          continue;
+        }
+        if (cls.indexOf('surface-composer') !== -1) continue;
+
+        const cs = window.getComputedStyle(el);
+        let touched = false;
+
+        const bgInfo = parseCssColorInfo(cs.backgroundColor);
+        if (bgInfo && bgInfo.a >= 0.08 && bgInfo.sat <= 0.22) {
+          const isModal =
+            role === 'dialog' ||
+            role === 'menu' ||
+            role === 'listbox' ||
+            /dialog|modal|popover|dropdown|menu|cdk-overlay-pane/i.test(cls + ' ' + testId);
+          const isToolbar =
+            tag === 'header' ||
+            role === 'banner' ||
+            role === 'toolbar' ||
+            (r.top <= 24 && r.height >= 34 && r.height <= 88 && r.width >= vpW * 0.55);
+          const isSidePanel =
+            tag === 'aside' ||
+            tag === 'nav' ||
+            role === 'navigation' ||
+            role === 'complementary' ||
+            /sidebar|drawer|panel|artifact|file|explorer|inspector|right-pane|outline/i.test(testId + ' ' + cls) ||
+            (r.height >= vpH * 0.5 && r.width >= 150 && r.width <= vpW * 0.48 && (r.left <= 24 || r.right >= vpW - 24));
+          const isFullCanvas =
+            !isModal &&
+            !isToolbar &&
+            !isSidePanel &&
+            r.width >= vpW * 0.52 &&
+            r.height >= vpH * 0.46;
+          const isOpposingBg = wantDark ? bgInfo.lum > 0.46 : bgInfo.lum < 0.52;
+          const isInteractiveControl =
+            tag === 'input' ||
+            tag === 'textarea' ||
+            tag === 'select' ||
+            tag === 'article' ||
+            tag === 'section' ||
+            role === 'listitem' ||
+            role === 'tabpanel' ||
+            /card|tile|plugin|automation|remote|project|search/i.test(testId + ' ' + cls);
+
+          if (isModal) {
+            el.setAttribute('data-agy-el-surface', 'popover');
+            touched = true;
+          } else if (isToolbar) {
+            el.setAttribute('data-agy-el-surface', 'toolbar');
+            touched = true;
+          } else if (isSidePanel) {
+            el.setAttribute('data-agy-el-surface', 'sidebar');
+            touched = true;
+          } else if (isFullCanvas) {
+            el.setAttribute('data-agy-el-surface', 'canvas');
+            touched = true;
+          } else if (isOpposingBg || isInteractiveControl) {
+            el.setAttribute('data-agy-el-surface', 'card');
+            touched = true;
           }
         }
-        cur = cur.parentElement;
+
+        const inkInfo = parseCssColorInfo(cs.color);
+        if (inkInfo && inkInfo.a >= 0.15 && inkInfo.sat <= 0.22) {
+          let insideVibrantBtn = false;
+          if (!bgInfo || bgInfo.a < 0.2) {
+            const btnAnc = el.closest && el.closest('button, [role="button"], a');
+            if (btnAnc && btnAnc !== el) {
+              const btnBg = parseCssColorInfo(window.getComputedStyle(btnAnc).backgroundColor);
+              if (btnBg && btnBg.a >= 0.2 && btnBg.sat > 0.22) insideVibrantBtn = true;
+            }
+          } else if (bgInfo.sat > 0.22) {
+            insideVibrantBtn = true;
+          }
+          if (!insideVibrantBtn) {
+            if (wantDark && inkInfo.lum < 0.52) {
+              el.setAttribute('data-agy-el-ink', inkInfo.lum < 0.28 ? 'primary' : 'muted');
+              touched = true;
+            } else if (!wantDark && inkInfo.lum > 0.56) {
+              el.setAttribute('data-agy-el-ink', inkInfo.lum > 0.78 ? 'primary' : 'muted');
+              touched = true;
+            }
+          }
+        }
+
+        const bw = Number.parseFloat(cs.borderTopWidth || '0') || Number.parseFloat(cs.borderBottomWidth || '0');
+        if (bw > 0) {
+          const bInfo = parseCssColorInfo(cs.borderTopColor || cs.borderBottomColor);
+          if (bInfo && bInfo.a >= 0.12 && bInfo.sat <= 0.22) {
+            if ((wantDark && bInfo.lum > 0.62) || (!wantDark && bInfo.lum < 0.32)) {
+              el.setAttribute('data-agy-el-border', '1');
+              touched = true;
+            }
+          }
+        }
+
+        if (touched) harmonizedNodes.push(el);
       }
     }
 
@@ -1964,6 +2497,7 @@
           body.removeAttribute('data-agy-theme');
           body.removeAttribute('data-agy-theme-owner');
         }
+        syncThemeColorMeta(null);
         clearTransparentTags();
         return;
       }
@@ -2011,6 +2545,7 @@
         body.removeAttribute('data-agy-theme');
         body.removeAttribute('data-agy-theme-owner');
       }
+      syncThemeColorMeta(s.sidebar || s.background);
 
       hudNum.textContent = el.num;
       hudSym.textContent = el.symbol;
@@ -2146,12 +2681,12 @@
       const saveBtn = createEl('button', {
         type: 'button',
         className: 'agy-el-abtn',
-        textContent: isSaved ? '★ 已收藏' : '☆ 收藏',
+        textContent: isSaved ? tr(settings, 'savedBtn') : tr(settings, 'saveBtn'),
         onClick: () => {
           customThemes[themeObj.key] = themeObj;
           persistCustomThemeMap(customThemes);
-          saveBtn.textContent = '★ 已收藏';
-          showToast('★ 已收藏主题「' + themeObj.label + '」到自定义主题库');
+          saveBtn.textContent = tr(settings, 'savedBtn');
+          showToast(tr(settings, 'savedToast') + themeObj.label);
         },
       });
 
@@ -2169,7 +2704,7 @@
                 '✦ ' +
                 themeObj.label +
                 ' · ' +
-                (themeObj.mode === 'light' ? '浅' : '深') +
+                (themeObj.mode === 'light' ? tr(settings, 'modeLight') : tr(settings, 'modeDark')) +
                 (themeObj.wallpapers.bgEffect !== 'none' ? ' · ' + themeObj.wallpapers.bgEffect : ''),
             }),
           ]),
@@ -2177,18 +2712,18 @@
             createEl('button', {
               type: 'button',
               className: 'agy-el-abtn primary',
-              textContent: '✦ 一键投用',
+              textContent: tr(settings, 'applyBtn'),
               onClick: () => applyCustomAgentTheme(themeObj, false),
             }),
             saveBtn,
             createEl('button', {
               type: 'button',
               className: 'agy-el-abtn',
-              textContent: '复制 JSON',
+              textContent: tr(settings, 'copyBtn'),
               onClick: () => {
                 try {
                   navigator.clipboard && navigator.clipboard.writeText(themeObj.rawJson);
-                  showToast('📋 已复制主题 JSON');
+                  showToast(tr(settings, 'copiedToast'));
                 } catch (_) {}
               },
             }),
@@ -2240,7 +2775,7 @@
       mountRoots();
       const el = resolveTheme(settings.theme);
       applyCssTokens(el);
-      tagStageAncestorsTransparent();
+      tagStageAncestorsTransparent(true);
       updateWallpapers();
       updateFabVisuals();
       updateMiniPetVisuals();
@@ -2253,16 +2788,17 @@
         currentScene = next;
         updateWallpapers();
       }
-      tagStageAncestorsTransparent();
+      tagStageAncestorsTransparent(false);
       syncBackdropRectAndAspect();
       updateMiniPetVisuals();
       scanAgentThemeBlocks(!initialAgentScanDone);
     }
 
     // ============================================================================
-    // 7. Interactive Element & Agent /theme Switcher Popover
+    // 7. Interactive Compact 2-Tab Bilingual Switcher Popover
     // ============================================================================
     let popEl = null;
+    let currentTab = 'theme';
 
     function closePopover() {
       if (popEl) {
@@ -2271,6 +2807,11 @@
       }
       fabBtn.removeAttribute('data-open');
       document.removeEventListener('pointerdown', onOutsideClick, true);
+    }
+
+    function reopenPopover() {
+      closePopover();
+      openPopover();
     }
 
     function onOutsideClick(ev) {
@@ -2302,197 +2843,24 @@
       const ctx = readContextPercent();
       const effScene = getEffectiveScene();
       const activeThemeObj = resolveTheme(settings.theme);
-      const sceneDesc =
-        effScene === 'home'
-          ? '新对话主页 · 动态壁纸激活'
-          : effScene === 'chat'
-            ? '对话/编码中 · 轨道退让'
-            : '壁纸已关闭';
+      const lang = resolveLang(settings);
+      const t = (k) => tr(settings, k);
 
-      const tileGrid = createEl('div', { className: 'agy-el-grid' });
-      for (let i = 0; i < ELEMENT_ORDER.length; i++) {
-        const key = ELEMENT_ORDER[i];
-        const info = ELEMENTS[key];
-        tileGrid.appendChild(
-          createEl(
-            'button',
-            {
-              type: 'button',
-              className: 'agy-el-tile-btn',
-              'data-active': settings.theme === key ? 'true' : 'false',
-              style: { '--tile-accent': info.palette.brand },
-              onClick: () => {
-                settings.theme = key;
-                saveSettings(settings);
-                applyAll();
-                closePopover();
-                openPopover();
-              },
+      const header = createEl('div', { className: 'agy-el-pop-hd' }, [
+        createEl('span', { textContent: t('title') }),
+        createEl('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+          createEl('button', {
+            type: 'button',
+            className: 'agy-el-lang-btn',
+            textContent: t('langSwitch'),
+            title: lang === 'zh' ? 'Switch to English' : '切换为简体中文',
+            onClick: () => {
+              settings.lang = lang === 'zh' ? 'en' : 'zh';
+              saveSettings(settings);
+              applyAll();
+              reopenPopover();
             },
-            [
-              createEl('span', { className: 'agy-el-tile-num', textContent: info.num + ' · ' + (info.mode === 'light' ? '浅' : '深') }),
-              createEl('span', { className: 'agy-el-tile-sym', textContent: info.symbol }),
-              createEl('span', { className: 'agy-el-tile-name', textContent: info.shortLabel }),
-              createEl('div', { className: 'agy-el-tile-bar', style: { background: info.palette.spectrum } }),
-            ]
-          )
-        );
-      }
-
-      // Custom Agent Themes Library
-      const customKeys = Object.keys(customThemes);
-      const customSectionNodes = [];
-      if (customKeys.length > 0) {
-        customSectionNodes.push(
-          createEl('div', { textContent: 'Agent 自定义主题库 (' + customKeys.length + ')', style: { fontSize: '11px', opacity: '0.78', marginTop: '2px' } })
-        );
-        const listEl = createEl('div', { className: 'agy-el-custom-list' });
-        for (let i = 0; i < customKeys.length; i++) {
-          const ck = customKeys[i];
-          const ct = customThemes[ck];
-          const chip = createEl(
-            'div',
-            {
-              className: 'agy-el-custom-chip',
-              'data-active': settings.theme === ck ? 'true' : 'false',
-              onClick: () => {
-                settings.theme = ck;
-                saveSettings(settings);
-                applyAll();
-                closePopover();
-                openPopover();
-              },
-            },
-            [
-              createEl('span', { className: 'agy-el-swatch', style: { background: ct.palette.brand } }),
-              createEl('span', { textContent: ct.label }),
-              createEl('button', {
-                type: 'button',
-                className: 'agy-el-chip-del',
-                textContent: '×',
-                title: '删除此自定义主题',
-                onClick: (ev) => {
-                  ev.stopPropagation();
-                  delete customThemes[ck];
-                  persistCustomThemeMap(customThemes);
-                  if (settings.theme === ck) {
-                    settings.theme = 'carbon';
-                    saveSettings(settings);
-                    applyAll();
-                  }
-                  closePopover();
-                  openPopover();
-                },
-              }),
-            ]
-          );
-          listEl.appendChild(chip);
-        }
-        customSectionNodes.push(listEl);
-      }
-
-      const promptRow = createEl('div', { className: 'agy-el-prompt-row' }, [
-        createEl('button', {
-          type: 'button',
-          className: 'agy-el-prompt-btn',
-          textContent: '✨ 让 Agent 生成新主题',
-          onClick: () => {
-            const res = insertPromptIntoComposer(buildAgentThemePrompt(activeThemeObj, false));
-            closePopover();
-            showToast(
-              res === 'inserted'
-                ? '✨ 已填入 /theme 提示词，补充风格后直接发送即可自动投用！'
-                : '📋 已复制 /theme 提示词，粘贴到对话框发送即可！'
-            );
-          },
-        }),
-        createEl('button', {
-          type: 'button',
-          className: 'agy-el-prompt-btn',
-          textContent: '🎨 微调当前主题',
-          onClick: () => {
-            const res = insertPromptIntoComposer(buildAgentThemePrompt(activeThemeObj, true));
-            closePopover();
-            showToast(
-              res === 'inserted'
-                ? '🎨 已附带当前主题 JSON，写明修改需求发送即可！'
-                : '📋 已复制微调提示词与当前主题 JSON！'
-            );
-          },
-        }),
-      ]);
-
-      const modeOpts = [
-        { label: '自动退让', value: 'auto' },
-        { label: '常驻立绘', value: 'home' },
-        { label: '仅轨道', value: 'chat' },
-        { label: '关壁纸', value: 'off' },
-      ];
-      const modePills = createEl('div', { className: 'agy-el-pills' });
-      const modeBtns = [];
-      for (let i = 0; i < modeOpts.length; i++) {
-        const opt = modeOpts[i];
-        const b = createEl('button', {
-          type: 'button',
-          className: 'agy-el-pill',
-          textContent: opt.label,
-          'data-active': settings.wallpaperMode === opt.value ? 'true' : 'false',
-          onClick: () => {
-            settings.wallpaperMode = opt.value;
-            saveSettings(settings);
-            for (let j = 0; j < modeBtns.length; j++) {
-              modeBtns[j].setAttribute('data-active', modeBtns[j] === b ? 'true' : 'false');
-            }
-            applyAll();
-          },
-        });
-        modeBtns.push(b);
-        modePills.appendChild(b);
-      }
-
-      const opacityValEl = createEl('span', {
-        textContent: Math.round(settings.wallpaperOpacity * 100) + '%',
-        style: { fontSize: '11px', opacity: '0.78', marginRight: '6px' },
-      });
-      const opacityRange = createEl('input', {
-        type: 'range',
-        className: 'agy-el-range',
-        min: '0.4',
-        max: '1',
-        step: '0.05',
-        value: String(settings.wallpaperOpacity),
-      });
-      opacityRange.addEventListener('input', () => {
-        settings.wallpaperOpacity = clamp(Number.parseFloat(opacityRange.value), 0.4, 1.0);
-        opacityValEl.textContent = Math.round(settings.wallpaperOpacity * 100) + '%';
-        saveSettings(settings);
-        updateWallpapers();
-      });
-
-      const statusBox = createEl('div', { className: 'agy-el-status-box' }, [
-        createEl('div', { textContent: '当前状态: ' + sceneDesc }),
-        createEl(
-          'div',
-          { style: { display: 'flex', justifyContent: 'space-between', opacity: '0.82' } },
-          [
-            createEl('span', { textContent: '上下文光谱 · ' + ctx.detail }),
-            createEl('span', { textContent: ctx.percent + '%' }),
-          ]
-        ),
-        createEl('div', { className: 'agy-el-pet-bar' }, [
-          createEl('div', {
-            className: 'agy-el-pet-bar-fill',
-            style: { width: Math.max(4, Math.min(100, ctx.percent)) + '%' },
           }),
-        ]),
-      ]);
-
-      const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
-      const useSheet = vpW <= 480;
-
-      const popChildren = [
-        createEl('div', { className: 'agy-el-pop-hd' }, [
-          createEl('span', { textContent: '✦ Elements & Agent /theme v4.0' }),
           createEl('button', {
             type: 'button',
             textContent: '✕',
@@ -2507,27 +2875,235 @@
             onClick: closePopover,
           }),
         ]),
-        tileGrid,
-        ...customSectionNodes,
-        promptRow,
-        statusBox,
-        createEl('div', { textContent: '壁纸显示策略', style: { fontSize: '11.5px', opacity: '0.78' } }),
-        modePills,
-        createEl('div', { className: 'agy-el-row' }, [
-          createEl('span', { textContent: '壁纸透明度' }),
-          createEl('div', { style: { display: 'flex', alignItems: 'center' } }, [opacityValEl, opacityRange]),
-        ]),
-        makeToggleRow('Agent 生成主题自动投用', 'agentAutoApply'),
-        makeToggleRow('对话原子轨道徽标', 'showChatColumnEmblem'),
-        makeToggleRow('同步全站元素配色', 'syncUiPalette'),
-        makeToggleRow('同步上下文进度光环', 'syncContextAccent'),
-        makeToggleRow('迷你同色猫娘状态卡', 'showMiniPet'),
+      ]);
+
+      const tabBar = createEl('div', { className: 'agy-el-tabs' }, [
+        createEl('button', {
+          type: 'button',
+          className: 'agy-el-tab',
+          textContent: t('tabTheme'),
+          'data-active': currentTab === 'theme' ? 'true' : 'false',
+          onClick: () => {
+            if (currentTab === 'theme') return;
+            currentTab = 'theme';
+            reopenPopover();
+          },
+        }),
+        createEl('button', {
+          type: 'button',
+          className: 'agy-el-tab',
+          textContent: t('tabOptions'),
+          'data-active': currentTab === 'options' ? 'true' : 'false',
+          onClick: () => {
+            if (currentTab === 'options') return;
+            currentTab = 'options';
+            reopenPopover();
+          },
+        }),
+      ]);
+
+      const popChildren = [header, tabBar];
+
+      if (currentTab === 'theme') {
+        const tileGrid = createEl('div', { className: 'agy-el-grid' });
+        for (let i = 0; i < ELEMENT_ORDER.length; i++) {
+          const key = ELEMENT_ORDER[i];
+          const info = ELEMENTS[key];
+          tileGrid.appendChild(
+            createEl(
+              'button',
+              {
+                type: 'button',
+                className: 'agy-el-tile-btn',
+                'data-active': settings.theme === key ? 'true' : 'false',
+                style: { '--tile-accent': info.palette.brand },
+                onClick: () => {
+                  settings.theme = key;
+                  saveSettings(settings);
+                  applyAll();
+                  reopenPopover();
+                },
+              },
+              [
+                createEl('span', {
+                  className: 'agy-el-tile-num',
+                  textContent: info.num + ' · ' + (info.mode === 'light' ? t('modeLight') : t('modeDark')),
+                }),
+                createEl('span', {
+                  className: 'agy-el-tile-sym',
+                  textContent: key === 'christmas' ? '🎄 ' + info.symbol : info.symbol,
+                }),
+                createEl('span', {
+                  className: 'agy-el-tile-name',
+                  textContent: lang === 'zh' ? info.cnLabel : info.shortLabel,
+                }),
+                createEl('div', { className: 'agy-el-tile-bar', style: { background: info.palette.spectrum } }),
+              ]
+            )
+          );
+        }
+        popChildren.push(tileGrid);
+
+        const customKeys = Object.keys(customThemes);
+        if (customKeys.length > 0) {
+          popChildren.push(
+            createEl('div', {
+              textContent: t('customLib') + ' (' + customKeys.length + ')',
+              style: { fontSize: '11px', opacity: '0.78', marginTop: '2px' },
+            })
+          );
+          const listEl = createEl('div', { className: 'agy-el-custom-list' });
+          for (let i = 0; i < customKeys.length; i++) {
+            const ck = customKeys[i];
+            const ct = customThemes[ck];
+            listEl.appendChild(
+              createEl(
+                'div',
+                {
+                  className: 'agy-el-custom-chip',
+                  'data-active': settings.theme === ck ? 'true' : 'false',
+                  onClick: () => {
+                    settings.theme = ck;
+                    saveSettings(settings);
+                    applyAll();
+                    reopenPopover();
+                  },
+                },
+                [
+                  createEl('span', { className: 'agy-el-swatch', style: { background: ct.palette.brand } }),
+                  createEl('span', { textContent: ct.label }),
+                  createEl('button', {
+                    type: 'button',
+                    className: 'agy-el-chip-del',
+                    textContent: '×',
+                    title: t('delTheme'),
+                    onClick: (ev) => {
+                      ev.stopPropagation();
+                      delete customThemes[ck];
+                      persistCustomThemeMap(customThemes);
+                      if (settings.theme === ck) {
+                        settings.theme = 'carbon';
+                        saveSettings(settings);
+                        applyAll();
+                      }
+                      reopenPopover();
+                    },
+                  }),
+                ]
+              )
+            );
+          }
+          popChildren.push(listEl);
+        }
+
+        popChildren.push(
+          createEl('div', { className: 'agy-el-prompt-row' }, [
+            createEl('button', {
+              type: 'button',
+              className: 'agy-el-prompt-btn',
+              textContent: t('genTheme'),
+              onClick: () => {
+                const res = insertPromptIntoComposer(buildAgentThemePrompt(activeThemeObj, false, lang));
+                closePopover();
+                showToast(res === 'inserted' ? t('promptInserted') : t('promptCopied'));
+              },
+            }),
+            createEl('button', {
+              type: 'button',
+              className: 'agy-el-prompt-btn',
+              textContent: t('tweakTheme'),
+              onClick: () => {
+                const res = insertPromptIntoComposer(buildAgentThemePrompt(activeThemeObj, true, lang));
+                closePopover();
+                showToast(res === 'inserted' ? t('tweakInserted') : t('tweakCopied'));
+              },
+            }),
+          ]),
+          makeToggleRow(t('syncUi'), 'syncUiPalette'),
+          makeToggleRow(t('autoApply'), 'agentAutoApply')
+        );
+      } else {
+        const sceneDesc = effScene === 'home' ? t('sceneHome') : effScene === 'chat' ? t('sceneChat') : t('sceneOff');
+        const modeOpts = [
+          { label: t('wpAuto'), value: 'auto' },
+          { label: t('wpHome'), value: 'home' },
+          { label: t('wpChat'), value: 'chat' },
+          { label: t('wpOff'), value: 'off' },
+        ];
+        const modePills = createEl('div', { className: 'agy-el-pills' });
+        const modeBtns = [];
+        for (let i = 0; i < modeOpts.length; i++) {
+          const opt = modeOpts[i];
+          const b = createEl('button', {
+            type: 'button',
+            className: 'agy-el-pill',
+            textContent: opt.label,
+            'data-active': settings.wallpaperMode === opt.value ? 'true' : 'false',
+            onClick: () => {
+              settings.wallpaperMode = opt.value;
+              saveSettings(settings);
+              for (let j = 0; j < modeBtns.length; j++) {
+                modeBtns[j].setAttribute('data-active', modeBtns[j] === b ? 'true' : 'false');
+              }
+              applyAll();
+            },
+          });
+          modeBtns.push(b);
+          modePills.appendChild(b);
+        }
+
+        const opacityValEl = createEl('span', {
+          textContent: Math.round(settings.wallpaperOpacity * 100) + '%',
+          style: { fontSize: '11px', opacity: '0.78', marginRight: '6px' },
+        });
+        const opacityRange = createEl('input', {
+          type: 'range',
+          className: 'agy-el-range',
+          min: '0.4',
+          max: '1',
+          step: '0.05',
+          value: String(settings.wallpaperOpacity),
+        });
+        opacityRange.addEventListener('input', () => {
+          settings.wallpaperOpacity = clamp(Number.parseFloat(opacityRange.value), 0.4, 1.0);
+          opacityValEl.textContent = Math.round(settings.wallpaperOpacity * 100) + '%';
+          saveSettings(settings);
+          updateWallpapers();
+        });
+
+        popChildren.push(
+          createEl('div', { className: 'agy-el-status-box' }, [
+            createEl('div', { textContent: t('statusPrefix') + sceneDesc }),
+            createEl('div', { style: { display: 'flex', justifyContent: 'space-between', opacity: '0.82' } }, [
+              createEl('span', { textContent: t('ctxSpectrum') + ctx.detail }),
+              createEl('span', { textContent: ctx.percent + '%' }),
+            ]),
+            createEl('div', { className: 'agy-el-pet-bar' }, [
+              createEl('div', {
+                className: 'agy-el-pet-bar-fill',
+                style: { width: Math.max(4, Math.min(100, ctx.percent)) + '%' },
+              }),
+            ]),
+          ]),
+          createEl('div', { textContent: t('wpPolicy'), style: { fontSize: '11px', opacity: '0.78' } }),
+          modePills,
+          createEl('div', { className: 'agy-el-row' }, [
+            createEl('span', { textContent: t('wpOpacity') }),
+            createEl('div', { style: { display: 'flex', alignItems: 'center' } }, [opacityValEl, opacityRange]),
+          ]),
+          makeToggleRow(t('chatEmblem'), 'showChatColumnEmblem'),
+          makeToggleRow(t('syncCtx'), 'syncContextAccent'),
+          makeToggleRow(t('miniPet'), 'showMiniPet')
+        );
+      }
+
+      popChildren.push(
         createEl('div', { className: 'agy-el-foot' }, [
           createEl('span', { textContent: 'Art: @OrangeOrcaDraws' }),
           createEl('button', {
             type: 'button',
             className: 'agy-el-reset-btn',
-            textContent: settings.theme === 'off' ? '已恢复默认' : '恢复原生默认',
+            textContent: settings.theme === 'off' ? t('resetOff') : t('resetOn'),
             onClick: () => {
               settings.theme = 'off';
               saveSettings(settings);
@@ -2535,8 +3111,11 @@
               closePopover();
             },
           }),
-        ]),
-      ];
+        ])
+      );
+
+      const vpW = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
+      const useSheet = vpW <= 480;
 
       popEl = createEl(
         'div',
@@ -2587,7 +3166,7 @@
     scanAgentThemeBlocks(true);
 
     return {
-      version: '2.0.0',
+      version: '2.1.0-beta.1',
       getSettings: () => Object.assign({}, settings),
       parseAgentTheme: parseAndNormalizeAgentTheme,
       listCustomThemes: () => Object.values(customThemes),
@@ -2603,6 +3182,13 @@
         saveSettings(settings);
         applyAll();
       },
+      setLang: (lang) => {
+        if (lang !== 'auto' && lang !== 'zh' && lang !== 'en') return;
+        settings.lang = lang;
+        saveSettings(settings);
+        applyAll();
+      },
+      getLang: () => resolveLang(settings),
       refresh: refreshScene,
       destroy: () => {
         if (destroyed) return;

@@ -172,7 +172,7 @@ function parseEdgeDefaults(searchParams) {
   else if (catBubbles === '1' || catBubbles === 'true') out.catBubbles = true;
 
   const theme = searchParams.get('theme');
-  if (theme === 'carbon' || theme === 'neon' || theme === 'helium' || theme === 'off') {
+  if (theme === 'carbon' || theme === 'neon' || theme === 'helium' || theme === 'christmas' || theme === 'off') {
     out.elementTheme = theme;
   }
 
@@ -188,9 +188,15 @@ function parseEdgeDefaults(searchParams) {
     particles === 'carbon' ||
     particles === 'neon' ||
     particles === 'helium' ||
-    particles === 'sakura'
+    particles === 'sakura' ||
+    particles === 'christmas'
   ) {
     out.particleStyle = particles;
+  }
+
+  const lang = searchParams.get('lang');
+  if (lang === 'auto' || lang === 'zh' || lang === 'en') {
+    out.lang = lang;
   }
 
   const autoApply = searchParams.get('autoApply');
@@ -206,7 +212,7 @@ function parseEdgeDefaults(searchParams) {
 function parseElementsEdgeDefaults(searchParams) {
   const out = {};
   const theme = searchParams.get('theme');
-  if (theme === 'carbon' || theme === 'neon' || theme === 'helium' || theme === 'off') {
+  if (theme === 'carbon' || theme === 'neon' || theme === 'helium' || theme === 'christmas' || theme === 'off') {
     out.theme = theme;
   }
   const wallpaper = searchParams.get('wallpaper');
@@ -232,6 +238,9 @@ function parseElementsEdgeDefaults(searchParams) {
   const autoApply = searchParams.get('autoApply');
   if (autoApply === '0' || autoApply === 'false') out.agentAutoApply = false;
   else if (autoApply === '1' || autoApply === 'true') out.agentAutoApply = true;
+
+  const lang = searchParams.get('lang');
+  if (lang === 'auto' || lang === 'zh' || lang === 'en') out.lang = lang;
 
   return Object.keys(out).length > 0 ? out : null;
 }
@@ -261,16 +270,18 @@ const SNOW_QUERY_KEYS = [
   'theme',
   'wallpaper',
   'autoApply',
+  'lang',
   'cap',
 ];
 
-const ELEMENTS_QUERY_KEYS = ['theme', 'wallpaper', 'opacity', 'pet', 'emblem', 'ui', 'autoApply'];
+const ELEMENTS_QUERY_KEYS = ['theme', 'wallpaper', 'opacity', 'pet', 'emblem', 'ui', 'autoApply', 'lang'];
 
 function buildIndexHtml(origin) {
   const elementsModuleUrl = `${origin}/gemini-elements.sgmodule`;
   const elementsCarbonUrl = `${origin}/gemini-elements.sgmodule?theme=carbon`;
   const elementsNeonUrl = `${origin}/gemini-elements.sgmodule?theme=neon`;
   const elementsHeliumUrl = `${origin}/gemini-elements.sgmodule?theme=helium`;
+  const elementsChristmasUrl = `${origin}/gemini-elements.sgmodule?theme=christmas`;
   const elementsInlineUrl = `${origin}/gemini-elements-inline.sgmodule`;
   const elementsUserScriptUrl = `${origin}/gemini-chan-elements.user.js`;
   const srElementsInstallUrl = `shadowrocket://install?module=${encodeURIComponent(elementsModuleUrl)}`;
@@ -288,7 +299,7 @@ function buildIndexHtml(origin) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Gemini-chan Elements &amp; Antigravity 3.0 Snow PWA · Shadowrocket + 油猴</title>
+  <title>Antigravity 4.1 Pre-release · Elements + Christmas + Agent /theme</title>
   <style>
     :root { color-scheme: dark light; }
     body {
@@ -305,7 +316,7 @@ function buildIndexHtml(origin) {
       code { background: #f1f5f9 !important; color: #0f172a !important; }
       .badge { background: #dbeafe !important; color: #1d4ed8 !important; }
     }
-    .wrap { max-width: 700px; margin: 0 auto; }
+    .wrap { max-width: 720px; margin: 0 auto; }
     h1 { font-size: 21px; margin: 0 0 8px; }
     .sub { opacity: 0.82; font-size: 13.5px; margin-bottom: 18px; }
     .badge {
@@ -327,9 +338,12 @@ function buildIndexHtml(origin) {
     }
     .tiles {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin: 12px 0;
+    }
+    @media (min-width: 560px) {
+      .tiles { grid-template-columns: repeat(4, 1fr); }
     }
     .tile {
       display: block;
@@ -340,7 +354,7 @@ function buildIndexHtml(origin) {
       border: 1px solid rgba(148, 163, 184, 0.24);
       background: rgba(148, 163, 184, 0.08);
     }
-    .tile-sym { font-family: ui-monospace, monospace; font-size: 18px; font-weight: 700; display: block; }
+    .tile-sym { font-family: ui-monospace, monospace; font-size: 17px; font-weight: 700; display: block; }
     .tile-sub { font-size: 11px; opacity: 0.78; display: block; }
     .tile-bar { height: 3px; border-radius: 99px; margin-top: 6px; }
     .btn {
@@ -373,21 +387,22 @@ function buildIndexHtml(origin) {
 </head>
 <body>
   <div class="wrap">
-    <h1>✦ Antigravity 4.0 · Agent /theme + Elements + 粒子猫娘</h1>
+    <h1>✦ Antigravity 4.1 (Pre-release) · 全站跨深浅色 + 🎄 圣诞 + 双语紧凑菜单</h1>
     <div style="margin-bottom: 10px;">
-      <span class="badge">v4.0 Agent /theme 自动投用</span>
-      <span class="badge">6 种程序化动态壁纸</span>
-      <span class="badge">06 C / 10 Ne / 02 He</span>
-      <span class="badge">自定义主题收藏库</span>
+      <span class="badge">v4.1.0-beta.1 Pre-release</span>
+      <span class="badge">全站跨深浅色自适应</span>
+      <span class="badge">🎄 25 Xm 圣诞主题</span>
+      <span class="badge">EN / 中文 双语</span>
+      <span class="badge">紧凑标签菜单</span>
       <span class="badge">Shadowrocket ~1.8KB</span>
     </div>
-    <div class="sub">像桌面版 Antigravity 2.0 <code>/theme</code> 一样，让聊天里的 AI Agent 实时生成/修改主题并自动投用（含极光/轨道/星海/霓虹雨/樱花/气泡程序化动态壁纸与一键撤销），同时完整复刻 @OrangeOrcaDraws 的 Carbon/Neon/Helium 元素主题与 6 态 Gemini 猫娘桌宠。</div>
+    <div class="sub">全面适配白底黑字 / 黑底白字跨模式切换，覆盖背景、左侧边栏、右侧文件栏、顶部工具栏及 Automations / Plugins / Remote Control 子页；粒子脊与霜花随元素主题切换（非雪模式不再出现白色积雪）；新增北欧松林暖金 🎄 Christmas 圣诞主题与中英双语紧凑分组菜单。</div>
     <div style="margin-bottom: 14px;">
-      <a class="btn" href="${origin}/studio" style="background:linear-gradient(105deg,#3d6cd4,#b84967);">🎨 打开可视化主题工坊 (/studio) · 试玩 Agent JSON 预览与定制模块</a>
+      <a class="btn" href="${origin}/studio" style="background:linear-gradient(105deg,#2d8a5e,#c9383e,#f4c44e);">🎨 打开可视化主题工坊 (/studio) · 试玩 🎄 圣诞主题与 Agent JSON 实验室</a>
     </div>
 
     <div class="card">
-      <strong>1. Gemini-chan Elements + Agent /theme 独立版（轻量无雪花 · 推荐纯主题用户）</strong>
+      <strong>1. Gemini-chan Elements + 🎄 Christmas 独立版（轻量无粒子 · 推荐纯主题用户）</strong>
       <div class="tiles">
         <a class="tile" href="shadowrocket://install?module=${encodeURIComponent(elementsCarbonUrl)}">
           <span class="tile-sym">06 C</span>
@@ -404,6 +419,11 @@ function buildIndexHtml(origin) {
           <span class="tile-sub">Helium · 浅色冰蓝</span>
           <div class="tile-bar" style="background:linear-gradient(105deg,#42b4e6,#3b71dc,#e4b457)"></div>
         </a>
+        <a class="tile" href="shadowrocket://install?module=${encodeURIComponent(elementsChristmasUrl)}">
+          <span class="tile-sym">🎄 25 Xm</span>
+          <span class="tile-sub">Christmas · 松林暖金</span>
+          <div class="tile-bar" style="background:linear-gradient(105deg,#2d8a5e,#f4c44e,#d94348)"></div>
+        </a>
       </div>
       <div>
         <a class="btn btn-neon" href="${srElementsInstallUrl}">Shadowrocket 一键安装 Elements</a>
@@ -412,12 +432,12 @@ function buildIndexHtml(origin) {
       </div>
       <code>${elementsModuleUrl}</code>
       <div style="font-size: 12px; opacity: 0.76; margin-top: 8px;">
-        支持边缘参数预设：<code>?theme=neon&amp;pet=1&amp;autoApply=1</code> · 内联备用：<a href="${elementsInlineUrl}" style="color:#93c5fd;">gemini-elements-inline.sgmodule</a>
+        支持边缘参数预设：<code>?theme=christmas&amp;lang=en&amp;pet=1&amp;autoApply=1</code> · 内联备用：<a href="${elementsInlineUrl}" style="color:#93c5fd;">gemini-elements-inline.sgmodule</a>
       </div>
     </div>
 
     <div class="card">
-      <strong>2. All-in-One v4.0 旗舰版（Agent /theme + 元素主题 + 元素/樱花粒子 + 6 态 Gemini 猫娘）</strong>
+      <strong>2. All-in-One v4.1 旗舰版（全站跨深浅色 + 圣诞/元素主题 + 模式联动粒子 + 6 态猫娘）</strong>
       <div style="margin-top: 10px;">
         <a class="btn" href="${srInstallUrl}">Shadowrocket 一键安装旗舰版</a>
         <a class="btn btn-sec" href="${userScriptUrl}">安装油猴脚本 (.user.js)</a>
@@ -425,14 +445,14 @@ function buildIndexHtml(origin) {
       </div>
       <code>${moduleUrl}</code>
       <div style="font-size: 12.5px; opacity: 0.78; margin-top: 8px;">
-        支持全参数预设（例：<code>?theme=neon&amp;particles=neon&amp;autoApply=1&amp;catSize=lg</code>）。已安装旧版模块的用户直接刷新 PWA 即可自动热更新至 v4.0！
+        支持全参数预设（例：<code>?theme=christmas&amp;particles=christmas&amp;lang=en&amp;autoApply=1</code>）。已安装旧版模块的用户刷新 PWA 即可自动热更新至 v4.1.0-beta.1！
       </div>
     </div>
 
     <div class="card">
       <strong>3. 防 Jetsam 杀后台与边缘加速架构</strong>
       <ul>
-        <li><strong>Shadowrocket 仅 ~1.8KB</strong>：仅在 HTML 导航路由注入极简 nonce 引导脚本，限制 <code>max-size=163840</code>，跳过全部 <code>/_/</code> RPC 流。</li>
+        <li><strong>Shadowrocket 仅 ~1.8KB</strong>：仅在 HTML 导航路由（含 Automations / Plugins / Remote / Projects）注入极简 nonce 引导脚本，限制 <code>max-size=163840</code>，跳过全部 <code>/_/</code> RPC 流。</li>
         <li><strong>Agent 主题严格白名单沙箱</strong>：只解析合法十六进制/RGBA 色值、透明度与枚举动效名，零原始 CSS/JS/HTML 注入。</li>
         <li><strong>Cloudflare 边缘缓存 2K 动态 SVG</strong>：<code>/themes/*.svg</code> 边缘代理并缓存 7 天（带 CORS + ETag），由 WebKit 独立进程按需拉取，不占代理内存。</li>
       </ul>
@@ -466,7 +486,7 @@ export default {
         {
           ok: true,
           service: 'antigravity-snow-pwa',
-          version: '4.0.2',
+          version: '4.1.0-beta.1',
           themesUpstreamSha: THEME_UPSTREAM_SHA,
           sizes: {
             srLoaderBytes: SR_LOADER_TEMPLATE.length,

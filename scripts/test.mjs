@@ -326,7 +326,7 @@ async function test(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-console.log('Running antigravity-snow-pwa v4.0 automated verification suite...\n');
+console.log('Running antigravity-snow-pwa v4.1.0-beta.1 automated verification suite...\n');
 
 // 1. Build artifact & Shadowrocket RAM budget checks
 await test('Build artifacts exist and Shadowrocket loaders stay under 2.2 KB', () => {
@@ -369,11 +369,11 @@ await test('Zero innerHTML/eval/new Function and zero destructive host CSS/DOM o
   }
 });
 
-// 3. Worker Health, Index & Studio v4.0 routes
-await test('Worker /health, /, and /studio v4.0 JSON Lab routes respond cleanly', async () => {
+// 3. Worker Health, Index & Studio v4.1 routes
+await test('Worker /health, /, and /studio v4.1 Christmas + JSON Lab routes respond cleanly', async () => {
   const health = await (await get('/health')).json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, '4.0.2');
+  assert.equal(health.version, '4.1.0-beta.1');
   assert.ok(health.sizes.srLoaderBytes < 2200);
   assert.ok(health.sizes.srElementsLoaderBytes < 2200);
 
@@ -381,6 +381,7 @@ await test('Worker /health, /, and /studio v4.0 JSON Lab routes respond cleanly'
   assert.ok(idxHtml.includes('/studio'));
   assert.ok(idxHtml.includes('gemini-elements.sgmodule'));
   assert.ok(idxHtml.includes('antigravity-snow.sgmodule'));
+  assert.ok(idxHtml.includes('theme%3Dchristmas'));
 
   const studioRes = await get('/studio');
   assert.equal(studioRes.status, 200);
@@ -391,6 +392,8 @@ await test('Worker /health, /, and /studio v4.0 JSON Lab routes respond cleanly'
   assert.ok(studioHtml.includes('agentJsonInput'));
   assert.ok(studioHtml.includes('previewJsonBtn'));
   assert.ok(studioHtml.includes('optAutoApply'));
+  assert.ok(studioHtml.includes('data-val="christmas"'));
+  assert.ok(studioHtml.includes('id="langPills"'));
 
   // Validate inline script inside /studio compiles cleanly
   const scriptMatch = studioHtml.match(/<script>([\s\S]*?)<\/script>/);
@@ -408,23 +411,25 @@ await test('Worker CORS OPTIONS preflight and 405 Method Not Allowed', async () 
   assert.equal(postRes.status, 405);
 });
 
-// 5. Standalone Elements v2.0 MITM & Userscript routes + ?autoApply=0 + ETag 304
-await test('Standalone Elements module, autoApply edge param, loader, ETag 304, and userscript', async () => {
-  const mod = await (await get('/gemini-elements.sgmodule?theme=neon&pet=1&autoApply=0&bad=drop')).text();
-  assert.ok(mod.includes('sr-elements-loader.js?theme=neon&pet=1&autoApply=0'));
+// 5. Standalone Elements v2.1 MITM & Userscript routes + ?theme=christmas&lang=en + ETag 304
+await test('Standalone Elements module, christmas/lang/autoApply edge params, subpage routes, ETag 304, and userscript', async () => {
+  const mod = await (await get('/gemini-elements.sgmodule?theme=christmas&pet=1&autoApply=0&lang=en&bad=drop')).text();
+  assert.ok(mod.includes('sr-elements-loader.js?theme=christmas&pet=1&autoApply=0&lang=en'));
   assert.equal(mod.includes('bad=drop'), false);
   assert.ok(mod.includes('max-size=163840'));
+  assert.ok(mod.includes('automations?\\b|plugins?\\b'));
 
-  const minRes = await get('/elements.min.js?theme=neon&pet=1&autoApply=0');
+  const minRes = await get('/elements.min.js?theme=christmas&pet=1&autoApply=0&lang=en');
   assert.equal(minRes.status, 200);
   const etag = minRes.headers.get('ETag');
   const minText = await minRes.text();
   assert.ok(minText.includes('__AGY_THEME_ASSET_BASE__'));
-  assert.ok(minText.includes('"theme":"neon"'));
+  assert.ok(minText.includes('"theme":"christmas"'));
   assert.ok(minText.includes('"showMiniPet":true'));
   assert.ok(minText.includes('"agentAutoApply":false'));
+  assert.ok(minText.includes('"lang":"en"'));
 
-  const notMod = await get('/elements.min.js?theme=neon&pet=1&autoApply=0', { 'If-None-Match': etag });
+  const notMod = await get('/elements.min.js?theme=christmas&pet=1&autoApply=0&lang=en', { 'If-None-Match': etag });
   assert.equal(notMod.status, 304);
 
   const us = await (await get('/gemini-chan-elements.user.js')).text();
@@ -432,17 +437,19 @@ await test('Standalone Elements module, autoApply edge param, loader, ETag 304, 
   assert.ok(us.includes('__AGY_THEME_ASSET_BASE__'));
 });
 
-// 6. All-in-One v4.0 Snow + Elemental Particles + Agent /theme autoApply + Catgirl routes
-await test('All-in-One v4.0 module, particles & autoApply edge params, catgirl WebP & userscript', async () => {
-  const mod = await (await get('/antigravity-snow.sgmodule?theme=carbon&particles=sakura&autoApply=0')).text();
-  assert.ok(mod.includes('sr-loader.js?particles=sakura&theme=carbon&autoApply=0'));
+// 6. All-in-One v4.1 Snow + Elemental/Christmas Particles + lang + Catgirl routes
+await test('All-in-One v4.1 module, christmas/lang/particles edge params, catgirl WebP & userscript', async () => {
+  const mod = await (await get('/antigravity-snow.sgmodule?theme=christmas&particles=christmas&autoApply=0&lang=en')).text();
+  assert.ok(mod.includes('sr-loader.js?particles=christmas&theme=christmas&autoApply=0&lang=en'));
+  assert.ok(mod.includes('automations?\\b|plugins?\\b'));
 
-  const snowRes = await get('/snow.min.js?theme=carbon&particles=sakura&autoApply=0');
+  const snowRes = await get('/snow.min.js?theme=christmas&particles=christmas&autoApply=0&lang=en');
   assert.equal(snowRes.status, 200);
   const snowText = await snowRes.text();
-  assert.ok(snowText.includes('"elementTheme":"carbon"'));
-  assert.ok(snowText.includes('"particleStyle":"sakura"'));
+  assert.ok(snowText.includes('"elementTheme":"christmas"'));
+  assert.ok(snowText.includes('"particleStyle":"christmas"'));
   assert.ok(snowText.includes('"agentAutoApply":false'));
+  assert.ok(snowText.includes('"lang":"en"'));
 
   const webpRes = await get('/catgirl-sheet.webp');
   assert.equal(webpRes.status, 200);
@@ -462,8 +469,8 @@ await test('/themes/* rejects path traversal and non-allowlisted filenames with 
 
 // 8. Shadowrocket MITM CSP nonce injection, ETag cache-busting, duplicate guard, and non-HTML bypass
 await test('Shadowrocket MITM loaders preserve CSP nonce, cache-bust via ETag, prevent duplicates, and skip gRPC/JSON', async () => {
-  const elLoader = await (await get('/sr-elements-loader.js?theme=helium&autoApply=0')).text();
-  const snowLoader = await (await get('/sr-loader.js?theme=neon&particles=neon&autoApply=0')).text();
+  const elLoader = await (await get('/sr-elements-loader.js?theme=helium&autoApply=0&lang=en')).text();
+  const snowLoader = await (await get('/sr-loader.js?theme=christmas&particles=christmas&autoApply=0&lang=en')).text();
 
   const htmlWithHeaderNonce = {
     headers: {
@@ -475,7 +482,7 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, cache-bust via ETag, p
 
   const outEl = runSrLoader(elLoader, htmlWithHeaderNonce);
   assert.ok(outEl.body.includes('data-agy-sr-elements="1" nonce="HEADER_NONCE_42"'));
-  assert.ok(/\/elements\.min\.js\?theme=helium&autoApply=0&v=[a-f0-9]{16}/.test(outEl.body));
+  assert.ok(/\/elements\.min\.js\?theme=helium&autoApply=0&lang=en&v=[a-f0-9]{16}/.test(outEl.body));
   assert.equal(JSON.stringify(runSrLoader(elLoader, { ...htmlWithHeaderNonce, body: outEl.body })), '{}');
 
   const htmlWithInlineNonce = {
@@ -484,7 +491,7 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, cache-bust via ETag, p
   };
   const outSnow = runSrLoader(snowLoader, htmlWithInlineNonce);
   assert.ok(outSnow.body.includes('data-agy-sr-snow="1" nonce="INLINE_NONCE_99"'));
-  assert.ok(/\/snow\.min\.js\?particles=neon&theme=neon&autoApply=0&v=[a-f0-9]{16}/.test(outSnow.body));
+  assert.ok(/\/snow\.min\.js\?particles=christmas&theme=christmas&autoApply=0&lang=en&v=[a-f0-9]{16}/.test(outSnow.body));
 
   // Non-HTML gRPC and JSON must pass through untouched
   assert.equal(
@@ -497,18 +504,20 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, cache-bust via ETag, p
   );
 });
 
-// 9. v4.0 Agent /theme schema parser & XSS color sanitization in both userscripts
-await test('v4.0 Agent /theme parser validates JSON, blocks CSS/XSS color payloads, and persists custom library', () => {
+// 9. v4.1 Agent /theme schema parser, Christmas theme, i18n, and Cross-Mode Surface Harmonizer in both userscripts
+await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, and Cross-Mode Harmonizer work in both userscripts', () => {
   const targets = [
     {
       rel: 'userscript/gemini-chan-elements.user.js',
       key: '__AGY_GEMINI_ELEMENTS_V1__',
-      expectedVersion: '2.0.0',
+      expectedVersion: '2.1.0-beta.1',
+      setThemeMethod: 'setTheme',
     },
     {
       rel: 'userscript/antigravity-remote-snow.user.js',
       key: '__AGY_REMOTE_SNOW_FX_V1__',
-      expectedVersion: '4.0.0',
+      expectedVersion: '4.1.0-beta.1',
+      setThemeMethod: 'setElementTheme',
     },
   ];
 
@@ -573,6 +582,30 @@ await test('v4.0 Agent /theme parser validates JSON, blocks CSS/XSS color payloa
 
   for (const t of targets) {
     const { ctx, win, storage } = createMockDomSandbox();
+
+    // Seed mock Light host nodes (white sidebar, dark text, white card) to verify Cross-Mode Harmonizer
+    const mockSidebar = win.document.createElement('aside');
+    mockSidebar.getBoundingClientRect = () => ({ left: 0, top: 0, right: 260, bottom: 800, width: 260, height: 800 });
+    const mockHeading = win.document.createElement('h2');
+    mockHeading.textContent = 'Automations';
+    mockHeading.getBoundingClientRect = () => ({ left: 300, top: 80, right: 520, bottom: 112, width: 220, height: 32 });
+    const mockVibrantBtn = win.document.createElement('button');
+    mockVibrantBtn.getBoundingClientRect = () => ({ left: 300, top: 140, right: 420, bottom: 176, width: 120, height: 36 });
+    const mockNodes = [mockSidebar, mockHeading, mockVibrantBtn];
+    win.document.body.querySelectorAll = () => mockNodes;
+    win.getComputedStyle = (el) => {
+      if (el === mockSidebar) {
+        return { backgroundColor: 'rgb(255, 255, 255)', color: 'rgb(18, 20, 26)', borderTopWidth: '1px', borderTopColor: 'rgb(228, 232, 240)' };
+      }
+      if (el === mockHeading) {
+        return { backgroundColor: 'rgba(0, 0, 0, 0)', color: 'rgb(15, 18, 24)', borderTopWidth: '0px' };
+      }
+      if (el === mockVibrantBtn) {
+        return { backgroundColor: 'rgb(59, 113, 220)', color: 'rgb(255, 255, 255)', borderTopWidth: '0px' };
+      }
+      return { backgroundColor: 'rgb(255, 255, 255)', color: 'rgb(18, 20, 26)', borderTopLeftRadius: '16px', borderTopWidth: '0px' };
+    };
+
     const code = fs.readFileSync(path.join(rootDir, t.rel), 'utf8');
     vm.runInContext(code, ctx, { filename: t.rel });
 
@@ -612,12 +645,28 @@ await test('v4.0 Agent /theme parser validates JSON, blocks CSS/XSS color payloa
     assert.equal(safe.particles, 'auto');
     assert.equal(safe.label.includes('\n'), false);
 
+    // Built-in Christmas theme + bilingual switcher + Cross-Mode Harmonizer
+    api[t.setThemeMethod]('christmas');
+    assert.equal(win.document.documentElement.getAttribute('data-agy-element'), 'christmas');
+    assert.equal(win.document.documentElement.getAttribute('data-agy-element-mode'), 'dark');
+    assert.equal(mockSidebar.getAttribute('data-agy-el-surface'), 'sidebar', `${t.rel} should harmonize white sidebar under dark Christmas theme`);
+    assert.equal(mockHeading.getAttribute('data-agy-el-ink'), 'primary', `${t.rel} should rescue dark text under dark Christmas theme`);
+    assert.equal(mockVibrantBtn.getAttribute('data-agy-el-surface'), null, `${t.rel} must preserve vibrant accent button background`);
+
+    api.setLang('en');
+    assert.equal(api.getLang(), 'en');
+    api.setLang('zh');
+    assert.equal(api.getLang(), 'zh');
+
     // Applying custom theme persists into shared localStorage library
     assert.equal(api.applyAgentThemeJson(validJson), true);
     assert.equal(api.listCustomThemes().length, 1);
     assert.ok(storage.get('agy_custom_agent_themes_v1'));
 
+    // Cleanup on destroy removes all harmonized surface/ink/border tags
     api.destroy();
+    assert.equal(mockSidebar.getAttribute('data-agy-el-surface'), null);
+    assert.equal(mockHeading.getAttribute('data-agy-el-ink'), null);
   }
 });
 
