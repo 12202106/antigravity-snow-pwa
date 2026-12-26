@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gemini-chan Elements & Agent /theme Studio (Carbon / Neon / Helium / Christmas + AI Auto-Theme)
 // @namespace    https://antigravity.google.com/
-// @version      2.1.0-beta.1
+// @version      2.1.0-beta.2
 // @description  v4.1 Pre-release: 复刻 @OrangeOrcaDraws 的 Gemini-chan Elements（Carbon 06 C / Neon 10 Ne / Helium 02 He）并新增 🎄 Christmas（25 Xm）圣诞主题、全站跨深浅色面板自适应（背景/侧边栏/右侧文件栏/工具栏/Automations/Plugins/Remote Control）、中英双语（EN/中文）、紧凑双标签菜单与 Agent /theme 实时编辑自动投用引擎。
 // @author       Antigravity (Ported from OrangeOrcaDraws/gemini-chan-theme)
 // @match        https://antigravity.google.com/*
@@ -1479,11 +1479,21 @@
       ':root[data-agy-element-ui="1"] [data-ag-autoscroll="true"] {',
       '  background-color: transparent !important;',
       '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="fade"] {',
+      '  background-image: none !important;',
+      '  background-color: transparent !important;',
+      '  box-shadow: none !important;',
+      '}',
       ':root[data-agy-element-ui="1"] [data-agy-el-surface="toolbar"] {',
       '  background-color: var(--agy-el-sidebar-glass) !important;',
       '  border-color: var(--agy-el-border) !important;',
       '  backdrop-filter: blur(14px);',
       '  -webkit-backdrop-filter: blur(14px);',
+      '}',
+      ':root[data-agy-element-ui="1"] [data-agy-el-surface="toolbar-item"] {',
+      '  background-color: transparent !important;',
+      '  border-color: transparent !important;',
+      '  box-shadow: none !important;',
       '}',
       ':root[data-agy-element-ui="1"] [data-agy-el-surface="sidebar"] {',
       '  background-color: var(--agy-el-sidebar-glass) !important;',
@@ -1520,14 +1530,22 @@
       '  background-color: var(--agy-el-card-strong-glass) !important;',
       '  border-color: var(--agy-el-card-border-strong) !important;',
       '  color: var(--agy-el-fg);',
-      '  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 var(--agy-el-border) !important;',
+      '  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 1px 0 var(--agy-el-border) !important;',
+      '  outline: none !important;',
       '  backdrop-filter: blur(16px);',
       '  -webkit-backdrop-filter: blur(16px);',
       '}',
       ':root[data-agy-element-ui="1"] .surface-composer-card {',
       '  background-color: var(--agy-el-card-strong-glass) !important;',
       '  border-color: var(--agy-el-card-border) !important;',
+      '  box-shadow: none !important;',
       '  color: var(--agy-el-fg);',
+      '}',
+      ':root[data-agy-element-ui="1"] .surface-composer .surface-composer-card,',
+      ':root[data-agy-element-ui="1"] #antigravity\\.agentSidePanelInputBox .surface-composer-card {',
+      '  background-color: transparent !important;',
+      '  border-color: transparent !important;',
+      '  box-shadow: none !important;',
       '}',
       ':root[data-agy-element-ui="1"] [data-testid="user-message-bubble"] {',
       '  background-color: var(--agy-el-card-strong-glass) !important;',
@@ -2331,7 +2349,7 @@
       const nodes = document.body.querySelectorAll(
         'header, nav, aside, main, section, article, footer, form, input, textarea, select, [role="banner"], [role="navigation"], [role="complementary"], [role="main"], [role="dialog"], [role="menu"], [role="listbox"], [role="tabpanel"], [role="toolbar"], [data-testid], div, a, button, p, span, h1, h2, h3, h4, li, label'
       );
-      const limit = Math.min(nodes.length, 680);
+      const limit = Math.min(nodes.length, 900);
       for (let i = 0; i < limit; i++) {
         const el = nodes[i];
         if (!el || isOwnExtensionNode(el)) continue;
@@ -2343,13 +2361,24 @@
         const testId = (el.getAttribute && el.getAttribute('data-testid')) || '';
         const cls = typeof el.className === 'string' ? el.className : '';
         if (testId === 'user-message' || testId === 'user-message-bubble') continue;
-        if (el.parentElement && el.parentElement.getAttribute && el.parentElement.getAttribute('data-testid') === 'user-message') {
-          continue;
-        }
+        if (el.closest && el.closest('[data-testid="user-message"]')) continue;
         if (cls.indexOf('surface-composer') !== -1) continue;
 
         const cs = window.getComputedStyle(el);
         let touched = false;
+
+        // 0. Clear opaque white/dark scroll-edge gradient fade masks
+        const bgImg = cs.backgroundImage || '';
+        if (bgImg.indexOf('gradient(') !== -1 && tag !== 'button' && tag !== 'a' && tag !== 'img') {
+          const isFadeOverlay =
+            cs.pointerEvents === 'none' ||
+            (r.width >= vpW * 0.32 && r.height <= 140 && (r.top <= 110 || r.bottom >= vpH - 220));
+          if (isFadeOverlay) {
+            el.setAttribute('data-agy-el-surface', 'fade');
+            harmonizedNodes.push(el);
+            continue;
+          }
+        }
 
         const bgInfo = parseCssColorInfo(cs.backgroundColor);
         if (bgInfo && bgInfo.a >= 0.08 && bgInfo.sat <= 0.22) {
@@ -2363,6 +2392,13 @@
             role === 'banner' ||
             role === 'toolbar' ||
             (r.top <= 24 && r.height >= 34 && r.height <= 88 && r.width >= vpW * 0.55);
+          const isInsideTopBar =
+            !isModal &&
+            !isToolbar &&
+            r.top <= 56 &&
+            r.height <= 56 &&
+            r.width < vpW * 0.55 &&
+            Boolean(el.closest && el.closest('header, [role="banner"], [role="toolbar"], [data-agy-el-surface="toolbar"]'));
           const isSidePanel =
             tag === 'aside' ||
             tag === 'nav' ||
@@ -2376,22 +2412,29 @@
             !isSidePanel &&
             r.width >= vpW * 0.52 &&
             r.height >= vpH * 0.46;
-          const isOpposingBg = wantDark ? bgInfo.lum > 0.46 : bgInfo.lum < 0.52;
+          const isOpposingBg = wantDark ? bgInfo.lum > 0.46 : bgInfo.lum < 0.52 || bgInfo.lum > 0.94;
+          const isInChatStream = Boolean(
+            el.closest && el.closest('[data-testid="turn-cards-container"], [data-testid="agent-response"]')
+          );
           const isInteractiveControl =
             tag === 'input' ||
             tag === 'textarea' ||
             tag === 'select' ||
-            tag === 'article' ||
-            tag === 'section' ||
             role === 'listitem' ||
             role === 'tabpanel' ||
-            /card|tile|plugin|automation|remote|project|search/i.test(testId + ' ' + cls);
+            (!isInChatStream &&
+              (tag === 'article' ||
+                tag === 'section' ||
+                /card|tile|plugin|automation|remote|project|search/i.test(testId + ' ' + cls)));
 
           if (isModal) {
             el.setAttribute('data-agy-el-surface', 'popover');
             touched = true;
           } else if (isToolbar) {
             el.setAttribute('data-agy-el-surface', 'toolbar');
+            touched = true;
+          } else if (isInsideTopBar) {
+            el.setAttribute('data-agy-el-surface', 'toolbar-item');
             touched = true;
           } else if (isSidePanel) {
             el.setAttribute('data-agy-el-surface', 'sidebar');
@@ -2432,7 +2475,7 @@
         if (bw > 0) {
           const bInfo = parseCssColorInfo(cs.borderTopColor || cs.borderBottomColor);
           if (bInfo && bInfo.a >= 0.12 && bInfo.sat <= 0.22) {
-            if ((wantDark && bInfo.lum > 0.62) || (!wantDark && bInfo.lum < 0.32)) {
+            if ((wantDark && bInfo.lum > 0.55) || (!wantDark && (bInfo.lum < 0.45 || bInfo.lum > 0.92))) {
               el.setAttribute('data-agy-el-border', '1');
               touched = true;
             }
@@ -3166,7 +3209,7 @@
     scanAgentThemeBlocks(true);
 
     return {
-      version: '2.1.0-beta.1',
+      version: '2.1.0-beta.2',
       getSettings: () => Object.assign({}, settings),
       parseAgentTheme: parseAndNormalizeAgentTheme,
       listCustomThemes: () => Object.values(customThemes),

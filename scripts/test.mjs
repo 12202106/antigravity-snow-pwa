@@ -373,7 +373,7 @@ await test('Zero innerHTML/eval/new Function and zero destructive host CSS/DOM o
 await test('Worker /health, /, and /studio v4.1 Christmas + JSON Lab routes respond cleanly', async () => {
   const health = await (await get('/health')).json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, '4.1.0-beta.1');
+  assert.equal(health.version, '4.1.0-beta.2');
   assert.ok(health.sizes.srLoaderBytes < 2200);
   assert.ok(health.sizes.srElementsLoaderBytes < 2200);
 
@@ -505,18 +505,18 @@ await test('Shadowrocket MITM loaders preserve CSP nonce, cache-bust via ETag, p
 });
 
 // 9. v4.1 Agent /theme schema parser, Christmas theme, i18n, and Cross-Mode Surface Harmonizer in both userscripts
-await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, and Cross-Mode Harmonizer work in both userscripts', () => {
+await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, fade-bar removal, and Cross-Mode Harmonizer work in both userscripts', () => {
   const targets = [
     {
       rel: 'userscript/gemini-chan-elements.user.js',
       key: '__AGY_GEMINI_ELEMENTS_V1__',
-      expectedVersion: '2.1.0-beta.1',
+      expectedVersion: '2.1.0-beta.2',
       setThemeMethod: 'setTheme',
     },
     {
       rel: 'userscript/antigravity-remote-snow.user.js',
       key: '__AGY_REMOTE_SNOW_FX_V1__',
-      expectedVersion: '4.1.0-beta.1',
+      expectedVersion: '4.1.0-beta.2',
       setThemeMethod: 'setElementTheme',
     },
   ];
@@ -583,7 +583,7 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, a
   for (const t of targets) {
     const { ctx, win, storage } = createMockDomSandbox();
 
-    // Seed mock Light host nodes (white sidebar, dark text, white card) to verify Cross-Mode Harmonizer
+    // Seed mock Light host nodes (white sidebar, dark text, white gradient fade bar, vibrant button)
     const mockSidebar = win.document.createElement('aside');
     mockSidebar.getBoundingClientRect = () => ({ left: 0, top: 0, right: 260, bottom: 800, width: 260, height: 800 });
     const mockHeading = win.document.createElement('h2');
@@ -591,7 +591,9 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, a
     mockHeading.getBoundingClientRect = () => ({ left: 300, top: 80, right: 520, bottom: 112, width: 220, height: 32 });
     const mockVibrantBtn = win.document.createElement('button');
     mockVibrantBtn.getBoundingClientRect = () => ({ left: 300, top: 140, right: 420, bottom: 176, width: 120, height: 36 });
-    const mockNodes = [mockSidebar, mockHeading, mockVibrantBtn];
+    const mockFadeOverlay = win.document.createElement('div');
+    mockFadeOverlay.getBoundingClientRect = () => ({ left: 260, top: 640, right: 1280, bottom: 710, width: 1020, height: 70 });
+    const mockNodes = [mockSidebar, mockHeading, mockVibrantBtn, mockFadeOverlay];
     win.document.body.querySelectorAll = () => mockNodes;
     win.getComputedStyle = (el) => {
       if (el === mockSidebar) {
@@ -602,6 +604,15 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, a
       }
       if (el === mockVibrantBtn) {
         return { backgroundColor: 'rgb(59, 113, 220)', color: 'rgb(255, 255, 255)', borderTopWidth: '0px' };
+      }
+      if (el === mockFadeOverlay) {
+        return {
+          backgroundColor: 'rgba(0, 0, 0, 0)',
+          backgroundImage: 'linear-gradient(to top, rgb(255, 255, 255), rgba(255, 255, 255, 0))',
+          pointerEvents: 'none',
+          color: 'rgb(18, 20, 26)',
+          borderTopWidth: '0px',
+        };
       }
       return { backgroundColor: 'rgb(255, 255, 255)', color: 'rgb(18, 20, 26)', borderTopLeftRadius: '16px', borderTopWidth: '0px' };
     };
@@ -645,13 +656,14 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, a
     assert.equal(safe.particles, 'auto');
     assert.equal(safe.label.includes('\n'), false);
 
-    // Built-in Christmas theme + bilingual switcher + Cross-Mode Harmonizer
+    // Built-in Christmas theme + bilingual switcher + Cross-Mode Harmonizer + Fade Gradient Neutralization
     api[t.setThemeMethod]('christmas');
     assert.equal(win.document.documentElement.getAttribute('data-agy-element'), 'christmas');
     assert.equal(win.document.documentElement.getAttribute('data-agy-element-mode'), 'dark');
     assert.equal(mockSidebar.getAttribute('data-agy-el-surface'), 'sidebar', `${t.rel} should harmonize white sidebar under dark Christmas theme`);
     assert.equal(mockHeading.getAttribute('data-agy-el-ink'), 'primary', `${t.rel} should rescue dark text under dark Christmas theme`);
     assert.equal(mockVibrantBtn.getAttribute('data-agy-el-surface'), null, `${t.rel} must preserve vibrant accent button background`);
+    assert.equal(mockFadeOverlay.getAttribute('data-agy-el-surface'), 'fade', `${t.rel} must neutralize opaque white scroll-edge gradient bars`);
 
     api.setLang('en');
     assert.equal(api.getLang(), 'en');
@@ -667,6 +679,7 @@ await test('v4.1 Agent /theme parser, XSS sanitization, Christmas theme, i18n, a
     api.destroy();
     assert.equal(mockSidebar.getAttribute('data-agy-el-surface'), null);
     assert.equal(mockHeading.getAttribute('data-agy-el-ink'), null);
+    assert.equal(mockFadeOverlay.getAttribute('data-agy-el-surface'), null);
   }
 });
 
